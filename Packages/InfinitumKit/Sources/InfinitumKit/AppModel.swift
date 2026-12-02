@@ -65,7 +65,7 @@ public final class AppModel: ObservableObject {
     }
 
     private func begin(create: Bool) async {
-        issuer = await cid.reachableIssuer()
+        issuer = await cid.reachableIssuer(session: urlSession)
         let request = cid.authorizeRequest(issuer: issuer, home: home, create: create)
         expect(request)
         switch product.signIn {

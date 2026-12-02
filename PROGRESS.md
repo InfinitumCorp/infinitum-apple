@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 13 (2026-12-03)
+
+### Done
+- **The sign-in start is tested end to end through the injected session.** `AppModel.begin` now probes the issuers with the injected `urlSession` (`cid.reachableIssuer(session: urlSession)`). Before, the probe used `.shared` even when tests injected a session. Production behaviour is unchanged because the default is still `.shared`. (`Packages/InfinitumKit/Sources/InfinitumKit/AppModel.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelSignInNetworkTests.swift`, class `AppModelSignInNetworkTests`):
+  - `testSignInProbesMainIssuerAndUsesItWhenItAnswers`: only the main issuer is probed, and it is used.
+  - `testSignInFallsBackToMirrorWhenMainIssuerDoesNotAnswer`: the mirror is the fallback and is never probed.
+  - `testSignInWithCreateAsksCumulusIDToCreate`: `prompt=create` is on the authorize URL.
+  - `testSignInThenCallbackSignsInThroughInjectedSession`: signIn, then the callback with the issued state, then the token POST, then the session is saved and the sheet closes.
+- `swift test` in `Packages/InfinitumKit`: 59 tests, 0 failures (round 12 ended at 55).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine, so the Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed. It was left out of this round's commit.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. The system-browser path of `begin` (`ASWebAuthenticationSession`) is still untested. It needs a seam for the browser session before it can be tested.
+
 ## Round 12 (2026-12-03)
 
 ### Done
