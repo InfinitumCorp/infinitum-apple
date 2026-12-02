@@ -2,6 +2,23 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 6 (2026-12-03)
+
+### Done
+- **The Cumulus ID sign-out and token requests are built by pure functions.** `CumulusID.signOutRequest(_:issuer:)` (static) builds the `POST api/id/signout` request with the bearer token. `CumulusID.tokenRequest(code:request:)` (instance) builds the `POST api/id/token` request with the PKCE verifier, client id and redirect URI. `signOut` and `exchange` now call them. Network behaviour is unchanged. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`)
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`):
+  - `testSignOutRequestPostsBearerTokenToIssuer`: method, URL on the mirror issuer, `authorization` header, timeout.
+  - `testTokenRequestCarriesCodeVerifierAndClient`: method, URL, content type, and the JSON body fields.
+- `swift test` in `Packages/InfinitumKit`: 32 tests, 0 failures (round 5 ended at 30).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing). `xcodebuild` is present, but there is no checked-in project to build, so the Xcode check is still open.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. It is still untracked, and that is William's call.
+3. `AppModel.signOut` with a live session still does not test the Task that calls `CumulusID.signOut`. Testing it would need an injectable network `URLSession` on `AppModel`, which is a larger change.
+
 ## Round 5 (2026-12-03)
 
 ### Done

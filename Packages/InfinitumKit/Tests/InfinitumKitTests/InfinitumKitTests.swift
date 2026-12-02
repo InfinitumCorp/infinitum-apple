@@ -64,6 +64,30 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertNil(cid.route(URL(string: "https://scalvs.app/api/id/authorize")!))
     }
 
+    func testSignOutRequestPostsBearerTokenToIssuer() {
+        let s = CumulusSession(token: "tok-123", profileJSON: "{}", until: Date().addingTimeInterval(3600))
+        let req = CumulusID.signOutRequest(s, issuer: scalvs.issuers[1])
+        XCTAssertEqual(req.httpMethod, "POST")
+        XCTAssertEqual(req.url?.absoluteString, "https://ru.id.cumuluscloud.app/api/id/signout")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "authorization"), "Bearer tok-123")
+        XCTAssertEqual(req.timeoutInterval, 10)
+    }
+
+    func testTokenRequestCarriesCodeVerifierAndClient() throws {
+        let cid = CumulusID(product: scalvs)
+        let pkce = PKCE(verifier: String(repeating: "a", count: 43))
+        let authReq = cid.authorizeRequest(issuer: scalvs.issuers[0], home: scalvs.home, create: false, pkce: pkce, state: "st")
+        let req = try cid.tokenRequest(code: "c1", request: authReq)
+        XCTAssertEqual(req.httpMethod, "POST")
+        XCTAssertEqual(req.url?.absoluteString, "https://id.cumuluscloud.app/api/id/token")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "content-type"), "application/json")
+        let body = try XCTUnwrap(req.httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: String] })
+        XCTAssertEqual(body["code"], "c1")
+        XCTAssertEqual(body["code_verifier"], pkce.verifier)
+        XCTAssertEqual(body["client_id"], "scalvs")
+        XCTAssertEqual(body["redirect_uri"], "https://scalvs.app/")
+    }
+
     func testTokenParsing() throws {
         let now = Date(timeIntervalSince1970: 1_000)
         let body = #"{"access_token":"tok","expires_in":120,"profile":{"email":"a@b.c","cid":"1"}}"#

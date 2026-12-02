@@ -179,6 +179,14 @@ public struct CumulusID: Sendable {
 
     /// Trades the one-time code for a session (POST /api/id/token).
     public func exchange(code: String, request: AuthRequest, session: URLSession = .shared, now: Date = Date()) async throws -> CumulusSession {
+        let req = try tokenRequest(code: code, request: request)
+        let (data, response) = try await session.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        return try Self.parseToken(data, status: status, now: now)
+    }
+
+    /// The POST that trades the code for a session. Pure, so the body can be tested.
+    func tokenRequest(code: String, request: AuthRequest) throws -> URLRequest {
         var req = URLRequest(url: request.issuer.appendingPathComponent("api/id/token"))
         req.httpMethod = "POST"
         req.timeoutInterval = 20
@@ -190,9 +198,7 @@ public struct CumulusID: Sendable {
             "client_id": product.clientId,
             "redirect_uri": request.redirectURI.absoluteString,
         ])
-        let (data, response) = try await session.data(for: req)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        return try Self.parseToken(data, status: status, now: now)
+        return req
     }
 
     static func parseToken(_ data: Data, status: Int, now: Date) throws -> CumulusSession {
@@ -212,11 +218,16 @@ public struct CumulusID: Sendable {
 
     /// Ends the session at Cumulus ID. Signed out on this device either way.
     public func signOut(_ s: CumulusSession, issuer: URL, session: URLSession = .shared) async {
+        _ = try? await session.data(for: Self.signOutRequest(s, issuer: issuer))
+    }
+
+    /// The POST that ends the session at Cumulus ID. Pure, so the request can be tested.
+    static func signOutRequest(_ s: CumulusSession, issuer: URL) -> URLRequest {
         var req = URLRequest(url: issuer.appendingPathComponent("api/id/signout"))
         req.httpMethod = "POST"
         req.timeoutInterval = 10
         req.setValue("Bearer \(s.token)", forHTTPHeaderField: "authorization")
-        _ = try? await session.data(for: req)
+        return req
     }
 
     /// The first issuer that answers, so people in Russia reach the mirror without a VPN.
