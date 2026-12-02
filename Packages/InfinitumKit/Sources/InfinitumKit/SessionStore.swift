@@ -1,8 +1,15 @@
 import Foundation
 import Security
 
+/// Where the Cumulus ID session is kept. `AppModel` depends on this, so tests can pass an in-memory store.
+public protocol SessionStoring: Sendable {
+    func load() -> CumulusSession?
+    func save(_ session: CumulusSession)
+    func clear()
+}
+
 /// Keeps the Cumulus ID session in the Keychain, never in UserDefaults.
-public struct SessionStore: Sendable {
+public struct SessionStore: SessionStoring {
     public let service: String
     let account = "cumulus-id"
 

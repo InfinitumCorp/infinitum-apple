@@ -2,6 +2,42 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 5 (2026-12-03)
+
+### Done
+- **The session expiry check has a clock seam.** `AppModel.init` takes an optional `now:` closure (default `{ Date() }`). Both the launch check and `checkSession()` use `CumulusSession.isValid(at:)` with that clock, so tests control time. Production behaviour is unchanged.
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`), using a hand-moved `TestClock`:
+  - `testCheckSessionEndsASessionThatExpiredWhileOpen`: a session valid at launch is ended when the clock passes its 60 s margin. The store is cleared and the note says the session ended.
+- Round 4 changes were still uncommitted. They are committed together with this round.
+- `swift test` in `Packages/InfinitumKit`: 30 tests, 0 failures (round 4 ended at 29).
+
+### Checked, not changed
+- `Package.resolved` is still untracked. Not committed, because whether to track it is still a decision for William.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`. xcodegen is still not installed here.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`.
+3. `AppModel.signOut` with a live session: the Cumulus sign-out call is network-bound. A test would need an injectable `CumulusID` or a stub network layer.
+
+## Round 4 (2026-12-03)
+
+### Done
+- **The session store is injectable.** `SessionStoring` protocol added (`Packages/InfinitumKit/Sources/InfinitumKit/SessionStore.swift`). `SessionStore` (Keychain) conforms. `AppModel.init` takes an optional `store:` and defaults to the Keychain store, so production behaviour is unchanged.
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`), using an in-memory `MemorySessionStore` so no test touches the real Keychain:
+  - `testInitRestoresAValidStoredSession`
+  - `testInitDropsAnExpiredStoredSession`
+  - `testSignOutWithoutSessionClearsStoreAndSetsNote`
+  - `testCheckSessionKeepsAValidSession`
+- `swift test` in `Packages/InfinitumKit`: 29 tests, 0 failures (round 3 ended at 25).
+
+### Checked, not changed
+- `signOut` with a live session also calls Cumulus ID's sign-out endpoint in a background task. That is network-bound, so the tests only cover the no-session path.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`. xcodegen is still not installed here.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. It is still untracked.
+3. `checkSession` expiry path (session expires while the app is open) still needs a clock seam. `checkSession` takes its time from `Date()` inside `CumulusSession.isValid`.
+
 ## Round 3 (2026-12-03)
 
 ### Done

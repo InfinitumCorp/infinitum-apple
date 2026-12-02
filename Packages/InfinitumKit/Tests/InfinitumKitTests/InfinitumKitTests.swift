@@ -179,6 +179,60 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertEqual(model.home, scalvs.home)
     }
 
+    @MainActor
+    func testInitRestoresAValidStoredSession() {
+        let saved = CumulusSession(token: "t", profileJSON: "{}", until: Date().addingTimeInterval(3600))
+        let store = MemorySessionStore(saved)
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self), store: store)
+        XCTAssertEqual(model.session, saved)
+        XCTAssertEqual(store.current, saved, "a valid session stays in the store")
+    }
+
+    @MainActor
+    func testInitDropsAnExpiredStoredSession() {
+        let expired = CumulusSession(token: "t", profileJSON: "{}", until: Date().addingTimeInterval(-10))
+        let store = MemorySessionStore(expired)
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self), store: store)
+        XCTAssertNil(model.session)
+        XCTAssertNil(store.current, "an expired session is cleared from the store at launch")
+    }
+
+    @MainActor
+    func testSignOutWithoutSessionClearsStoreAndSetsNote() {
+        let store = MemorySessionStore(nil)
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self), store: store)
+        model.signOut(note: "Signed out.")
+        XCTAssertNil(model.session)
+        XCTAssertNil(store.current)
+        XCTAssertGreaterThanOrEqual(store.clearCount, 1)
+        XCTAssertEqual(model.note, "Signed out.")
+    }
+
+    @MainActor
+    func testCheckSessionKeepsAValidSession() {
+        let saved = CumulusSession(token: "t", profileJSON: "{}", until: Date().addingTimeInterval(3600))
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self), store: MemorySessionStore(saved))
+        model.checkSession()
+        XCTAssertEqual(model.session, saved)
+        XCTAssertNil(model.note)
+    }
+
+    @MainActor
+    func testCheckSessionEndsASessionThatExpiredWhileOpen() {
+        let start = Date()
+        let clock = TestClock(start)
+        let saved = CumulusSession(token: "t", profileJSON: "{}", until: start.addingTimeInterval(3600))
+        let store = MemorySessionStore(saved)
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self), store: store, now: { clock.now })
+        XCTAssertEqual(model.session, saved, "still valid at launch")
+
+        clock.now = start.addingTimeInterval(3600 - 30) // inside the 60 s safety margin
+        model.checkSession()
+        XCTAssertNil(model.session, "a session inside the 60 s margin counts as expired")
+        XCTAssertNil(store.current)
+        XCTAssertEqual(model.note, "Your session ended. Please sign in again.")
+    }
+
     private func bundledProducts() throws -> [ProductConfig] {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
         let dirs = try FileManager.default.contentsOfDirectory(at: repo, includingPropertiesForKeys: nil)
@@ -260,5 +314,40 @@ final class InfinitumKitTests: XCTestCase {
         }
         XCTAssertEqual(probed, 0)
         XCTAssertEqual(chosen, mainIssuer)
+    }
+}
+
+/// In-memory stand-in for the Keychain store, so `AppModel` tests never touch the real Keychain.
+/// A clock the test moves by hand, passed to `AppModel` as `now`.
+private final class TestClock {
+    var now: Date
+    init(_ now: Date) { self.now = now }
+}
+
+private final class MemorySessionStore: SessionStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var session: CumulusSession?
+    private(set) var clearCount = 0
+
+    init(_ session: CumulusSession?) {
+        self.session = session
+    }
+
+    var current: CumulusSession? {
+        lock.lock(); defer { lock.unlock() }
+        return session
+    }
+
+    func load() -> CumulusSession? { current }
+
+    func save(_ session: CumulusSession) {
+        lock.lock(); defer { lock.unlock() }
+        self.session = session
+    }
+
+    func clear() {
+        lock.lock(); defer { lock.unlock() }
+        session = nil
+        clearCount += 1
     }
 }

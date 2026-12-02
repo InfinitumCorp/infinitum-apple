@@ -23,24 +23,28 @@ public final class AppModel: ObservableObject {
     /// The web origin in use: `home`, or a mirror after `home` failed to load.
     @Published public private(set) var home: URL
 
-    private let store: SessionStore
+    private let store: SessionStoring
+    /// The clock used for session expiry; tests pass a fixed date.
+    private let now: () -> Date
     private var pending: AuthRequest?
     private var issuer: URL
     private var webAuth: ASWebAuthenticationSession?
     private let anchor = AnchorProvider()
 
-    public init(product: ProductConfig, bundle: Bundle = .main) {
+    /// `store` defaults to the Keychain; tests pass an in-memory store. `now` defaults to the system clock.
+    public init(product: ProductConfig, bundle: Bundle = .main, store: SessionStoring? = nil, now: @escaping () -> Date = { Date() }) {
         self.product = product
         self.cid = CumulusID(product: product)
         self.home = product.home
         self.issuer = product.issuers.first ?? URL(string: "https://id.cumuluscloud.app")!
-        self.store = SessionStore(service: (bundle.bundleIdentifier ?? "app.infinitum.\(product.id)") + ".cumulus-id")
+        self.store = store ?? SessionStore(service: (bundle.bundleIdentifier ?? "app.infinitum.\(product.id)") + ".cumulus-id")
+        self.now = now
         let key = bundle.object(forInfoDictionaryKey: "AmplitudeAPIKey") as? String
         self.analytics = ProductAnalytics(product: product, apiKey: key)
-        if let saved = store.load(), saved.isValid() {
+        if let saved = self.store.load(), saved.isValid(at: now()) {
             session = saved
         } else {
-            store.clear()
+            self.store.clear()
         }
     }
 
@@ -149,7 +153,7 @@ public final class AppModel: ObservableObject {
 
     /// Called when the app comes forward: an expired session goes back to the sign-in screen.
     public func checkSession() {
-        if let s = session, !s.isValid() {
+        if let s = session, !s.isValid(at: now()) {
             signOut(note: "Your session ended. Please sign in again.")
         }
     }
