@@ -47,6 +47,9 @@ jobs:
       - name: Architect i18n tests
         run: node --test Extensions/Architect/tests/i18n.test.mjs
 
+      - name: project.yml macOS runpath tests
+        run: python3 scripts/test_project_yml.py
+
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -64,6 +67,11 @@ jobs:
               CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
               AMPLITUDE_API_KEY="$AMPLITUDE_API_KEY" \
               build -quiet
+            # The binary must search ../Frameworks, or the app crashes at launch (AmplitudeCore).
+            if ! otool -l "build/Build/Products/Release/$app.app/Contents/MacOS/$app" | grep "path @executable_path/../Frameworks " >/dev/null; then
+              echo "::error::$app macOS binary lacks @executable_path/../Frameworks in LC_RPATH"
+              exit 1
+            fi
             ditto -c -k --keepParent "build/Build/Products/Release/$app.app" "dist/$app-macOS.zip"
             echo "::endgroup::"
           done

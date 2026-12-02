@@ -2,6 +2,28 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 15 (2026-12-03)
+
+### Done
+- **macOS builds get the runpath that finds AmplitudeCore.** Every product app (Scalvs, Metatron, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN) crashed at launch on macOS with `Library not loaded: @rpath/AmplitudeCore.framework`. The framework is in `Contents/Frameworks`, but the macOS binary only searched the iOS path. The fix is in the generator, not by hand:
+  - `scripts/generate.py` (`project_yml()`) adds, to each app target: `LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"` (the iOS value, kept) and `"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"`. The Safari extensions do not get it, since they do not link Amplitude.
+  - `project.yml` is updated to match. The generator reproduces it byte for byte (checked by calling `project_yml()` and comparing).
+- **Checks added:**
+  - `scripts/test_project_yml.py` (unittest, no Pillow or Xcode needed) asserts that every app target has both keys and that no Safari extension has one. `python3 scripts/test_project_yml.py`: 3 tests, OK.
+  - `.github/workflows/apple.yml` runs that test, and after each macOS build runs `otool -l` on the binary. The build fails if `LC_RPATH` has no `@executable_path/../Frameworks`.
+
+### Not verified here
+- **No macOS build or launch was run.** `xcodegen` is not installed on this machine, and installing it needs approval in this session. So `xcodegen generate`, the Release `xcodebuild` with `CODE_SIGNING_ALLOWED=NO`, the `otool -l` check, and running the binary for a few seconds are still open. Run them on a Mac before merging.
+- The CI `otool` step and the workflow YAML have not been parsed or run. PyYAML is not installed here.
+- `swift test` was not rerun this round. No Swift source changed.
+- `Packages/InfinitumKit/Package.resolved` is still untracked and not committed. That is William's call.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. Give the system-browser path a browser seam (inject the session starter), then test `finishSystem` for cancel, error and callback.
+
 ## Round 14 (2026-12-03)
 
 ### Done

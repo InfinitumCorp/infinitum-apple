@@ -208,6 +208,11 @@ def project_yml() -> str:
             "        ENABLE_APP_SANDBOX: YES",
             "        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES",
             "        ENABLE_HARDENED_RUNTIME: YES",
+            # Each app embeds AmplitudeCore.framework in Contents/Frameworks. The iOS bundle
+            # layout is @executable_path/Frameworks; a macOS bundle needs ../Frameworks, or
+            # dyld cannot find the framework and the app crashes at launch.
+            '        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"',
+            '        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"',
         ]
         if p.get("safari"):
             e = p["safari"]
