@@ -1,7 +1,8 @@
 // Tests for the vendored i18n runtime used by the :\ARCHITECT\ extension.
 // Run from the repo root with: node --test Extensions/Architect/tests/
-// Only the pure parts are tested here (no DOM, no network): language tags, direction,
+// The pure parts are tested here (no DOM, no network): language tags, direction,
 // placeholder formatting, language detection, fallback lookup and the language setter.
+// DOM translation (translateDom) is tested separately in translate-dom.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

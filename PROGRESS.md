@@ -2,6 +2,23 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 23 (2026-12-03)
+
+### Done
+- **The `i18n.test.mjs` header matches what the file tests.** It said only the pure parts were tested, which was out of date. The header now says the DOM part (`translateDom`) is tested in `translate-dom.test.mjs`. Comment only; no test or production code changed. (`Extensions/Architect/tests/i18n.test.mjs`)
+- `node --test Extensions/Architect/tests/i18n.test.mjs Extensions/Architect/tests/translate-dom.test.mjs` (the CI command): 15 tests, 0 failures.
+- `python3 scripts/test_project_yml.py`: 3 tests, OK.
+
+### Checked, not changed
+- `node --test Extensions/Architect/tests/` (a directory argument) does not work on Node 22. It fails with `Cannot find module`. CI passes the two files by name, so CI is fine. Do not use the directory form.
+- The round 15 macOS runpath check is still open. `xcodegen` is not installed, and Homebrew is not installed either, so `xcodegen generate`, the Release macOS build, `otool -l` and the launch check cannot run on this machine. Nothing in `project.yml` was changed.
+- `Packages/InfinitumKit/Package.resolved` is still untracked and not committed. That is William's call.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`.
+3. Trim the `_ =` on the Void-returning `amplitude.track` call in `ProductAnalytics.swift:43`, only if the warning is confirmed in a build. It is cosmetic.
+
 ## Round 22 (2026-12-03)
 
 ### Done
