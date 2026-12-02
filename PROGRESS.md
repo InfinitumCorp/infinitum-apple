@@ -2,6 +2,24 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 21 (2026-12-03)
+
+### Done
+- **The Amplitude privacy options are pinned by a test.** The brief's rule (IP, city, DMA, carrier and IDFV stay off) was only in a doc comment and in the configuration code. `ProductAnalytics.trackingOptions()` had no test. No production code changed. (`Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`)
+- **Test added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`): `testAnalyticsTrackingOptionsKeepIdentifyingFieldsOff`, marked `@MainActor` because `ProductAnalytics` is main-actor isolated.
+- `swift test` in `Packages/InfinitumKit`: 78 tests, 0 failures (round 20 ended at 77).
+
+### Checked, not changed
+- `Package.resolved` is still untracked and is not committed. That is William's call.
+- `xcodegen` is still not installed here, so the round 15 macOS build and launch check are still open.
+- `translateDom` is already tested with a fake DOM (round 19), so candidate 3 from round 20 is closed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. Trim the `_ =` on the Void-returning `amplitude.track` call in `ProductAnalytics.swift:43` only if the warning is confirmed in a build. It is cosmetic.
+4. `i18n.test.mjs` header still says it covers only the pure parts. That header is out of date and could be edited in a later round.
+
 ## Round 20 (2026-12-03)
 
 ### Done

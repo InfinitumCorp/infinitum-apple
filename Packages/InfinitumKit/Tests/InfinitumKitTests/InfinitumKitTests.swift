@@ -200,6 +200,17 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertNil(ProductAnalytics.pageProperties(URL(string: "about:blank")!))
     }
 
+    /// The brief's privacy rule: the identifying fields stay off in every Amplitude configuration.
+    @MainActor
+    func testAnalyticsTrackingOptionsKeepIdentifyingFieldsOff() {
+        let options = ProductAnalytics.trackingOptions()
+        XCTAssertFalse(options.shouldTrackIpAddress())
+        XCTAssertFalse(options.shouldTrackCity())
+        XCTAssertFalse(options.shouldTrackDMA())
+        XCTAssertFalse(options.shouldTrackCarrier())
+        XCTAssertFalse(options.shouldTrackIDFV())
+    }
+
     @MainActor
     func testAnalyticsOffWithoutKeyOrFlag() {
         XCTAssertFalse(ProductAnalytics(product: scalvs, apiKey: nil).isEnabled)
