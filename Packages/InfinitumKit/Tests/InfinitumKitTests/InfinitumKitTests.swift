@@ -124,6 +124,53 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(ProductAnalytics(product: veil, apiKey: "0123456789abcdef").isEnabled)
     }
 
+    func testAppHostsIncludeHomeMirrorsAndInAppHostsOnce() {
+        var p = scalvs
+        p.inAppHosts = ["WWW.scalvs.app", "scalvs.app"]
+        XCTAssertEqual(p.appHosts, ["scalvs.app", "ru.scalvs.app", "www.scalvs.app"])
+        XCTAssertTrue(p.keepsInApp(URL(string: "https://www.scalvs.app/x")!))
+        XCTAssertTrue(p.keepsInApp(URL(string: "https://ru.scalvs.app/")!))
+        XCTAssertFalse(p.keepsInApp(URL(string: "ftp://scalvs.app/")!))
+    }
+
+    func testMissingOptionalKeysFallBackToSafeDefaults() throws {
+        let minimal = #"{"id":"x","name":"X","tagline":"t","clientId":"x","home":"https://x.example"}"#
+        let p = try ProductConfig.decode(Data(minimal.utf8))
+        XCTAssertEqual(p.mirrors, [])
+        XCTAssertEqual(p.issuers, [URL(string: "https://id.cumuluscloud.app")!])
+        XCTAssertEqual(p.inAppHosts, [])
+        XCTAssertEqual(p.signIn, .embedded)
+        XCTAssertNil(p.returnURL)
+        XCTAssertNil(p.callbackScheme)
+        XCTAssertFalse(p.analytics, "a missing analytics key must never turn tracking on")
+        XCTAssertFalse(p.handoffFragment)
+    }
+
+    func testRequiredKeysStillFailWhenMissing() {
+        let noClient = #"{"id":"x","name":"X","tagline":"t","home":"https://x.example"}"#
+        XCTAssertThrowsError(try ProductConfig.decode(Data(noClient.utf8)))
+    }
+
+    private func bundledProducts() throws -> [ProductConfig] {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
+        let dirs = try FileManager.default.contentsOfDirectory(at: repo, includingPropertiesForKeys: nil)
+        return try dirs.compactMap { dir in
+            let file = dir.appendingPathComponent("Product.json")
+            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+            return try ProductConfig.decode(Data(contentsOf: file))
+        }
+    }
+
+    func testBundledAnalyticsFollowPrivacyPolicy() throws {
+        // README: commercial apps track page views and sessions; VEIL and VEIL VPN never track.
+        let products = try bundledProducts()
+        let noTracking: Set<String> = ["veil", "veil-vpn"]
+        XCTAssertTrue(noTracking.isSubset(of: Set(products.map(\.id))))
+        for p in products {
+            XCTAssertEqual(p.analytics, !noTracking.contains(p.id), p.id)
+        }
+    }
+
     func testBundledProductFilesDecode() throws {
         // Every Apps/*/Product.json in the repo must decode and name a real client.
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL

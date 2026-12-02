@@ -60,6 +60,28 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         self.handoffFragment = handoffFragment
     }
 
+    /// Decodes a `Product.json`. Optional keys fall back to the same defaults as `init`, so a
+    /// hand-edited file with a key left out still loads. Analytics defaults to off: a missing key
+    /// can never turn tracking on.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        tagline = try c.decode(String.self, forKey: .tagline)
+        clientId = try c.decode(String.self, forKey: .clientId)
+        home = try c.decode(URL.self, forKey: .home)
+        mirrors = try c.decodeIfPresent([URL].self, forKey: .mirrors) ?? []
+        issuers = try c.decodeIfPresent([URL].self, forKey: .issuers)
+            ?? [URL(string: "https://id.cumuluscloud.app")!]
+        inAppHosts = try c.decodeIfPresent([String].self, forKey: .inAppHosts) ?? []
+        signIn = try c.decodeIfPresent(SignInMode.self, forKey: .signIn) ?? .embedded
+        returnURL = try c.decodeIfPresent(URL.self, forKey: .returnURL)
+        callbackScheme = try c.decodeIfPresent(String.self, forKey: .callbackScheme)
+        analytics = try c.decodeIfPresent(Bool.self, forKey: .analytics) ?? false
+        handoffFragment = try c.decodeIfPresent(Bool.self, forKey: .handoffFragment) ?? false
+        safariExtension = try c.decodeIfPresent(String.self, forKey: .safariExtension)
+    }
+
     /// The `Product.json` bundled with the app.
     public static func bundled(_ bundle: Bundle = .main) -> ProductConfig {
         guard let url = bundle.url(forResource: "Product", withExtension: "json") else {
