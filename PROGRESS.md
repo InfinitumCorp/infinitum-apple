@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 7 (2026-12-03)
+
+### Done
+- **The sign-in callback check is testable.** `CumulusID.checkCallback(_:expectedState:)` (static, pure) returns the code on success. An error from Cumulus ID is returned as `.refused` with its own text. A wrong or missing state, or a missing code, is `.mismatch`. `AppModel.handleCallback` calls it, and the note shown to the user is the same as before. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`, `AppModel.swift`)
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`):
+  - `testCallbackWithMatchingStateReturnsCode`
+  - `testCallbackErrorIsARefusalWithItsOwnText`
+  - `testCallbackWithWrongOrMissingStateIsAMismatch`
+  - `testCallbackWithoutCodeIsAMismatch`
+- `swift test` in `Packages/InfinitumKit`: 36 tests, 0 failures (round 6 ended at 32).
+
+### Checked, not changed
+- The round 6 baseline was rerun before editing: 32 tests, 0 failures.
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the Xcode project build is still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `AppModel.signOut` with a live session still does not test the Task that calls `CumulusID.signOut`. It needs an injectable network `URLSession` on `AppModel`, which is a larger change.
+
 ## Round 6 (2026-12-03)
 
 ### Done

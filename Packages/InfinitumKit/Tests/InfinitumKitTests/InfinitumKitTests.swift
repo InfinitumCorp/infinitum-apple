@@ -55,6 +55,28 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(CumulusID.isReturn(URL(string: "https://id.cumuluscloud.app/?code=c1")!, for: req))
     }
 
+    func testCallbackWithMatchingStateReturnsCode() throws {
+        let url = URL(string: "https://scalvs.app/?code=c1&state=abc")!
+        XCTAssertEqual(try CumulusID.checkCallback(url, expectedState: "abc").get(), "c1")
+    }
+
+    func testCallbackErrorIsARefusalWithItsOwnText() {
+        let url = URL(string: "https://scalvs.app/?error=access_denied&error_description=Not%20allowed&state=abc")!
+        XCTAssertEqual(CumulusID.checkCallback(url, expectedState: "abc"), .failure(.refused("Not allowed")))
+    }
+
+    func testCallbackWithWrongOrMissingStateIsAMismatch() {
+        let wrong = URL(string: "https://scalvs.app/?code=c1&state=other")!
+        let missing = URL(string: "https://scalvs.app/?code=c1")!
+        XCTAssertEqual(CumulusID.checkCallback(wrong, expectedState: "abc"), .failure(.mismatch))
+        XCTAssertEqual(CumulusID.checkCallback(missing, expectedState: "abc"), .failure(.mismatch))
+    }
+
+    func testCallbackWithoutCodeIsAMismatch() {
+        let url = URL(string: "https://scalvs.app/?state=abc")!
+        XCTAssertEqual(CumulusID.checkCallback(url, expectedState: "abc"), .failure(.mismatch))
+    }
+
     func testIssuerRoutes() {
         let cid = CumulusID(product: scalvs)
         XCTAssertEqual(cid.route(URL(string: "https://id.cumuluscloud.app/api/id/authorize?prompt=create")!), .authorize(create: true))

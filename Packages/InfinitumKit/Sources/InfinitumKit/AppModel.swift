@@ -98,13 +98,12 @@ public final class AppModel: ObservableObject {
         guard let request = pending else { return }
         pending = nil
         embeddedAuth = nil
-        let params = CumulusID.callbackParams(url)
-        if let error = params.error {
-            fail(error)
-            return
-        }
-        guard let code = params.code, params.state == request.state else {
-            fail(CumulusIDError.mismatch.localizedDescription)
+        let code: String
+        switch CumulusID.checkCallback(url, expectedState: request.state) {
+        case .success(let value):
+            code = value
+        case .failure(let error):
+            fail(error.localizedDescription)
             return
         }
         Task {

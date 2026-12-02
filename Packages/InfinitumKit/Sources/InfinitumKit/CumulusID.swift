@@ -159,6 +159,16 @@ public struct CumulusID: Sendable {
         return (value("code"), value("state"), value("error_description") ?? value("error"))
     }
 
+    /// The check on a URL that Cumulus ID returned to this request. Pure, so it can be tested.
+    /// An error from Cumulus ID is a refusal with its own text. Otherwise the state must match
+    /// and a code must be present; anything else is a mismatch.
+    static func checkCallback(_ url: URL, expectedState: String) -> Result<String, CumulusIDError> {
+        let params = callbackParams(url)
+        if let error = params.error { return .failure(.refused(error)) }
+        guard let code = params.code, params.state == expectedState else { return .failure(.mismatch) }
+        return .success(code)
+    }
+
     /// The issuer and product routes the web app uses for its own Cumulus ID buttons.
     public func route(_ url: URL) -> IssuerRoute? {
         guard let host = url.host?.lowercased(),
