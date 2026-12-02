@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 9 (2026-12-03)
+
+### Done
+- **The web handoff shape and profile fallbacks are pinned by tests.** `CumulusSession.webValue()` is the `{ token, profile, until }` shape that the web Cumulus ID button reads from sessionStorage and that `#cid_handoff` carries. It has no tests of its own before this round. No source changed; this round only adds tests for the existing behaviour (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`):
+  - `testWebValueUsesWebShapeWithMillisecondsAndProfileObject`: `until` is epoch milliseconds (1234.5 s becomes 1234500), `profile` is a JSON object, and the value is valid JSON.
+  - `testWebValueFallsBackToEmptyProfileWhenStoredProfileIsNotAnObject`
+  - `testDisplayNamePrefersEmailThenUsernameThenName`
+  - `testTokenWithoutProfileGetsEmptyProfile`: missing profile gives `{}`, and the default lifetime is one hour.
+  - `testTokenWithEmptyAccessTokenIsRefused`
+- `swift test` in `Packages/InfinitumKit`: 41 tests, 0 failures (round 8 ended at 36).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. `AppModel.signOut` with a live session still needs an injectable network `URLSession`.
+
 ## Round 8 (2026-12-03)
 
 ### Done

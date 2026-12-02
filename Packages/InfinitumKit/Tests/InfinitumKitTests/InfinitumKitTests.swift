@@ -124,6 +124,45 @@ final class InfinitumKitTests: XCTestCase {
         }
     }
 
+    func testWebValueUsesWebShapeWithMillisecondsAndProfileObject() throws {
+        let s = CumulusSession(token: "tok", profileJSON: #"{"email":"a@b.c","cid":"1"}"#, until: Date(timeIntervalSince1970: 1_234.5))
+        let value = s.webValue()
+        XCTAssertEqual(value["token"] as? String, "tok")
+        XCTAssertEqual(value["until"] as? Int64, 1_234_500)
+        let profile = try XCTUnwrap(value["profile"] as? [String: Any])
+        XCTAssertEqual(profile["email"] as? String, "a@b.c")
+        XCTAssertEqual(profile["cid"] as? String, "1")
+        XCTAssertTrue(JSONSerialization.isValidJSONObject(value))
+    }
+
+    func testWebValueFallsBackToEmptyProfileWhenStoredProfileIsNotAnObject() {
+        let s = CumulusSession(token: "t", profileJSON: "not json", until: Date(timeIntervalSince1970: 1))
+        XCTAssertEqual((s.webValue()["profile"] as? [String: Any])?.isEmpty, true)
+        XCTAssertNil(s.displayName)
+    }
+
+    func testDisplayNamePrefersEmailThenUsernameThenName() {
+        let until = Date(timeIntervalSince1970: 1)
+        XCTAssertEqual(CumulusSession(token: "t", profileJSON: #"{"email":"e@x","username":"u","name":"n"}"#, until: until).displayName, "e@x")
+        XCTAssertEqual(CumulusSession(token: "t", profileJSON: #"{"username":"u","name":"n"}"#, until: until).displayName, "u")
+        XCTAssertEqual(CumulusSession(token: "t", profileJSON: #"{"name":"n"}"#, until: until).displayName, "n")
+        XCTAssertNil(CumulusSession(token: "t", profileJSON: "{}", until: until).displayName)
+    }
+
+    func testTokenWithoutProfileGetsEmptyProfile() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let s = try CumulusID.parseToken(Data(#"{"access_token":"tok"}"#.utf8), status: 200, now: now)
+        XCTAssertEqual(s.profileJSON, "{}")
+        XCTAssertEqual(s.until, now.addingTimeInterval(3600), "default lifetime is one hour")
+        XCTAssertNil(s.displayName)
+    }
+
+    func testTokenWithEmptyAccessTokenIsRefused() {
+        XCTAssertThrowsError(try CumulusID.parseToken(Data(#"{"access_token":""}"#.utf8), status: 200, now: Date())) { error in
+            XCTAssertEqual(error as? CumulusIDError, .server("Cumulus ID answered 200."))
+        }
+    }
+
     func testKeepsInApp() {
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://scalvs.app/x")!))
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://RU.scalvs.app/")!))
