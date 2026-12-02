@@ -67,7 +67,7 @@ public final class AppModel: ObservableObject {
     private func begin(create: Bool) async {
         issuer = await cid.reachableIssuer()
         let request = cid.authorizeRequest(issuer: issuer, home: home, create: create)
-        pending = request
+        expect(request)
         switch product.signIn {
         case .embedded:
             embeddedAuth = request
@@ -84,6 +84,12 @@ public final class AppModel: ObservableObject {
             webAuth = session
             if !session.start() { fail("Sign-in could not start. Please try again.") }
         }
+    }
+
+    /// Records the request that the next callback must answer. `begin` calls it. Tests call it
+    /// directly, which skips the issuer probe and the browser.
+    func expect(_ request: AuthRequest) {
+        pending = request
     }
 
     private func finishSystem(url: URL?, error: Error?) {

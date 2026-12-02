@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 12 (2026-12-03)
+
+### Done
+- **The callback token exchange is tested through the injected session.** `AppModel.begin` now stores the sign-in request with a new internal `expect(_:)` method, and `handleCallback` is driven from tests without the issuer probe or the browser. No behaviour changed. (`Packages/InfinitumKit/Sources/InfinitumKit/AppModel.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelCallbackNetworkTests.swift`, class `AppModelCallbackNetworkTests`):
+  - `testCallbackExchangesCodeAndStoresSession`: the code goes to `api/id/token`, and the session is set and saved.
+  - `testCallbackWithWrongStateSendsNothingAndSetsNote`: a forged state gives the mismatch note and never reaches the token endpoint.
+  - `testCallbackAfterMismatchIsIgnoredBecausePendingIsCleared`: the request is used up by the first callback.
+  - `testRefusedExchangeLeavesNoSessionAndSaysWhy`: a 400 gives `Sign-in failed: code expired` and no session.
+- `swift test` in `Packages/InfinitumKit`: 55 tests, 0 failures (round 11 ended at 51).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing). `xcodebuild` is present, but there is no checked-in project to build. The Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. `begin(create:)` still needs `reachableIssuer` to be injectable before `signIn` can be tested end to end. It probes the network through `.shared`.
+
 ## Round 11 (2026-12-03)
 
 ### Done
