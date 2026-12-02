@@ -2,6 +2,24 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 24 (2026-12-03)
+
+### Done
+- **The PKCE and return-check edge cases are pinned by tests.** `Base64URL` (encode, decode, random) had no direct tests; it was only exercised through the handoff. `CumulusID.isReturn` had no test for a redirect on a different path or port, or for plain http against an https redirect. No production code changed. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/CumulusIDEncodingTests.swift`, class `CumulusIDEncodingTests`, 8 tests): `testBase64URLEncodeReplacesStandardSymbolsAndDropsPadding`, `testBase64URLRoundTripsEveryByteValue`, `testBase64URLDecodeAcceptsUnpaddedText`, `testBase64URLDecodeRejectsNonBase64Text`, `testRandomBase64URLValuesAreURLSafeAndNonEmpty`, `testIsReturnRejectsRedirectOnAnotherPath`, `testIsReturnRejectsRedirectOnAnotherPort`, `testIsReturnRejectsPlainHTTPForHTTPSRedirect`.
+- `swift test` in `Packages/InfinitumKit`: 88 tests, 0 failures (round 23 left it at 80).
+
+### Checked, not changed
+- The PKCE RFC 7636 vector is already in `InfinitumKitTests.swift`.
+- The analytics gating (no key, `$(` placeholder, analytics off) is already tested (round 1 and earlier).
+- `xcodegen` is still not on this machine, so the round 15 macOS build and launch check are still open.
+- `Package.resolved` is still untracked and is not committed. That is William's call.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. Trim the `_ =` on the Void-returning `amplitude.track` call in `ProductAnalytics.swift:43`, only if the warning is confirmed in a build. It is cosmetic. (A `swift build` of the package in this round showed no warnings.)
+
 ## Round 23 (2026-12-03)
 
 ### Done
