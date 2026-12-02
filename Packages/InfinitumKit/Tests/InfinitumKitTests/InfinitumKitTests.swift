@@ -211,6 +211,24 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(options.shouldTrackIDFV())
     }
 
+    func testAnalyticsPageViewSendsDomainAndPathOnly() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.com/docs/page?token=abc&x=1#section"))
+        let props = try XCTUnwrap(ProductAnalytics.pageProperties(url))
+        XCTAssertEqual(props["[Amplitude] Page Domain"], "example.com")
+        XCTAssertEqual(props["[Amplitude] Page Path"], "/docs/page")
+        XCTAssertEqual(props["[Amplitude] Page Location"], "https://example.com/docs/page")
+        XCTAssertFalse(props.values.contains { $0.contains("token") || $0.contains("section") })
+    }
+
+    func testAnalyticsPageViewUsesRootPathAndRejectsOtherSchemes() throws {
+        let root = try XCTUnwrap(URL(string: "http://example.com"))
+        XCTAssertEqual(ProductAnalytics.pageProperties(root)?["[Amplitude] Page Path"], "/")
+        let file = try XCTUnwrap(URL(string: "file:///Users/someone/secret.txt"))
+        XCTAssertNil(ProductAnalytics.pageProperties(file))
+        let custom = try XCTUnwrap(URL(string: "infinitum://open/page"))
+        XCTAssertNil(ProductAnalytics.pageProperties(custom))
+    }
+
     @MainActor
     func testAnalyticsOffWithoutKeyOrFlag() {
         XCTAssertFalse(ProductAnalytics(product: scalvs, apiKey: nil).isEnabled)

@@ -2,6 +2,22 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 22 (2026-12-03)
+
+### Done
+- **The page-view privacy rule is pinned by tests.** `ProductAnalytics.pageProperties` sends only domain, path and a location without query or fragment, and rejects non-http(s) URLs. It had no test before this round. No production code changed. (`Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`)
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`): `testAnalyticsPageViewSendsDomainAndPathOnly` (query string and fragment are absent from every value) and `testAnalyticsPageViewUsesRootPathAndRejectsOtherSchemes` (empty path becomes `/`; `file:` and custom schemes return nil).
+- `swift test` in `Packages/InfinitumKit`: 80 tests, 0 failures (round 21 ended at 78).
+
+### Checked, not changed
+- The brief's top item (the macOS runpath) is already in `scripts/generate.py` and `project.yml` from round 15, and `scripts/test_project_yml.py` passes (3 tests). The open part is still the Mac build and launch check, which needs xcodegen.
+- A search of `Apps/`, `Packages/` and `Extensions/` found no TODO, FIXME or XXX markers in source.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `i18n.test.mjs` header still says it covers only the pure parts (no DOM). That header is out of date and could be edited in a later round.
+
 ## Round 21 (2026-12-03)
 
 ### Done
