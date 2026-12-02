@@ -409,7 +409,7 @@ private final class TestClock {
     init(_ now: Date) { self.now = now }
 }
 
-private final class MemorySessionStore: SessionStoring, @unchecked Sendable {
+final class MemorySessionStore: SessionStoring, @unchecked Sendable {
     private let lock = NSLock()
     private var session: CumulusSession?
     private(set) var clearCount = 0

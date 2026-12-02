@@ -2,6 +2,52 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 11 (2026-12-03)
+
+### Done
+- **`AppModel` takes an injectable `URLSession`.** `AppModel.init` has a new `urlSession:` parameter (default `.shared`). The token exchange in `handleCallback` and the Cumulus ID sign-out in `signOut` both use it. Production behaviour is unchanged.
+- **`AppModel.signOut` returns its network task.** It is `@discardableResult` and returns `Task<Void, Never>`, so callers in the views still compile unchanged, and tests can `await` the remote sign-out.
+- **The round 10 test file is committed.** `Packages/InfinitumKit/Tests/InfinitumKitTests/CumulusIDNetworkTests.swift` was left untracked at the end of round 10. It is committed with this round.
+- **Tests added** (`CumulusIDNetworkTests.swift`, class `AppModelSignOutNetworkTests`):
+  - `testSignOutWithLiveSessionEndsItAtCumulusIDThroughInjectedSession`: one POST to `api/id/signout` with the bearer token, and the local session is cleared.
+  - `testSignOutWithoutSessionSendsNoRequest`
+- `MemorySessionStore` in `InfinitumKitTests.swift` is now internal (was private) so the second test file can use it.
+- `swift test` in `Packages/InfinitumKit`: 51 tests, 0 failures (round 10 ended at 49).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine, so the Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. `handleCallback`'s token exchange can now be tested through the injected session, but it needs a `pending` request set up through `signIn`, which starts a system browser or reads the issuer over the network. A test would need `reachableIssuer` to be injectable too.
+
+## Round 10 (2026-12-03)
+
+### Done
+- **The Cumulus ID network calls are tested without the network.** `CumulusID.exchange`, `CumulusID.signOut` and `CumulusID.answers` already took a `URLSession` parameter, so no production code changed. A `URLProtocol` stub (`StubURLProtocol`) answers requests in tests. Tests live in `Packages/InfinitumKit/Tests/InfinitumKitTests/CumulusIDNetworkTests.swift`:
+  - `testExchangeSendsCodeAndReturnsSessionFromTokenResponse`: the POST carries the code and PKCE verifier, and the token, lifetime and profile email come back.
+  - `testExchangeRefusedByServerThrowsServerErrorWithCumulusText`
+  - `testExchangeWithoutTokenInSuccessfulResponseIsRefused`
+  - `testSignOutPostsBearerTokenToIssuer`
+  - `testSignOutCompletesQuietlyWhenNetworkFails`
+  - `testAnswersIsTrueForServerErrorFreeStatuses` (a 404 still counts as answering; a 503 does not)
+  - `testAnswersIsFalseWhenNoResponse`
+  - `testAnswersSendsHeadRequest`
+- `swift test` in `Packages/InfinitumKit`: 49 tests, 0 failures (round 9 ended at 41).
+
+### Checked, not changed
+- The earlier `Package.resolved` note still stands: the file is untracked and was not committed.
+- `xcodegen` is still not on this machine, so the Xcode build is still open.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. `AppModel.signOut` with a live session can now use the `URLProtocol` stub, but `AppModel` still builds its own `URLSession`. Injecting one into `AppModel` is the remaining step.
+
 ## Round 9 (2026-12-03)
 
 ### Done

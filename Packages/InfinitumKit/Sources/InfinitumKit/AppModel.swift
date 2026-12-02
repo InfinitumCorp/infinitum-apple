@@ -26,19 +26,24 @@ public final class AppModel: ObservableObject {
     private let store: SessionStoring
     /// The clock used for session expiry; tests pass a fixed date.
     private let now: () -> Date
+    /// The network used for the token exchange and sign-out; tests pass a stubbed session.
+    private let urlSession: URLSession
     private var pending: AuthRequest?
     private var issuer: URL
     private var webAuth: ASWebAuthenticationSession?
     private let anchor = AnchorProvider()
 
     /// `store` defaults to the Keychain; tests pass an in-memory store. `now` defaults to the system clock.
-    public init(product: ProductConfig, bundle: Bundle = .main, store: SessionStoring? = nil, now: @escaping () -> Date = { Date() }) {
+    /// `urlSession` defaults to `.shared`; tests pass a stubbed session.
+    public init(product: ProductConfig, bundle: Bundle = .main, store: SessionStoring? = nil,
+                now: @escaping () -> Date = { Date() }, urlSession: URLSession = .shared) {
         self.product = product
         self.cid = CumulusID(product: product)
         self.home = product.home
         self.issuer = product.issuers.first ?? URL(string: "https://id.cumuluscloud.app")!
         self.store = store ?? SessionStore(service: (bundle.bundleIdentifier ?? "app.infinitum.\(product.id)") + ".cumulus-id")
         self.now = now
+        self.urlSession = urlSession
         let key = bundle.object(forInfoDictionaryKey: "AmplitudeAPIKey") as? String
         self.analytics = ProductAnalytics(product: product, apiKey: key)
         if let saved = self.store.load(), saved.isValid(at: now()) {
@@ -108,7 +113,7 @@ public final class AppModel: ObservableObject {
         }
         Task {
             do {
-                let signedIn = try await cid.exchange(code: code, request: request)
+                let signedIn = try await cid.exchange(code: code, request: request, session: urlSession)
                 store.save(signedIn)
                 session = signedIn
                 busy = false
@@ -136,18 +141,22 @@ public final class AppModel: ObservableObject {
     // MARK: Session
 
     /// Signs out here and at Cumulus ID, and clears the web app's stored data.
-    public func signOut(note: String? = "Signed out.") {
+    /// The returned task finishes when the Cumulus ID call has ended; callers may ignore it.
+    @discardableResult
+    public func signOut(note: String? = "Signed out.") -> Task<Void, Never> {
         let old = session
         session = nil
         store.clear()
         self.note = note
         let issuer = self.issuer
         let cid = self.cid
-        Task {
-            if let old { await cid.signOut(old, issuer: issuer) }
+        let urlSession = self.urlSession
+        let remote = Task {
+            if let old { await cid.signOut(old, issuer: issuer, session: urlSession) }
         }
         let store = WKWebsiteDataStore.default()
         store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
+        return remote
     }
 
     /// Called when the app comes forward: an expired session goes back to the sign-in screen.
