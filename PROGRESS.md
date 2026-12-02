@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 3 (2026-12-03)
+
+### Done
+- **Cumulus ID issuer selection is testable.** The "first reachable issuer" rule (the Russia mirror without a VPN) moved out of `CumulusID.reachableIssuer` into a pure `CumulusID.firstReachable(_:answers:)`, with the network probe injected. `reachableIssuer` delegates to it. Behaviour is unchanged: earlier issuers are probed in order, the first that answers wins, and the last issuer is the fallback and is never probed. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`)
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`):
+  - `testFirstReachableUsesFirstAnsweringIssuerInOrder`
+  - `testFirstReachablePrefersMainWhenItAnswers`
+  - `testFirstReachableFallsBackToLastWhenNoneProbeAnswers`
+  - `testFirstReachableNeverProbesTheLastIssuer`
+  - `testFirstReachableWithSingleIssuerDoesNotProbe`
+- `swift test` in `Packages/InfinitumKit`: 25 tests, 0 failures (round 2 ended at 20).
+
+### Checked, not changed
+- Amplitude setup (`ProductAnalytics.swift`) matches the brief: US zone, page views and sessions only, IP/city/DMA/carrier/IDFV off, remote config and diagnostics off. The CSP rule was already handled in round 2.
+- `xcodegen` is still not installed on this machine, so the Xcode project build is still open (round 1, item 1).
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. It is still untracked.
+3. `AppModel.checkSession` / `signOut` tests still need the Keychain store injected. The `SessionStore` is a concrete struct with no seam.
+
 ## Round 2 (2026-12-03)
 
 ### Done

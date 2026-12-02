@@ -221,10 +221,17 @@ public struct CumulusID: Sendable {
 
     /// The first issuer that answers, so people in Russia reach the mirror without a VPN.
     public func reachableIssuer(session: URLSession = .shared) async -> URL {
-        for issuer in product.issuers.dropLast() {
-            if await Self.answers(issuer, session: session) { return issuer }
+        await Self.firstReachable(product.issuers) { await Self.answers($0, session: session) }
+    }
+
+    /// The issuer selection rule, with the network probe injected so it can be tested. Earlier
+    /// issuers are probed in order and the first that answers wins. The last issuer is never
+    /// probed: it is the fallback when none of the others answer.
+    static func firstReachable(_ issuers: [URL], answers: (URL) async -> Bool) async -> URL {
+        for issuer in issuers.dropLast() {
+            if await answers(issuer) { return issuer }
         }
-        return product.issuers.last ?? URL(string: "https://id.cumuluscloud.app")!
+        return issuers.last ?? URL(string: "https://id.cumuluscloud.app")!
     }
 
     static func answers(_ url: URL, session: URLSession) async -> Bool {

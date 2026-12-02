@@ -217,4 +217,48 @@ final class InfinitumKitTests: XCTestCase {
         }
         XCTAssertGreaterThan(count, 0)
     }
+
+    // MARK: Issuer selection (Russia mirror without a VPN)
+
+    private let mainIssuer = URL(string: "https://id.cumuluscloud.app")!
+    private let mirrorIssuer = URL(string: "https://ru.id.cumuluscloud.app")!
+
+    func testFirstReachableUsesFirstAnsweringIssuerInOrder() async {
+        let third = URL(string: "https://third.id.example")!
+        let chosen = await CumulusID.firstReachable([mainIssuer, mirrorIssuer, third]) { url in
+            url == self.mirrorIssuer || url == third
+        }
+        XCTAssertEqual(chosen, mirrorIssuer)
+    }
+
+    func testFirstReachablePrefersMainWhenItAnswers() async {
+        let chosen = await CumulusID.firstReachable([mainIssuer, mirrorIssuer]) { _ in true }
+        XCTAssertEqual(chosen, mainIssuer)
+    }
+
+    func testFirstReachableFallsBackToLastWhenNoneProbeAnswers() async {
+        let chosen = await CumulusID.firstReachable([mainIssuer, mirrorIssuer]) { _ in false }
+        XCTAssertEqual(chosen, mirrorIssuer)
+    }
+
+    func testFirstReachableNeverProbesTheLastIssuer() async {
+        // The last issuer is the fallback, so it is returned without being probed.
+        var probed: [URL] = []
+        let chosen = await CumulusID.firstReachable([mainIssuer, mirrorIssuer]) { url in
+            probed.append(url)
+            return false
+        }
+        XCTAssertEqual(probed, [mainIssuer])
+        XCTAssertEqual(chosen, mirrorIssuer)
+    }
+
+    func testFirstReachableWithSingleIssuerDoesNotProbe() async {
+        var probed = 0
+        let chosen = await CumulusID.firstReachable([mainIssuer]) { _ in
+            probed += 1
+            return false
+        }
+        XCTAssertEqual(probed, 0)
+        XCTAssertEqual(chosen, mainIssuer)
+    }
 }
