@@ -30,8 +30,10 @@ public final class AppModel: ObservableObject {
     private let urlSession: URLSession
     private var pending: AuthRequest?
     private var issuer: URL
-    private var webAuth: ASWebAuthenticationSession?
-    private let anchor = AnchorProvider()
+    private var webAuth: SystemSignInSheet?
+    /// Builds the system sign-in sheet. The default opens an `ASWebAuthenticationSession`; tests
+    /// replace it, since the real sheet needs a window and a browser.
+    var makeSystemSheet: SystemSheetFactory
 
     /// `store` defaults to the Keychain; tests pass an in-memory store. `now` defaults to the system clock.
     /// `urlSession` defaults to `.shared`; tests pass a stubbed session.
@@ -44,6 +46,7 @@ public final class AppModel: ObservableObject {
         self.store = store ?? SessionStore(service: (bundle.bundleIdentifier ?? "app.infinitum.\(product.id)") + ".cumulus-id")
         self.now = now
         self.urlSession = urlSession
+        self.makeSystemSheet = AppModel.browserSheet(anchor: AnchorProvider())
         let key = bundle.object(forInfoDictionaryKey: "AmplitudeAPIKey") as? String
         self.analytics = ProductAnalytics(product: product, apiKey: key)
         if let saved = self.store.load(), saved.isValid(at: now()) {
@@ -76,13 +79,21 @@ public final class AppModel: ObservableObject {
                 fail("This app has no sign-in return address.")
                 return
             }
-            let session = ASWebAuthenticationSession(url: request.url, callbackURLScheme: scheme) { [weak self] url, error in
+            let sheet = makeSystemSheet(request.url, scheme) { [weak self] url, error in
                 Task { @MainActor in self?.finishSystem(url: url, error: error) }
             }
+            webAuth = sheet
+            if !sheet.start() { fail("Sign-in could not start. Please try again.") }
+        }
+    }
+
+    /// The default sheet factory: an `ASWebAuthenticationSession` attached to `anchor`.
+    static func browserSheet(anchor: AnchorProvider) -> SystemSheetFactory {
+        { url, scheme, finished in
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme, completionHandler: finished)
             session.presentationContextProvider = anchor
             session.prefersEphemeralWebBrowserSession = false
-            webAuth = session
-            if !session.start() { fail("Sign-in could not start. Please try again.") }
+            return session
         }
     }
 
@@ -92,7 +103,9 @@ public final class AppModel: ObservableObject {
         pending = request
     }
 
-    private func finishSystem(url: URL?, error: Error?) {
+    /// The system sheet has ended: a callback URL, a cancel, or an error. Tests call it directly
+    /// with the outcome, since the sheet itself needs a window.
+    func finishSystem(url: URL?, error: Error?) {
         webAuth = nil
         if let url {
             handleCallback(url)
@@ -195,6 +208,18 @@ public final class AppModel: ObservableObject {
         #endif
     }
 }
+
+/// The system sign-in sheet as `AppModel` drives it. `ASWebAuthenticationSession` conforms.
+protocol SystemSignInSheet: AnyObject {
+    func start() -> Bool
+    func cancel()
+}
+
+extension ASWebAuthenticationSession: SystemSignInSheet {}
+
+/// Makes a sheet for `url` that returns to `scheme`; `finished` gets the outcome, as the session's completion does.
+typealias SystemSheetFactory = (_ url: URL, _ scheme: String,
+                                _ finished: @escaping (URL?, Error?) -> Void) -> SystemSignInSheet
 
 /// The window the system sign-in sheet attaches to.
 final class AnchorProvider: NSObject, ASWebAuthenticationPresentationContextProviding {

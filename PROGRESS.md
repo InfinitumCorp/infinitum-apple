@@ -2,6 +2,52 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 17 (2026-12-03)
+
+### Done
+- **The system sign-in sheet has a start seam, so `begin`'s system path is tested.** `AppModel.makeSystemSheet` builds the sheet. The default wraps `ASWebAuthenticationSession` (attached to the same anchor, ephemeral off, as before). `ASWebAuthenticationSession` conforms to a new internal `SystemSignInSheet` protocol (`start()`, `cancel()`). Production behaviour is unchanged. (`Packages/InfinitumKit/Sources/InfinitumKit/AppModel.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelSystemStartTests.swift`, class `AppModelSystemStartTests`, with a `FakeSystemSheet`):
+  - `testSystemSignInOpensSheetWithAuthorizeURLAndReturnScheme`: the sheet gets the authorize URL with the client id and the `scalvs` return scheme, and the sign-in stays busy.
+  - `testFailedSheetStartSaysSoAndDropsTheRequest`: the note is set, busy is off, and a later callback is not exchanged.
+  - `testCancelSignInCancelsTheOpenSheet`
+  - `testSheetCallbackIsHandedToFinishSystemAndSignsIn`: the sheet's completion reaches `finishSystem`, and the session is stored.
+- Round 16 work (`finishSystem` internal and `AppModelSystemSignInTests`) was still uncommitted. It is committed with this round, after its tests passed.
+- `swift test` in `Packages/InfinitumKit`: 69 tests, 0 failures (round 16 ended at 65).
+
+### Checked, not changed
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete, so the new `ASWebAuthenticationSession` conformance compiles for iOS. One warning is shown, in `ProductAnalytics.swift:43` (`_ =` on a Void call). It was there before this round and is not changed.
+- `Package.resolved` is still untracked and is not committed. That is William's call.
+- `xcodegen` is still not installed here, so the round 15 macOS build and launch check are still open.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Compile the InfinitumKit package for iOS (`xcodebuild` with the iOS simulator SDK, or `swift build` for an iOS triple) to check the new conformance on iOS.
+3. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+4. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+
+## Round 16 (2026-12-03)
+
+### Done
+- **The system-browser sign-in outcome is tested.** `AppModel.finishSystem(url:error:)` handles what the system sheet reports: a callback URL, a cancel, or an error. It was `private`; it is now internal so tests can call it with an outcome, since the sheet itself needs a window. Behaviour is unchanged. (`Packages/InfinitumKit/Sources/InfinitumKit/AppModel.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelSystemSignInTests.swift`, class `AppModelSystemSignInTests`):
+  - `testCallbackFromSystemSheetExchangesCodeAndStoresSession`: the callback goes to the token endpoint, and the session is set and saved.
+  - `testCancelledSheetClearsBusyAndSendsNothingLater`: a cancel shows no note, clears busy, and drops the pending request, so a late callback is not exchanged.
+  - `testSheetErrorShowsItsTextAndClearsBusy`
+  - `testSheetEndingWithNoURLAndNoErrorSaysCancelled`
+  - `testCallbackWithWrongStateFromSheetSendsNothing`
+- `swift test` in `Packages/InfinitumKit`: 65 tests, 0 failures (round 15 ended at 60).
+
+### Checked, not changed
+- The browser start in `begin` (`ASWebAuthenticationSession(...).start()`) is still untested. The test seam for it is still open: it needs a starter that a test can replace. Only the outcome side is covered this round.
+- `xcodegen` is still not on this machine, so the round 15 macOS build and launch check are still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Give `begin`'s system path a starter seam (inject how the `ASWebAuthenticationSession` is started), then test that it starts with the scheme and that a failed start sets the note.
+3. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+4. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+
 ## Round 15 (2026-12-03)
 
 ### Done
