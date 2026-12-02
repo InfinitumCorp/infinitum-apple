@@ -2,6 +2,36 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 19 (2026-12-03)
+
+### Done
+- **`translateDom` in the Architect i18n runtime is tested.** It was the only part of `i18n.js` with no test, because it needs a DOM. The new test file uses a small fake DOM (no jsdom, no new dependency). No production code changed. (`Extensions/Architect/Resources/src/i18n/i18n.js`)
+- **Tests added** (new file `Extensions/Architect/tests/translate-dom.test.mjs`, 8 tests):
+  - text nodes are translated in place and keep their surrounding whitespace
+  - English text and unknown strings are left alone
+  - `translate="no"` subtrees and `CODE` are never translated, and ordinary text next to them still is
+  - UI attributes (`placeholder`) are translated, but not inside `translate="no"`
+  - a language change re-translates the page, and switching back to English restores it
+  - text edited by the page is re-translated on `refresh()`
+  - the document title is translated
+  - `stop()` unsubscribes, so a later language change no longer touches the page
+- **CI now runs the new file.** `.github/workflows/apple.yml` passes both `i18n.test.mjs` and `translate-dom.test.mjs` to `node --test`. Before this round CI ran only the first file.
+- `node --test Extensions/Architect/tests/i18n.test.mjs Extensions/Architect/tests/translate-dom.test.mjs`: 15 tests, 0 failures (the first file has 7). `python3 scripts/test_project_yml.py`: OK.
+- Note: `node --test <directory>` fails on Node 22 (it looks for a module at the directory path), so the test files are listed one by one.
+
+### Checked, not changed
+- The round 1 runpath item is done in `scripts/generate.py` and `project.yml`: every app target sets `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` to `@executable_path/../Frameworks`, and CI checks it. The Mac build and launch check are still open (below).
+- The mirror fallback (`tryNextMirror`, `resetOrigin`) and the `begin` browser start have tests already (rounds 14 and 17). The round 1 candidate list is closed on those points.
+- The Architect manifest CSP is `connect-src https://rchtch.app https://id.cumuluscloud.app`. It has no Amplitude host, and the extension sends no analytics, so the brief's Amplitude rule does not apply to it.
+- `Package.resolved` is still untracked and not committed. That is William's call.
+- `xcodegen` is still not installed here (`which xcodegen` finds nothing), so the macOS build and launch check are still open.
+- No Swift source changed this round, so `swift test` was not re-run. The round 18 count (74 tests, 0 failures) stands.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `i18n.test.mjs` still says in its header that it covers only the pure parts (no DOM). That header is now out of date and could be edited in a later round.
+
 ## Round 18 (2026-12-03)
 
 ### Done
