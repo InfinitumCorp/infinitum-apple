@@ -151,6 +151,34 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertThrowsError(try ProductConfig.decode(Data(noClient.utf8)))
     }
 
+    func testNextOriginWalksHomeThenMirrorsInOrder() {
+        var p = scalvs
+        p.mirrors = [URL(string: "https://ru.scalvs.app")!, URL(string: "https://mirror2.scalvs.app")!]
+        XCTAssertEqual(p.nextOrigin(after: p.home), URL(string: "https://ru.scalvs.app")!)
+        XCTAssertEqual(p.nextOrigin(after: URL(string: "https://ru.scalvs.app/some/page")!), URL(string: "https://mirror2.scalvs.app")!)
+        XCTAssertNil(p.nextOrigin(after: URL(string: "https://mirror2.scalvs.app/")!), "last entry has nothing after it")
+    }
+
+    func testNextOriginIsNilForUnknownOrWithoutMirrors() {
+        XCTAssertNil(scalvs.nextOrigin(after: URL(string: "https://ru.scalvs.app/")!), "the last entry has nothing after it")
+        var bare = scalvs
+        bare.mirrors = []
+        XCTAssertNil(bare.nextOrigin(after: bare.home))
+        XCTAssertNil(scalvs.nextOrigin(after: URL(string: "https://elsewhere.example/")!))
+    }
+
+    @MainActor
+    func testTryNextMirrorAdvancesAndResetOriginRestoresHome() {
+        let model = AppModel(product: scalvs, bundle: Bundle(for: InfinitumKitTests.self))
+        XCTAssertEqual(model.home, scalvs.home)
+        XCTAssertTrue(model.tryNextMirror())
+        XCTAssertEqual(model.home, URL(string: "https://ru.scalvs.app")!)
+        XCTAssertFalse(model.tryNextMirror(), "no mirror left after the last one")
+        XCTAssertEqual(model.home, URL(string: "https://ru.scalvs.app")!, "a failed advance leaves the origin alone")
+        model.resetOrigin()
+        XCTAssertEqual(model.home, scalvs.home)
+    }
+
     private func bundledProducts() throws -> [ProductConfig] {
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
         let dirs = try FileManager.default.contentsOfDirectory(at: repo, includingPropertiesForKeys: nil)

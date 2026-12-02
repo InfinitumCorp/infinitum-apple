@@ -115,4 +115,12 @@ public struct ProductConfig: Codable, Sendable, Equatable {
 
     /// The `sessionStorage` key the shared Cumulus ID button reads (`cumulus-id:<client>`).
     public var storageKey: String { "cumulus-id:\(clientId)" }
+
+    /// The origin to try after `current` failed to load: the next entry in `[home] + mirrors`,
+    /// matched by host. Nil when `current` is not in the list or is the last entry.
+    public func nextOrigin(after current: URL) -> URL? {
+        let all = [home] + mirrors
+        guard let i = all.firstIndex(where: { $0.host == current.host }), i + 1 < all.count else { return nil }
+        return all[i + 1]
+    }
 }

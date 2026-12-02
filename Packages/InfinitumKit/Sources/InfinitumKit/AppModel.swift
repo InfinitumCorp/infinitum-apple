@@ -158,9 +158,8 @@ public final class AppModel: ObservableObject {
 
     /// The main page failed to load. Returns true when a mirror is next to try.
     public func tryNextMirror() -> Bool {
-        let all = [product.home] + product.mirrors
-        guard let i = all.firstIndex(where: { $0.host == home.host }), i + 1 < all.count else { return false }
-        home = all[i + 1]
+        guard let next = product.nextOrigin(after: home) else { return false }
+        home = next
         return true
     }
 

@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 2 (2026-12-03)
+
+### Done
+- **Mirror fallback logic is testable.** The "next origin" rule moved out of the `@MainActor` `AppModel` into a pure `ProductConfig.nextOrigin(after:)` (`Packages/InfinitumKit/Sources/InfinitumKit/ProductConfig.swift`). `AppModel.tryNextMirror()` now delegates to it. Behaviour is unchanged: it matches on host against `[home] + mirrors` and returns nil at the last entry.
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`):
+  - `testNextOriginWalksHomeThenMirrorsInOrder`
+  - `testNextOriginIsNilForUnknownOrWithoutMirrors`
+  - `testTryNextMirrorAdvancesAndResetOriginRestoresHome`, which covers `AppModel.tryNextMirror` and `resetOrigin`.
+- `swift test` in `Packages/InfinitumKit`: 20 tests, 0 failures (round 1 ended at 17).
+
+### Checked, not changed
+- The Safari extension CSP (`Extensions/Architect/Resources/manifest.json`) is `connect-src https://rchtch.app https://id.cumuluscloud.app`. It has no Amplitude hosts. The Architect extension does not ship analytics, so the brief's rule adds nothing. Nothing to do unless analytics are added to the extension.
+- `xcodegen` is not installed here, and `xcodebuild` needs an Xcode project that is generated, not checked in. The Xcode build check is still open (round 1, item 1).
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved` (still untracked, see round 1 item 4).
+3. Add a test for `AppModel.checkSession` / `signOut` once the Keychain store can be injected for tests.
+
 ## Round 1 (2026-12-03)
 
 ### Done
