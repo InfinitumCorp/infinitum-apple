@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 8 (2026-12-03)
+
+### Done
+- **The Architect extension's i18n runtime has tests.** `Extensions/Architect/tests/i18n.test.mjs` uses Node's built-in `node:test`, so there are no dependencies. It covers the pure parts of `Resources/src/i18n/i18n.js`: `baseLanguage`, `directionOf`, `format`, `detectLocale`, the English fallback in `createI18n`, the `setLocale` change and notify rules, and `lookup` for exact and `{n}` pattern matches. `i18n.js` itself is unchanged. It is the vendored runtime, and the file's own header says standalone repos vendor it unchanged.
+- **CI runs the new tests.** `.github/workflows/apple.yml` has an "Architect i18n tests" step after the InfinitumKit tests: `node --test Extensions/Architect/tests/i18n.test.mjs`. Before this round, no CI step ran any JavaScript tests.
+- `node --test Extensions/Architect/tests/i18n.test.mjs`: 7 tests, 0 failures (Node v22.23.4). The directory form (`node --test Extensions/Architect/tests/`) does not work on Node 22, so the file is named explicitly.
+
+### Checked, not changed
+- `swift test` in `Packages/InfinitumKit`: 36 tests, 0 failures. Nothing Swift changed this round.
+- No `TODO` or `FIXME` markers exist in the tracked sources. The only `fatalError` calls are the two in `ProductConfig.swift`, which handle a missing or invalid bundled `Product.json` on purpose.
+- `Handoff.swift` (session script and start URL) already has tests: `testSessionScriptIsScopedAndEscaped` and `testHandoffFragment`.
+- `xcodegen` is still not installed here (`which xcodegen` finds nothing). The Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` (the DOM walker and MutationObserver) is still untested. Testing it needs a DOM shim such as jsdom, which would be a new dependency, so it needs a decision first.
+4. `AppModel.signOut` with a live session still does not test the Task that calls `CumulusID.signOut`. It needs an injectable network `URLSession`, which is a larger change.
+
 ## Round 7 (2026-12-03)
 
 ### Done

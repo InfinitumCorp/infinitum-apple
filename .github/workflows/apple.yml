@@ -44,6 +44,9 @@ jobs:
         working-directory: Packages/InfinitumKit
         run: swift test
 
+      - name: Architect i18n tests
+        run: node --test Extensions/Architect/tests/i18n.test.mjs
+
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
