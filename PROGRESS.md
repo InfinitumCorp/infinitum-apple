@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 14 (2026-12-03)
+
+### Done
+- **The system-browser sign-in refuses cleanly when a product has no return scheme.** This is the first part of the system-browser path to be tested. No production code changed. `AppModel.begin` with `signIn: .system` and no `callbackScheme` sets the note `This app has no sign-in return address.`, clears busy, and never creates an `ASWebAuthenticationSession`. (`Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelSignInNetworkTests.swift`)
+- **Test added** (`AppModelSignInNetworkTests`):
+  - `testSystemSignInWithoutReturnAddressRefusesBeforeOpeningBrowser`: the note is set, busy is off, no embedded sheet, no session or stored session, and no issuer probe (a single issuer is used without a probe).
+- `swift test` in `Packages/InfinitumKit`: 60 tests, 0 failures (round 13 ended at 59).
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the Xcode build is still open.
+- `Package.resolved` is still untracked and is not committed.
+- The system-browser path with a return scheme still needs a seam before it can be tested. It creates a real `ASWebAuthenticationSession`, and `finishSystem` (cancel, error and callback) is private.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate` and `xcodebuild` for macOS with `CODE_SIGNING_ALLOWED=NO`.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. Give the system-browser path a browser seam (inject the session starter), then test `finishSystem` for cancel, error and callback.
+
 ## Round 13 (2026-12-03)
 
 ### Done

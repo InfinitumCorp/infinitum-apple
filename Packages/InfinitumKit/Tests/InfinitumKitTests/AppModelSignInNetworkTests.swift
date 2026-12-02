@@ -23,9 +23,18 @@ final class AppModelSignInNetworkTests: XCTestCase {
         (HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!, Data(body.utf8))
     }
 
+    /// Uses the system browser sign-in but has no return scheme, so `begin` must refuse before it
+    /// opens any browser session.
+    let systemNoSchemeProduct = ProductConfig(
+        id: "veil", name: "VEIL", tagline: "t", clientId: "veil-client",
+        home: URL(string: "https://veil.example")!, mirrors: [],
+        issuers: [URL(string: "https://id.cumuluscloud.app")!],
+        signIn: .system, callbackScheme: nil, analytics: false
+    )
+
     @MainActor
-    private func makeModel(_ store: MemorySessionStore) -> AppModel {
-        AppModel(product: product, bundle: Bundle(for: AppModelSignInNetworkTests.self),
+    private func makeModel(_ store: MemorySessionStore, product: ProductConfig? = nil) -> AppModel {
+        AppModel(product: product ?? self.product, bundle: Bundle(for: AppModelSignInNetworkTests.self),
                  store: store, urlSession: StubURLProtocol.session())
     }
 
@@ -77,6 +86,24 @@ final class AppModelSignInNetworkTests: XCTestCase {
         XCTAssertEqual(model.embeddedAuth?.create, true)
         let items = URLComponents(url: model.embeddedAuth!.url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertTrue(items.contains(URLQueryItem(name: "prompt", value: "create")))
+    }
+
+    @MainActor
+    func testSystemSignInWithoutReturnAddressRefusesBeforeOpeningBrowser() async {
+        StubURLProtocol.install { req in self.reply(req.url!, status: 200) }
+        let store = MemorySessionStore(nil)
+        let model = makeModel(store, product: systemNoSchemeProduct)
+
+        model.signIn(create: false)
+        await waitUntil { model.note != nil }
+
+        XCTAssertEqual(model.note, "This app has no sign-in return address.")
+        XCTAssertFalse(model.busy, "a refused sign-in is not left busy")
+        XCTAssertNil(model.embeddedAuth, "the system path never shows the embedded sheet")
+        XCTAssertNil(model.session)
+        XCTAssertNil(store.current)
+        XCTAssertTrue(StubURLProtocol.requests().isEmpty,
+                      "this product has one issuer, so it is used without a probe, as the issuer rule says")
     }
 
     @MainActor
