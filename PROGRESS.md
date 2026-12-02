@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 20 (2026-12-03)
+
+### Done
+- **The session handoff's escaping and start URL have edge-case tests.** `Handoff` (`Packages/InfinitumKit/Sources/InfinitumKit/Handoff.swift`) was covered for the happy path only. No production code changed.
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/HandoffTests.swift`, class `HandoffTests`, 3 tests):
+  - `testJSONEscapesAngleBracketAndLineSeparators`: `<`, U+2028 and U+2029 never appear raw in `Handoff.json` output, and the output still decodes to the original text.
+  - `testSessionScriptStaysOneScriptWhenTokenHasHostileCharacters`: a token with `</script>` or line separators cannot break out of the injected script.
+  - `testStartURLKeepsHomePathAndQueryAndAddsFragment`: the path and query of the home page are kept, and only the `cid_handoff=` fragment is added.
+- `swift test` in `Packages/InfinitumKit`: 77 tests, 0 failures (round 18 and 19 ended at 74). `swift test --filter HandoffTests`: 3 tests, 0 failures.
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the round 15 macOS build and launch check are still open.
+- `Package.resolved` is still untracked and is not committed. That is William's call.
+- `ProductAnalytics.swift:43` still has the `_ =` on a Void-returning call noted in round 17. It is left as it is.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+4. `i18n.test.mjs` header still says it covers only the pure parts. That is out of date now that `translate-dom.test.mjs` exists.
+
 ## Round 19 (2026-12-03)
 
 ### Done
