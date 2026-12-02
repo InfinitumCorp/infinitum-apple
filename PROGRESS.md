@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 18 (2026-12-03)
+
+### Done
+- **The Keychain session store is tested through a real round trip.** `SessionStore` (the only place the Cumulus ID session is persisted) had no test. No production code changed. (`Packages/InfinitumKit/Sources/InfinitumKit/SessionStore.swift`)
+- **Tests added** (new file `Packages/InfinitumKit/Tests/InfinitumKitTests/SessionStoreTests.swift`, class `SessionStoreTests`). Each test uses its own random service name and clears it in teardown, so no real session is touched:
+  - `testLoadWithNothingStoredReturnsNil`
+  - `testSaveThenLoadReturnsTheSameSession`
+  - `testSaveAgainReplacesTheStoredSession`: covers the update path in `save`, not only the first add.
+  - `testClearRemovesTheStoredSession`
+  - `testServicesAreIsolated`
+- `swift test` in `Packages/InfinitumKit`: 74 tests, 0 failures (round 17 ended at 69).
+
+### Checked, not changed
+- Searched `Apps/`, `Extensions/` and `Packages/` for `TODO`, `FIXME` and stub markers: none in the tracked sources.
+- Analytics page-view privacy (query and fragment dropped, http/https only) and the analytics-off cases were already tested.
+- `Package.resolved` is still untracked and not committed. That is William's call.
+- `xcodegen` is still not on this machine, so the round 15 macOS build and launch check are still open.
+
+### Next candidates
+1. Install xcodegen on a Mac, then `xcodegen generate`, the Release macOS build, `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first).
+
 ## Round 17 (2026-12-03)
 
 ### Done
