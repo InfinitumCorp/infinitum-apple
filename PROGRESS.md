@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 87 (2026-12-03)
+
+Overnight run labelled round 33 in the task. This log's own numbering continues at 87. Verification round. No product code changed.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+
+### Checked, not changed
+- Store rules section 3 privacy manifest: every `Apps/*/PrivacyInfo.xcprivacy` already declares the Cumulus ID email, and the Amplitude product interaction and device ID entries when `analytics` is on. `scripts/test_privacy_manifest.py` pins this, so there is no gap to fill.
+- Amplitude config (`ProductAnalytics.swift`) is still page views and sessions only, with the IP, city, DMA, carrier and IDFV switches off.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- The Bash gate refused a compound `cd && …` command and a `git -C` call this run. Single commands worked.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`. `xcodegen` is not on this Mac.
+- Store rules section 1: the direct Google and Apple buttons and the sign-in copy. They need the Cumulus ID `provider=` hint (infinitum-nexus) and William's OK on the copy.
+- Store rules section 2: the in-app Delete account that deletes. It needs the Cumulus ID delete route (infinitum-nexus).
+- Store rules section 3: each product's privacy and deletion URLs, from William.
+- Store rules section 5: the HRVST consent decision, from William.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. William: the sign-in copy rule, the Cumulus ID `provider=` hint and delete route, and the per-product URLs.
+
 ## Round 86 (2026-12-03)
 
 Overnight round 32 in the task. This log's own numbering continues at 86. Verification round. No product code changed.
