@@ -53,6 +53,14 @@ jobs:
       - name: Launch check script tests
         run: python3 scripts/test_launch_check.py
 
+      - name: Install Pillow for the generator guards
+        # scripts/generate.py imports Pillow. Without it, the privacy manifest and icon-art guards
+        # skip silently in CI. --break-system-packages is the fallback for a PEP 668 Python.
+        run: |
+          python3 -m pip install --user pillow \
+            || python3 -m pip install --user --break-system-packages pillow
+          python3 -c "import PIL; print('Pillow', PIL.__version__)"
+
       - name: App privacy manifest tests
         run: python3 scripts/test_privacy_manifest.py
 

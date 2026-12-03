@@ -64,6 +64,36 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 88 (2026-12-03), invoked as round 24
+
+Overnight builder run. One increment: the Pillow-gated guards now run in CI.
+
+### Found
+- `scripts/generate.py` imports Pillow. CI never installed it, so three guards skipped silently on the runner: the privacy manifest generator match (`test_privacy_manifest.py`, two tests), and the icon-art guard (`test_icon_art_kept.py`, four tests). CI showed green with those checks never run.
+
+### Done
+- `.github/workflows/apple.yml`: new step "Install Pillow for the generator guards", before the privacy manifest step. It runs `pip install --user pillow`, falls back to `--break-system-packages` for a PEP 668 Python, and prints the Pillow version.
+- `scripts/test_ci_covers_guards.py`: new test `test_pillow_is_installed_before_the_generator_guards`. It fails if the install step is removed or moves after either guard.
+
+### Checked
+- `python3 -m unittest` on `test_privacy_manifest.py` and `test_icon_art_kept.py` with Pillow 11.3.0 present: 13 tests, OK, none skipped.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 92 tests, OK (6 skipped; the skips are the Pillow-gated tests under `-I`, which hides site packages).
+- `python3 scripts/test_ci_covers_guards.py`: 8 tests, OK.
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- The workflow change is not run on GitHub; the pip step is unverified on a real `macos-15` runner. If the step fails there, the fallback line is the first thing to look at.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` removal on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Blocked (unchanged)
+- Launch check of a built `.app`: not attempted this round, as in rounds 15 and 67 to 86.
+- Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus), per-product `privacyURL` and `accountDeletionURL` (William), HRVST consent gate (store rule 5), Fabric/FirmWallet/Firmament `Branding/` icons (William).
+
+### Next step
+- Watch the first CI run on this branch for the "Install Pillow" step, then the privacy manifest and icon-art steps.
+
 ## Round 87 (2026-12-03), invoked as round 23
 
 Overnight builder run. One increment: the icon generator no longer overwrites app icon art with the text placeholder.

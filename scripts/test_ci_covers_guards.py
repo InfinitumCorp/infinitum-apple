@@ -67,6 +67,17 @@ class CiCoversGuardsTests(unittest.TestCase):
     def test_this_guard_runs_in_ci(self) -> None:
         self.assertIn("scripts/test_ci_covers_guards.py", python_guards_in_ci(self.workflow))
 
+    def test_pillow_is_installed_before_the_generator_guards(self) -> None:
+        # Guards that import generate.py skip when Pillow is missing, so CI would pass with
+        # them never run. The install step must come before the first of them.
+        install = self.workflow.find("pip install --user")
+        self.assertNotEqual(install, -1, "add a step that installs Pillow to apple.yml")
+        self.assertIn("pillow", self.workflow[install:install + 200].lower())
+        for guard in ("scripts/test_privacy_manifest.py", "scripts/test_icon_art_kept.py"):
+            step = self.workflow.find(f"python3 {guard}")
+            self.assertNotEqual(step, -1, f"{guard} must run in CI")
+            self.assertLess(install, step, f"Pillow must be installed before {guard} runs")
+
     def test_parser_reads_step_lines(self) -> None:
         sample = (
             "      - name: x\n"
