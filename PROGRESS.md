@@ -64,6 +64,37 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 89 (2026-12-03), round 2 of the overnight brief
+
+Overnight builder run, build verification only. No source or project file changed.
+
+### Checked, on the current source
+- `xcodegen generate --spec project.yml`: `Infinitum.xcodeproj` regenerated; `project.yml` has no diff. The project and `build/` are git-ignored.
+- Release macOS builds, `CODE_SIGNING_ALLOWED=NO`, all 8 apps (Scalvs, Architect, Metatron, Fabric, FirmWallet, Firmament, Veil, VeilVPN): BUILD SUCCEEDED. This is newer than round 15, which predates the Cognito removal and the account-deletion work.
+- Debug iOS Simulator builds, all 8 apps: BUILD SUCCEEDED.
+- Runpath: `xcrun otool -l` on the fresh Release `Scalvs` binary shows `@executable_path/../Frameworks` in both the x86_64 and arm64 slices (the iOS value `@executable_path/Frameworks` is also present).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 92 tests, OK (6 skipped, the Pillow-gated tests under `-I`).
+- `swift test` and the Architect node tests were not re-run: no Swift or Architect source changed since round 88, where both were green.
+
+### Found, not changed
+- Store rules (`STORE-LAUNCH-RULES.md`): every item that can be checked in this repo is already in place and guarded. Nothing new is unblocked.
+- Launch check of a built `.app` (`scripts/check-macos-launch.sh`) was not attempted. Same harness block as rounds 15 and 67 to 88.
+
+### Blocked (unchanged)
+- Launch check of a built `.app`: needs approval to run built binaries.
+- Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus).
+- Per-product `privacyURL` and `accountDeletionURL` (William).
+- HRVST consent gate, store rule 5 (William).
+- Fabric, FirmWallet and Firmament `Branding/` icons, or approval to restore those sets from `HEAD` (William). The working tree still has the placeholder icons.
+- `_ =` change on `amplitude.track` in `ProductAnalytics.swift` (William's call).
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: a person runs `scripts/check-macos-launch.sh` on each Release `.app`, or approves that run. Then William decides the URLs, the icon sets and the HRVST gate.
+
 ## Round 88 (2026-12-03), invoked as round 24
 
 Overnight builder run. One increment: the Pillow-gated guards now run in CI.
