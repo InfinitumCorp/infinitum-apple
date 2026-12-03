@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 61 (2026-12-03)
+
+Store rule 3: the in-app privacy policy link needs a per-product URL in the app's config. Nothing held it, so the link had nowhere to read from. This round adds the config field only. No UI changed, and no URL was invented.
+
+### Done
+- **`ProductConfig.privacyURL`** (`Packages/InfinitumKit/Sources/InfinitumKit/ProductConfig.swift`). Optional. Read from `Product.json` when present, and kept only when it is an https URL with a host. An http, other-scheme or hostless value becomes nil. Nil means the in-app link stays hidden.
+- **`ProductPrivacyURLTests`** (`Packages/InfinitumKit/Tests/InfinitumKitTests/ProductPrivacyURLTests.swift`, 8 tests). It covers a missing key, an https value, http, `javascript:` and `file:` schemes, a hostless https value, the init default, and the init filter. It also checks that every `Apps/*/Product.json` has no privacy URL yet, so a real URL is a deliberate change.
+- `swift test` in `Packages/InfinitumKit` (host macOS): 112 tests, 0 failures (104 before, plus 8).
+
+### Still open
+- The link itself (Settings or About, store rules section 3) is not added. It needs each product's privacy URL from William. Once a URL is set in `Product.json`, the UI can read `privacyURL` and show the link.
+- In-app Delete account (section 2) still needs the Cumulus ID delete route. It is not invented.
+- The round 15 macOS runpath check still needs xcodegen on a Mac.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are still left out. They are William's calls.
+
+### Next candidates
+1. William to supply each product's privacy URL. Then set it in `Product.json` and add the in-app link, with the same layout.
+2. William to supply the Cumulus ID delete route and `provider=` hint.
+3. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary.
+
 ## Round 60 (2026-12-03)
 
 Triage round (round 2 of the overnight build). Re-checked the brief, the store rules and every open item against the tree. Nothing safe is left to build without William's values or a Mac, so no production code changed.
