@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 56 (2026-12-03)
+
+Triage round, again. The brief's open items were re-checked against the tree. Nothing safe to build without William's values or a Mac, so no production code changed.
+
+### Baseline (verified this round)
+- `swift test` in `Packages/InfinitumKit` (host macOS): 103 tests, 0 failures.
+- `python3 scripts/test_project_yml.py`: 6 tests, OK. `python3 scripts/test_required_reason_apis.py`: 6 tests, OK.
+- `xcodegen` is not on this machine, so the round 15 runpath build and launch check still cannot run here.
+
+### Checked, not changed
+- **In-app privacy policy link (store rules section 3):** still absent. A grep of `Packages/InfinitumKit/Sources` finds no privacy link. Adding one needs each product's privacy URL from William, and a guessed `<home>/privacy` page was rejected in round 33.
+- **In-app Delete account (store rules section 2):** still absent (no `deleteAccount` in the sources). It needs the Cumulus ID delete route, which the rules do not name.
+- **Sign-in copy (section 1):** the sign-in screen names Google and Apple (round 43). The direct buttons still wait for the Cumulus ID `provider=` hint.
+- **Working tree, left out as before:** the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, the round 25 `_ =` hunk in `ProductAnalytics.swift`, and the untracked `Packages/InfinitumKit/Package.resolved`. These are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, each product's privacy URL, and decisions on the round 25 `_ =` line, `Package.resolved` and the icon churn.
+
 ## Round 55 (2026-12-03)
 
 Verification round. Re-ran the Swift host build (macOS), which earlier rounds had only checked for the iOS simulator. No production code changed.
