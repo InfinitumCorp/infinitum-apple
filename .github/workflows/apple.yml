@@ -65,6 +65,9 @@ jobs:
       - name: App icon size tests
         run: python3 scripts/test_app_icons.py
 
+      - name: Private API tests
+        run: python3 scripts/test_private_apis.py
+
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen

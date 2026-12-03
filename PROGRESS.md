@@ -2,6 +2,34 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 45 (2026-12-03)
+
+Store rule 4 check: "No private APIs". Nothing enforced it, so a private selector or a `dlsym` lookup would only show up at App Review. No production code changed.
+
+### Done
+- **`scripts/test_private_apis.py`** (stdlib only, 4 tests). It scans the Swift sources under `Apps/`, `Packages/`, `Extensions/` and `Shell/` and fails on:
+  - `dlsym(`;
+  - `NSClassFromString`, `NSSelectorFromString` or `Selector` given a name that starts with `_`;
+  - `valueForKey`, `value(forKey:)` or `setValue(... forKey:)` given a `_` key;
+  - `performSelector`, `objc_getClass`, MobileGestalt, `LSApplicationWorkspace` and `SBS...` services.
+  Self-tests check that each kind is caught, and that public calls (`#selector`, `NSClassFromString("UIViewController")`, `value(forKey: "title")`) pass.
+- **CI runs it.** `.github/workflows/apple.yml` has a "Private API tests" step after the icon test.
+- The scan finds no hits in the current tree.
+- `python3 scripts/test_private_apis.py`: 4 tests, OK.
+
+### Caveat
+- The scan is text-based. It catches the common private-API routes, not every private symbol. A private class referenced by a plain name (no `_` string) would not be flagged. Re-check it when platform code is added.
+
+### Checked, not changed
+- Store section 2 (in-app Delete account, `/account/delete`) and section 3 (privacy policy links) are still blocked on values or routes only William or the Cumulus ID side can supply.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. `xcodegen` is not installed here.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are still uncommitted and left out of this commit.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint. Then store sections 2 and 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 44 (2026-12-03)
 
 Store rule 4 check: "App icons in every required size". No icon check existed, so a wrong or missing icon file would only show up at upload. No production code changed.
