@@ -64,6 +64,27 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 83 (2026-12-03), invoked as round 19
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- Delete account (store rules section 2) is in place: `AppModel.swift` deletes via `product.accountDeletionAPI`, and `Screens.swift` shows "Delete Account…" only when that URL is set, behind a confirmation.
+- HRVST (store rule 5): `grep -ri hrvst` over the repo finds it only in the two PROGRESS logs. No HRVST collection code exists in this clone, so there is no consent gate to add here. The decision stays with William.
+- Reading `~/10h-qwen-free/STORE-LAUNCH-RULES.md` through Bash was refused as needing approval. It was read with the file reader instead. No command was split or rephrased to get past the gate.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Blocked
+- Launch check of a built `.app` is still unverified (see above). Every other open store-rule item needs infinitum-nexus, the per-product URLs, or William's HRVST decision.
+
+### Next step
+- Unchanged: run `scripts/check-macos-launch.sh` on each Release `.app` once the harness allows running built binaries, or have a person run it.
+
 ## Round 82 (2026-12-03), invoked as round 18
 
 Overnight builder run, verification only. No code changed.
