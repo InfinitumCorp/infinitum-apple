@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 120 (2026-12-03)
+
+Overnight builder run, round 30 of the 12h brief. The log's numbering continues at 120. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Brief top items are in the tree: the macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` in `scripts/generate.py` and `project.yml`, `DEVELOPMENT_TEAM` `WBD4HHG5RP`, and Cognito removal (guarded by `scripts/test_no_cognito.py`).
+- `xcodegen` is still not on PATH (`which xcodegen` exits 1). So `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` cannot run from this shell.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (the `_ =` hunk on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run, as in round 119: install `xcodegen`, then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and the launch check.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Same as round 119: approve `brew install xcodegen` for the builder shell, or run the Mac items on a machine that has it. No builder-sized item is unblocked in this repo.
+
 ## Round 119 (2026-12-03)
 
 Overnight builder run, round 29 of the 12h brief. The log's numbering continues at 119. Check round. No product code changed.
