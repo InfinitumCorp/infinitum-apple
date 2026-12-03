@@ -10,7 +10,7 @@ async function draw() {
   $("signed-out").hidden = Boolean(s);
   $("who").textContent = s
     ? `Signed in with Cumulus ID${who(s) ? ` as ${who(s)}` : ""}.`
-    : "Sign in with your Cumulus ID. No Cumulus ID yet? Create one here; you come straight back signed in.";
+    : "Use your Cumulus ID, Google or Apple account. No Cumulus ID yet? Create one here; you come straight back signed in.";
 }
 
 const start = (create) => async () => {

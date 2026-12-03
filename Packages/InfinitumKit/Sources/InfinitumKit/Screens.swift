@@ -46,7 +46,7 @@ struct SignInScreen: View {
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 8)
                 Rectangle().fill(Theme.hairline).frame(height: 1).padding(.vertical, 28)
-                Text("Sign in with your Cumulus ID. No Cumulus ID yet? Create one here and you come straight back signed in.")
+                Text("Use your Cumulus ID, Google or Apple account. No Cumulus ID yet? Create one here and you come straight back signed in.")
                     .font(Theme.font(15))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)

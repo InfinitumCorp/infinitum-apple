@@ -2,6 +2,35 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 43 (2026-12-03)
+
+Store rule 1: the sign-in screen names Google and Apple. The brief asks for this item, and rules section 1 gives the wording. It is copy only: no button was added, and the layout is unchanged.
+
+### Done
+- **The sign-in explanation names the choices.** The line now reads "Use your Cumulus ID, Google or Apple account. No Cumulus ID yet? Create one here and you come straight back signed in." It replaces the old "Sign in with your Cumulus ID." opening in three places:
+  - `Packages/InfinitumKit/Sources/InfinitumKit/Screens.swift` (the iOS, iPadOS and macOS sign-in screen);
+  - `Extensions/Architect/Resources/src/options.js` (the signed-out text);
+  - `Extensions/Architect/Resources/src/options.html` (the same text as the static default).
+  The Cumulus ID buttons are unchanged. No Google or Apple button was added, and no provider is shown as available.
+- **Guard test** `test_sign_in_screens_name_google_and_apple` in `scripts/test_sign_in_rules.py`. It fails if any of the three files loses the sentence. The new wording passes the existing "no direct provider button" scan (`test_checker_accepts_the_cumulus_id_wording` already covers it).
+- `python3 scripts/test_sign_in_rules.py`: 7 tests, OK.
+- `node --test` on the seven Architect test files (CI set): 82 tests, 0 failures. `node --check options.js`: OK.
+- `swift test` in `Packages/InfinitumKit`: 99 tests, 0 failures.
+
+### Caveat
+- **Apple may not be on offer yet.** Rules section 1 says the live ID server has Apple switched off. The copy names Apple anyway, because the rules name that wording as the target. If William would rather keep it to what the live server offers, drop "Apple" and use `GET <issuer>/api/auth/providers` to decide.
+- The new wording is not in `i18n/catalogs.js`, so other UI languages keep the English line. Nothing was translated.
+
+### Checked, not changed
+- Store section 2 (in-app Delete account, `/account/delete`) and section 3 (privacy policy links) still need values or routes that only William or the Cumulus ID side can supply.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. `xcodegen` is not on this machine.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. They are William's calls and are not in this commit.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint. Then store sections 2 and 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 42 (2026-12-03)
 
 Guard for store rule 4 (iOS purpose strings and encryption flag). No app source uses a protected API today, but nothing enforced the rule for when one is added. No production code changed.

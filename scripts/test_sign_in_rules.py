@@ -52,6 +52,14 @@ DIRECT_BUTTON_TEXT = [
 ]
 
 
+SIGN_IN_COPY = "Use your Cumulus ID, Google or Apple account."
+SIGN_IN_COPY_FILES = [
+    "Packages/InfinitumKit/Sources/InfinitumKit/Screens.swift",
+    "Extensions/Architect/Resources/src/options.js",
+    "Extensions/Architect/Resources/src/options.html",
+]
+
+
 def source_files(root: Path = ROOT) -> list[Path]:
     """Every source file under the shipped roots, skipping generated and build folders."""
     files: list[Path] = []
@@ -105,6 +113,14 @@ class SignInRulesTests(unittest.TestCase):
             for path, text in self._texts().items()
         }
         self.assertEqual({k: v for k, v in button_hits.items() if v}, {})
+
+    def test_sign_in_screens_name_google_and_apple(self):
+        # Store rule 1: until the provider hint exists, the sign-in screen names
+        # Google and Apple (as part of the Cumulus ID flow), without buttons.
+        for rel in SIGN_IN_COPY_FILES:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            with self.subTest(file=rel):
+                self.assertIn(SIGN_IN_COPY, text)
 
     def test_scan_covers_the_shipped_sources(self):
         files = source_files()
