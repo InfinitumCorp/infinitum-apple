@@ -50,6 +50,9 @@ jobs:
       - name: project.yml macOS runpath tests
         run: python3 scripts/test_project_yml.py
 
+      - name: App privacy manifest tests
+        run: python3 scripts/test_privacy_manifest.py
+
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen

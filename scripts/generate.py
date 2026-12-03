@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
 import sys
 from pathlib import Path
 
@@ -93,6 +94,39 @@ def master_icon(p: dict) -> Image.Image:
 def write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def privacy_manifest(p: dict) -> bytes:
+    """Apps/<target>/PrivacyInfo.xcprivacy (App Store privacy manifest, store rules section 3).
+
+    Declares what the app itself sends or stores: the Cumulus ID account email (every app signs
+    in with Cumulus ID). Commercial products with analytics also declare Amplitude's page views
+    and sessions and the Amplitude device id, both for analytics, neither linked to the user and
+    neither used for tracking. No required-reason API is called from app code (the Amplitude SDK
+    ships its own manifest), so the accessed-API list is empty. Confirm the data types before
+    submission: they are inferred from the code, not from a store review.
+    """
+    collected = [{
+        "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+        "NSPrivacyCollectedDataTypeLinked": True,
+        "NSPrivacyCollectedDataTypeTracking": False,
+        "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+    }]
+    if p["analytics"]:
+        for kind in ("NSPrivacyCollectedDataTypeProductInteraction", "NSPrivacyCollectedDataTypeDeviceID"):
+            collected.append({
+                "NSPrivacyCollectedDataType": kind,
+                "NSPrivacyCollectedDataTypeLinked": False,
+                "NSPrivacyCollectedDataTypeTracking": False,
+                "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"],
+            })
+    manifest = {
+        "NSPrivacyTracking": False,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": collected,
+        "NSPrivacyAccessedAPITypes": [],
+    }
+    return plistlib.dumps(manifest, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
 def app_icon(p: dict, catalog: Path) -> None:
@@ -259,6 +293,7 @@ def main() -> int:
     for p in PRODUCTS:
         app = ROOT / "Apps" / p["target"]
         write_json(app / "Product.json", product_json(p))
+        (app / "PrivacyInfo.xcprivacy").write_bytes(privacy_manifest(p))
         app_icon(p, app / "Assets.xcassets")
     (ROOT / "project.yml").write_text(project_yml(), encoding="utf-8")
     print(f"Wrote {len(PRODUCTS)} apps and project.yml")

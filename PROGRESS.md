@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 32 (2026-12-03)
+
+Store launch item: section 3 of `~/10h-qwen-free/STORE-LAUNCH-RULES.md`, the per-app privacy manifest. No app had a `PrivacyInfo.xcprivacy` before this round.
+
+### Done
+- **Each app ships a privacy manifest.** `scripts/generate.py` now writes `Apps/<target>/PrivacyInfo.xcprivacy` for all eight apps (`privacy_manifest(p)`, written in `main()` next to `Product.json`). The manifest declares:
+  - every app: the Cumulus ID account email (linked, app functionality, no tracking), since every app signs in with Cumulus ID;
+  - analytics apps only (Scalvs, Metatron, Architect, Fabric, FirmWallet, Firmament): Amplitude product interaction (page views and sessions) and the Amplitude device ID, both for analytics, not linked, not tracking;
+  - `NSPrivacyTracking` false, no tracking domains, and an empty accessed-API list. App code calls no required-reason API (checked: no `UserDefaults`, file timestamps, boot time, or disk space in `Apps`, `Shell`, `Extensions` or `InfinitumKit` sources). The Amplitude SDK ships its own manifest.
+- **Test added:** `scripts/test_privacy_manifest.py` (7 tests, stdlib `plistlib`). It checks that each app has a parseable manifest, no tracking, the email entry, the analytics entries match `analytics` in `Product.json`, only known Apple vocabulary is used, and, when Pillow is installed, that each file is byte-identical to `privacy_manifest(p)`.
+- **CI runs it:** `.github/workflows/apple.yml` has a step after the runpath test.
+- `python3 scripts/test_privacy_manifest.py`: 7 tests, OK. `python3 scripts/test_project_yml.py`: 3 tests, OK.
+- `project.yml` and every `Product.json` were regenerated and are byte-identical to the committed versions, so the xcodegen input is unchanged.
+
+### Checked, not changed
+- **Icon churn from this round's generator run is not committed.** Running `scripts/generate.py` with this machine's Pillow (11.3.0) re-rendered all eighty `Apps/*/Assets.xcassets/AppIcon.appiconset/*.png` files with different bytes. Those edits are not part of this round. They are left in the working tree for William to discard (`git checkout -- Apps/*/Assets.xcassets`), or to keep if he wants icons regenerated. The icon PNGs were not reviewed visually.
+- **The manifest data types are inferred from the code, not confirmed.** The Amplitude device ID claim assumes the SDK's default device id is in use. Confirm both before submission.
+- **The app manifest is not checked by xcodegen or Xcode here.** `xcodegen` is not installed. The file sits under `Apps/<target>`, which xcodegen adds to the target. It should land in the bundle as a resource, but a Mac build is needed to confirm it.
+- **`ProductAnalytics.swift` (the round 25 `_ =` edit) is still uncommitted.** It is William's call, as before. `Packages/InfinitumKit/Package.resolved` is also still untracked.
+- **Store item still open:** in-app Delete account, the web deletion page, and the sign-in screen naming Google and Apple. Those need Cumulus ID work and William's OK. Not started this round.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix. It also confirms the privacy manifest is bundled.
+2. Store rules section 2: an in-app Delete account control in Settings, behind a confirmation, with a test for the no-session path. Check the Cumulus ID delete endpoint first; do not invent one.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+
 ## Round 31 (2026-12-03)
 
 ### Done
