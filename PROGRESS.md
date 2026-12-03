@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 60 (2026-12-03)
+
+Triage round (round 2 of the overnight build). Re-checked the brief, the store rules and every open item against the tree. Nothing safe is left to build without William's values or a Mac, so no production code changed.
+
+### Baseline (verified this round)
+- `swift test` in `Packages/InfinitumKit` (host macOS): 104 tests, 0 failures.
+- All twelve Python guards run by hand from the repo root, all OK: `test_no_cognito`, `test_project_yml`, `test_required_reason_apis`, `test_private_apis`, `test_payment_links`, `test_csp`, `test_sign_in_rules`, `test_purpose_strings`, `test_app_icons`, `test_privacy_manifest`, `test_safari_copies`, `test_launch_check`.
+- Brief's APPLE TEAM item is already done: `DEVELOPMENT_TEAM` is `WBD4HHG5RP` in `scripts/generate.py` and `project.yml` (round 15 area, pinned by `test_project_yml.py`).
+- Grep for `TODO`, `FIXME` and `stub` in `Packages/` and `Extensions/` finds no unfinished feature. The only "stub" hits are the test doubles (`StubURLProtocol`).
+
+### Checked, not changed
+- **Round 15 macOS runpath fix (brief item 4):** in `scripts/generate.py` and `project.yml`. The real `otool -l` and launch check still need `xcodegen` and a Mac. `xcodegen` is not on this machine.
+- **Store sections 1 to 3:** still blocked on William's values and the Cumulus ID side (delete route, `provider=` hint, each product's privacy URL). Nothing invented.
+- **Store sections 4 and 5:** no Android code, no ads code and no HRVST code in this repo.
+- **Working tree, left out:** `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. These are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+3. William to decide the round 25 `_ =` line, `Package.resolved` and the icon churn.
+
 ## Round 59 (2026-12-03)
 
 Brief's top item, store rules section 0: remove Amazon Cognito sign-in from this repo. The code side was already clean (no Cognito in `Apps/`, `Packages/`, `Extensions/`, `Shell/` or `scripts/`, and `SignInProvidersTests.testProvidersNeverOffersAmazonCognito` covers the provider list). The guard that keeps it that way was written but never committed or wired into CI. This round commits it. No production code changed.
