@@ -86,6 +86,15 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertNil(cid.route(URL(string: "https://scalvs.app/api/id/authorize")!))
     }
 
+    func testIssuerRoutesMatchHostCaseInsensitivelyButPathExactly() {
+        let cid = CumulusID(product: scalvs)
+        // Hosts are case-insensitive (keepsInApp and the redirect check lowercase them too).
+        XCTAssertEqual(cid.route(URL(string: "https://ID.CumulusCloud.APP/api/id/end")!), .end)
+        XCTAssertEqual(cid.route(URL(string: "https://RU.ID.CUMULUSCLOUD.APP/api/id/authorize")!), .authorize(create: false))
+        // Paths are compared exactly: a different case is a different path.
+        XCTAssertNil(cid.route(URL(string: "https://id.cumuluscloud.app/API/id/end")!))
+    }
+
     func testSignOutRequestPostsBearerTokenToIssuer() {
         let s = CumulusSession(token: "tok-123", profileJSON: "{}", until: Date().addingTimeInterval(3600))
         let req = CumulusID.signOutRequest(s, issuer: scalvs.issuers[1])
