@@ -135,6 +135,17 @@ struct ProductScreen: View {
                     Button("Turn On the Safari Extension…") { SafariExtension.showSettings(ext) }
                 }
                 #endif
+                // Store rules section 3: privacy policy inside the app. Shown only when the
+                // product's Product.json sets an https privacyURL, so nothing appears by default.
+                if let privacy = model.product.privacyURL {
+                    Button("Privacy Policy") { AppModel.openExternally(privacy) }
+                }
+                // Store rules section 2: a public deletion page, opened from the account menu. Shown
+                // only when Product.json sets an https accountDeletionURL. It is not the in-app
+                // deletion itself, which still needs the Cumulus ID delete route.
+                if let deletion = model.product.accountDeletionURL {
+                    Button("Request Account Deletion…") { AppModel.openExternally(deletion) }
+                }
                 Button("Sign out", role: .destructive) { model.signOut() }
             } label: {
                 Image(systemName: "person.crop.circle")

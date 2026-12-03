@@ -41,13 +41,17 @@ public struct ProductConfig: Codable, Sendable, Equatable {
     /// The product's privacy policy page (store rules, section 3). Nil until the product's URL is
     /// supplied, and the in-app link stays hidden. Only https URLs are kept.
     public var privacyURL: URL?
+    /// The public web page where people request account deletion (store rules, section 2; Google
+    /// Play needs a public URL for this). Nil until the product's page is supplied, and the in-app
+    /// menu item stays hidden. Only https URLs are kept.
+    public var accountDeletionURL: URL?
 
     public init(
         id: String, name: String, tagline: String, clientId: String, home: URL,
         mirrors: [URL] = [], issuers: [URL] = [URL(string: "https://id.cumuluscloud.app")!],
         inAppHosts: [String] = [], signIn: SignInMode = .embedded, returnURL: URL? = nil,
         callbackScheme: String? = nil, analytics: Bool = false, handoffFragment: Bool = false,
-        privacyURL: URL? = nil
+        privacyURL: URL? = nil, accountDeletionURL: URL? = nil
     ) {
         self.id = id
         self.name = name
@@ -63,6 +67,7 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         self.analytics = analytics
         self.handoffFragment = handoffFragment
         self.privacyURL = Self.httpsOnly(privacyURL)
+        self.accountDeletionURL = Self.httpsOnly(accountDeletionURL)
     }
 
     /// Keeps only https URLs. Anything else (http, a custom scheme, nil) becomes nil.
@@ -92,6 +97,7 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         handoffFragment = try c.decodeIfPresent(Bool.self, forKey: .handoffFragment) ?? false
         safariExtension = try c.decodeIfPresent(String.self, forKey: .safariExtension)
         privacyURL = Self.httpsOnly(try c.decodeIfPresent(URL.self, forKey: .privacyURL))
+        accountDeletionURL = Self.httpsOnly(try c.decodeIfPresent(URL.self, forKey: .accountDeletionURL))
     }
 
     /// The `Product.json` bundled with the app.

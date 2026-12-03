@@ -2,6 +2,50 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 63 (2026-12-03)
+
+Store rule 2: the account deletion link. Section 2 wants a visible deletion path and a public web deletion URL for Google Play. Round 62 did the same for the privacy link. This round adds the config field and a menu item that opens the deletion page. The item is hidden unless a product sets an https `accountDeletionURL`, so no screen changes today: no `Product.json` has one.
+
+This is a partial step. It is not the in-app deletion Apple 5.1.1(v) asks for. Deleting the Cumulus ID account from inside the app still needs the Cumulus ID delete route, which the rules do not name, so none was invented.
+
+### Done
+- **`ProductConfig.accountDeletionURL`** (`Packages/InfinitumKit/Sources/InfinitumKit/ProductConfig.swift`). Optional. Read from `Product.json`, and kept only when it is an https URL with a host, the same rule as `privacyURL`.
+- **"Request Account Deletion…" menu item** (`Packages/InfinitumKit/Sources/InfinitumKit/Screens.swift`, the account menu). It sits above "Sign out" and opens the page through `AppModel.openExternally`. It appears only when `accountDeletionURL` is set. No layout, branding or other menu item changed.
+- **`ProductAccountDeletionURLTests`** (`Packages/InfinitumKit/Tests/InfinitumKitTests/ProductAccountDeletionURLTests.swift`, 9 tests). It covers a missing key, https, http, other schemes, a hostless value, independence from `privacyURL`, the init default and filter, and that no bundled product sets one yet.
+- `swift test` in `Packages/InfinitumKit` (host macOS): 121 tests, 0 failures (112 before, plus 9).
+- `swift build` and `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+
+### Still open
+- In-app Delete account that actually deletes (section 2) still needs the Cumulus ID delete route. The menu item only opens a web page.
+- Each product's deletion page (for example `https://<product host>/account/delete`) is needed from William, or the page has to be added to the product site. Nothing was guessed.
+- Privacy URLs (round 62) and the round 15 macOS runpath check on a Mac with xcodegen are unchanged.
+- `ProductAnalytics.swift` (round 25 `_ =` hunk), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are still left out. They are William's calls.
+
+### Next candidates
+1. William to supply each product's deletion page URL and the Cumulus ID delete route, so section 2 can be finished in-app.
+2. William to supply each product's privacy URL (round 62).
+3. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary.
+
+## Round 62 (2026-12-03)
+
+Store rule 3: the in-app privacy policy link. Round 61 added `ProductConfig.privacyURL` but nothing read it. This round adds the link to the existing account menu (the Settings-style menu on the product screen). It is hidden unless a product sets an https `privacyURL`, so no screen changes today: every `Product.json` still has none.
+
+### Done
+- **"Privacy Policy" menu item** (`Packages/InfinitumKit/Sources/InfinitumKit/Screens.swift`, the account menu in the product bar). It sits above "Sign out" and opens the URL in the system browser through `AppModel.openExternally`. It appears only when `model.product.privacyURL` is non-nil. No layout, branding or other menu item changed.
+- `swift build` and `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+- `swift test` in `Packages/InfinitumKit`: 112 tests, 0 failures. The menu branch is SwiftUI and not unit-tested. Its input (the optional URL) is covered by `ProductPrivacyURLTests`.
+
+### Still open
+- A real privacy URL per product is still needed from William. Set it in `Product.json` and the link will appear. Nothing was guessed.
+- In-app Delete account (section 2) still needs the Cumulus ID delete route.
+- The round 15 macOS runpath check still needs xcodegen on a Mac (`which xcodegen` finds nothing here).
+- `ProductAnalytics.swift` (round 25 `_ =` hunk), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are left out, as before. They are William's calls.
+
+### Next candidates
+1. William to supply each product's privacy URL, then set it in `Product.json`.
+2. William to supply the Cumulus ID delete route and `provider=` hint.
+3. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary.
+
 ## Round 61 (2026-12-03)
 
 Store rule 3: the in-app privacy policy link needs a per-product URL in the app's config. Nothing held it, so the link had nowhere to read from. This round adds the config field only. No UI changed, and no URL was invented.
