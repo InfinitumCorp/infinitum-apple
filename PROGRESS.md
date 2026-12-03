@@ -38,6 +38,25 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 74 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 pass, 0 failures.
+- CI (`.github/workflows/apple.yml`) runs every guard, and the Release step checks `LC_RPATH` with `otool -l` and runs `scripts/check-macos-launch.sh` on each built app. Those steps are in place but unverified here, because `xcodegen` is not installed.
+- In-app Delete account (`AppModel.deleteAccount`, `Screens.swift`) is hidden unless `accountDeletionAPI` is set, and it asks for confirmation first. The "Request Account Deletion" link appears only when `accountDeletionURL` is set. Both remain blocked on the Cumulus ID delete route and per-product URLs.
+- No TODO or FIXME markers in `Apps/`, `Packages/` or `Extensions/`.
+- `xcodegen` is still not on this Mac. The builder did not retry `brew install`, because the harness refused it in round 67 as needing approval.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 73 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
