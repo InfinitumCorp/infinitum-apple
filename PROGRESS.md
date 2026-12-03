@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 89 (2026-12-03)
+
+Overnight round 36 in the task. This log's own numbering continues at 89. No product code changed: every open item left in the log is blocked on William or on infinitum-nexus, so there was no unblocked, non-UI increment to build.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `which xcodegen` finds nothing, so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+
+### Checked, not changed
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Store rules section 0 (Cognito): `scripts/test_no_cognito.py` passes. The only remaining hits are the guard, its allowlisted Swift tests and this log.
+- No `TODO`, `FIXME` or `fatalError` beyond the two intentional ones in `ProductConfig.swift`.
+- No AdMob, UMP or ATT code exists in `Apps/`, `Packages/` or `Extensions/`, so store rules section 3 consent work has nothing to gate yet.
+
+### Blocked, not builder work
+- Store rules section 1: the sign-in copy and direct Google and Apple buttons. The copy is a visible UI change the brief bars, and the buttons need the Cumulus ID `provider=` hint in infinitum-nexus.
+- Store rules section 2: the in-app Delete account control. It is a new visible control, and the deletion route lives in infinitum-nexus. The app already reads `accountDeletionURL` from `Product.json`, but no product sets it yet.
+- Store rules section 3: each product's privacy and deletion URLs, from William.
+- Store rules section 5: the HRVST consent decision, from William.
+- The Mac run (`xcodegen`, Release macOS build, `otool -l`, launch check).
+
+### Next step
+- William: approve `brew install xcodegen` on the builder shell, then decide the sign-in copy and the Delete account control, and supply the per-product URLs. The Cumulus ID `provider=` hint and delete route are needed in infinitum-nexus.
+
 ## Round 88 (2026-12-03)
 
 Overnight run labelled round 34 in the task. This log's own numbering continues at 88. Verification round. No product code changed.
