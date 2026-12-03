@@ -64,6 +64,26 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 82 (2026-12-03), invoked as round 18
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- Source scan for `TODO`, `FIXME` and stub markers in product code: none new. The only `fatalError` calls are the two intentional ones in `ProductConfig.swift`.
+- `scripts/check-macos-launch.sh build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs 5` was refused by the harness as needing approval. The same run was refused in rounds 15, 67, 80 and 81. The builder did not split or rephrase the command to get around the gate.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Blocked
+- Launch check of a built `.app` is still unverified (see above). Every other open store-rule item needs infinitum-nexus, the per-product URLs, or William's HRVST decision.
+
+### Next step
+- Unchanged: run `scripts/check-macos-launch.sh` on each Release `.app` once the harness allows running built binaries. A person needs to approve that run, or run it themselves.
+
 ## Round 81 (2026-12-03), invoked as round 17
 
 Overnight builder run, verification only. No code changed. The brief's round 17 was already used by the log, so this is 81.
