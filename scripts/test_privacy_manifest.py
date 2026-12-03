@@ -92,6 +92,37 @@ class PrivacyManifestTests(unittest.TestCase):
                 on_disk = (ROOT / "Apps" / p["target"] / "PrivacyInfo.xcprivacy").read_bytes()
                 self.assertEqual(on_disk, generate.privacy_manifest(p))
 
+    def test_safari_extension_has_a_privacy_manifest_wired_into_its_target(self) -> None:
+        # The .appex is a bundle in the archive, so it needs its own PrivacyInfo.xcprivacy.
+        safari_dirs = sorted(
+            p.name for p in (ROOT / "Extensions").iterdir() if (p / "SafariWebExtensionHandler.swift").exists()
+        )
+        self.assertTrue(safari_dirs, "expected at least one Safari extension")
+        project_yml = (ROOT / "project.yml").read_text(encoding="utf-8")
+        for name in safari_dirs:
+            with self.subTest(extension=name):
+                path = ROOT / "Extensions" / name / "PrivacyInfo.xcprivacy"
+                self.assertTrue(path.exists(), "missing Safari extension PrivacyInfo.xcprivacy")
+                with path.open("rb") as f:
+                    m = plistlib.load(f)
+                self.assertIs(m["NSPrivacyTracking"], False)
+                self.assertEqual(m["NSPrivacyTrackingDomains"], [])
+                kinds = {c["NSPrivacyCollectedDataType"] for c in m["NSPrivacyCollectedDataTypes"]}
+                self.assertEqual(kinds, {"NSPrivacyCollectedDataTypeEmailAddress"})
+                self.assertIn(f"path: Extensions/{name}/PrivacyInfo.xcprivacy", project_yml)
+
+    def test_safari_manifest_matches_the_generator_when_pillow_is_installed(self) -> None:
+        try:
+            import generate  # noqa: PLC0415 - imports Pillow at module top
+        except ImportError:
+            self.skipTest("Pillow not installed; generate.py cannot be imported")
+        for p in generate.PRODUCTS:
+            if not p.get("safari"):
+                continue
+            with self.subTest(extension=p["safari"]):
+                on_disk = (ROOT / "Extensions" / p["safari"] / "PrivacyInfo.xcprivacy").read_bytes()
+                self.assertEqual(on_disk, generate.safari_privacy_manifest())
+
 
 if __name__ == "__main__":
     unittest.main()

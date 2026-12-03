@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 106 (2026-12-03)
+
+Overnight builder run, round 15 of the 12h brief. The log's numbering continues at 106. One increment: the Safari Web Extension now ships its own privacy manifest.
+
+### Changed
+- Gap found: store rules section 3 requires a `PrivacyInfo.xcprivacy` in each app target, and the Safari Web Extension (`app-extension` target `ArchitectSafari`) is a separate bundle in the archive with none. App Store Connect checks every bundle, so the extension lacked a manifest.
+- `scripts/generate.py`: new `safari_privacy_manifest()`. It declares the Cumulus ID account email (app functionality, not tracked, not linked to tracking), no analytics, `NSPrivacyTracking` false, no tracking domains, and no accessed required-reason APIs. The extension has no Amplitude code (checked: no `amplitude` or analytics hits in `Extensions/Architect`, excluding tests), and its Swift handler calls no required-reason API. `main()` writes `Extensions/<safari>/PrivacyInfo.xcprivacy`, and `project_yml()` adds it to the Safari target as a resource.
+- `Extensions/Architect/PrivacyInfo.xcprivacy`: generated, new.
+- `project.yml`: regenerated. The only diff is the one added source entry in the `ArchitectSafari` target. The generator output matched the committed file before the change, so nothing else moved.
+- `scripts/test_privacy_manifest.py`: two new tests. One checks each Safari extension has a manifest, that it declares only the account email with tracking off, and that `project.yml` wires it into the target. The other checks the file matches the generator when Pillow is installed.
+
+### Verified green on this branch
+- `python3 scripts/test_privacy_manifest.py`: 9 tests, OK (Pillow present, so the byte-for-byte checks ran).
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 76 tests, all OK (was 74).
+- Not run: `swift test` (no Swift source changed), `xcodegen generate`, and the Release macOS build. `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the Safari bundle's packaging is not confirmed on a built archive.
+
+### Checked, not changed
+- The macOS runpath fix is already in `scripts/generate.py` (`LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]`), and the Cognito guard (`scripts/test_no_cognito.py`) is in the tree. Neither was touched.
+- Store rules sections 1, 2 and 5 are still blocked on William (see the Round 105 "Still open" list). No change was made there.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`. This is the only way to confirm the runpath fix and the new extension bundle on a built app.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above.
+
 ## Round 105 (2026-12-03)
 
 Overnight builder run, round 14 of the 12h brief. The log's numbering continues at 105. Verification round. No product code changed.

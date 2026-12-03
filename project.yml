@@ -126,6 +126,8 @@ targets:
       - path: Extensions/Architect/SafariWebExtensionHandler.swift
       - path: Extensions/Architect/Resources/manifest.json
         buildPhase: resources
+      - path: Extensions/Architect/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: Extensions/Architect/Resources/_locales
         type: folder
         buildPhase: resources

@@ -129,6 +129,27 @@ def privacy_manifest(p: dict) -> bytes:
     return plistlib.dumps(manifest, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
+def safari_privacy_manifest() -> bytes:
+    """Extensions/<name>/PrivacyInfo.xcprivacy for the Safari Web Extension target (store rules section 3).
+
+    App Store Connect checks every bundle in the archive, and the .appex is one of them. The
+    extension signs in with Cumulus ID (cid.js) like the app does, so it declares the same account
+    email. It has no analytics, no tracking and no required-reason API calls in its Swift handler.
+    """
+    manifest = {
+        "NSPrivacyTracking": False,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [{
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": True,
+            "NSPrivacyCollectedDataTypeTracking": False,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+        }],
+        "NSPrivacyAccessedAPITypes": [],
+    }
+    return plistlib.dumps(manifest, fmt=plistlib.FMT_XML, sort_keys=True)
+
+
 def app_icon(p: dict, catalog: Path) -> None:
     icon_dir = catalog / "AppIcon.appiconset"
     icon_dir.mkdir(parents=True, exist_ok=True)
@@ -260,6 +281,8 @@ def project_yml() -> str:
                 f"      - path: Extensions/{e}/SafariWebExtensionHandler.swift",
                 f"      - path: Extensions/{e}/Resources/manifest.json",
                 "        buildPhase: resources",
+                f"      - path: Extensions/{e}/PrivacyInfo.xcprivacy",
+                "        buildPhase: resources",
             ]
             res = ROOT / "Extensions" / e / "Resources"
             for child in sorted(res.iterdir()) if res.exists() else []:
@@ -296,6 +319,8 @@ def main() -> int:
         app = ROOT / "Apps" / p["target"]
         write_json(app / "Product.json", product_json(p))
         (app / "PrivacyInfo.xcprivacy").write_bytes(privacy_manifest(p))
+        if p.get("safari"):
+            (ROOT / "Extensions" / p["safari"] / "PrivacyInfo.xcprivacy").write_bytes(safari_privacy_manifest())
         app_icon(p, app / "Assets.xcassets")
     (ROOT / "project.yml").write_text(project_yml(), encoding="utf-8")
     print(f"Wrote {len(PRODUCTS)} apps and project.yml")
