@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 54 (2026-12-03)
+
+Triage round. Re-checked the brief and the store rules against the tree. Every item that can be finished without William or a Mac is already done. No production code changed.
+
+### Baseline (verified this round)
+- `swift test` in `Packages/InfinitumKit`: 103 tests, 0 failures.
+- `python3 scripts/test_required_reason_apis.py`: 6 tests, OK.
+- A grep for `TODO`, `FIXME`, `XXX` and `fatalError(` finds nothing new. The only `fatalError` calls are the two in `ProductConfig.swift`, which are intentional (see round 52).
+- Working tree: `ProductAnalytics.swift` (round 25 `_ =` hunk) and `Packages/InfinitumKit/Package.resolved` (untracked) are still left out. They are William's calls. The icon PNG churn is left out too.
+
+### Checked, not changed
+- **Round 15 macOS runpath and launch check:** unchanged. It still needs `xcodegen` and a Mac. `which xcodegen` was not re-run this round.
+- **Store section 2 (Delete account), section 1 (direct Google and Apple buttons), section 3 (privacy links):** still blocked on the Cumulus ID delete route, the `provider=` hint and each product's privacy URL. None were invented.
+- **Store section 4 (targetSdk 35, Play data safety) and section 5 (HRVST consent):** no Android code and no HRVST code exist in this repo, so nothing to gate or change.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+3. William to decide the round 25 `_ =` line in `ProductAnalytics.swift` and whether `Package.resolved` belongs in the repo.
+
 ## Round 53 (2026-12-03)
 
 Store rule 3 gap: required-reason APIs. The rules say an app that calls UserDefaults, file timestamps, boot time or disk space must declare it in `PrivacyInfo.xcprivacy`. Every generated manifest declares an empty accessed-API list, and nothing checked the sources, so a new call would only show up at App Review. No production code changed.
