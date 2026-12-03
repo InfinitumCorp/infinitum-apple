@@ -50,6 +50,9 @@ jobs:
       - name: project.yml macOS runpath tests
         run: python3 scripts/test_project_yml.py
 
+      - name: Launch check script tests
+        run: python3 scripts/test_launch_check.py
+
       - name: App privacy manifest tests
         run: python3 scripts/test_privacy_manifest.py
 
@@ -90,6 +93,8 @@ jobs:
               echo "::error::$app macOS binary lacks @executable_path/../Frameworks in LC_RPATH"
               exit 1
             fi
+            # Launch it for a few seconds: fails only on a dyld loader error (round 46 check).
+            bash scripts/check-macos-launch.sh "build/Build/Products/Release/$app.app/Contents/MacOS/$app" 5
             ditto -c -k --keepParent "build/Build/Products/Release/$app.app" "dist/$app-macOS.zip"
             echo "::endgroup::"
           done

@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 46 (2026-12-03)
+
+Brief's top item, the macOS launch crash (`Library not loaded: @rpath/AmplitudeCore.framework`). The LC_RPATH fix was already in `scripts/generate.py` and `project.yml` (round 15) and is pinned by `scripts/test_project_yml.py`. CI already checks `otool -l` for `@executable_path/../Frameworks`. What was missing was the launch check the brief asks for.
+
+### Done
+- **`scripts/check-macos-launch.sh <binary> [seconds]`.** It runs a built app binary for a few seconds and fails only on a dynamic-loader error (`Library not loaded`, `dyld[...]`, `Symbol not found`). It stops the app afterwards. Other output and exit codes are ignored, because a headless runner may show no window and this check is only about frameworks loading.
+- **`scripts/test_launch_check.py`** (stdlib only, 6 tests). It runs the script against fake executables in a temp directory: a loader-error stub fails, a symbol-error stub fails, a stub that stays up passes (and is stopped, not waited for), a non-loader error passes, and a missing binary fails.
+- **CI runs it.** `.github/workflows/apple.yml` calls the script for each macOS app right after the `otool` runpath check, and runs `test_launch_check.py` with the other guard tests.
+- `python3 scripts/test_launch_check.py`: 6 tests, OK. `python3 scripts/test_project_yml.py`: OK.
+
+### Not verified here
+- **The launch step itself has not run on a real app.** `xcodegen` is not installed and there is no `Infinitum.xcodeproj`, so no macOS app was built on this machine. The first CI run on `macos-15` is the real test. If GUI apps refuse to start on the runner, the script still passes (it ignores non-loader failures), so it cannot block CI for that reason.
+
+### Checked, not changed
+- `swift test` in `Packages/InfinitumKit`: 99 tests, 0 failures. All Python guard scripts pass.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are still uncommitted and left out. They are William's calls.
+- Store sections 2 and 3 are still blocked on William's values (delete route, privacy URLs). Nothing invented.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, then the CI macOS loop locally. This settles the round 15 fix and the new launch check.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 45 (2026-12-03)
 
 Store rule 4 check: "No private APIs". Nothing enforced it, so a private selector or a `dlsym` lookup would only show up at App Review. No production code changed.
