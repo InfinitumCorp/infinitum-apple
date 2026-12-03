@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 114 (2026-12-03)
+
+Overnight builder run, round 23 of the 12h brief (log numbering continues at 114). Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK.
+- Cognito (store rules section 0): `cognito` hits are only the guard, its two allowlisted Swift tests, the CI step and this log.
+
+### Checked, not changed
+- Store rules section 2: `Screens.swift` shows "Request Account Deletion…" only when `ProductConfig.accountDeletionURL` is set (https only). No product sets it. The in-app delete still needs the Cumulus ID delete route, which is in infinitum-nexus, not this clone.
+- Store rules section 1: direct Google and Apple buttons still need the `provider=` hint in infinitum-nexus `packages/cid`. Adding the visible buttons is a UI change the brief bars.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` is not installed, so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- William: the Cumulus ID delete route and `provider=` hint, each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 113 (2026-12-03)
 
 Overnight builder run, round 22 of the 12h brief. The log's numbering continues at 113. Verification round. No product code changed.
