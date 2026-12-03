@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 44 (2026-12-03)
+
+Store rule 4 check: "App icons in every required size". No icon check existed, so a wrong or missing icon file would only show up at upload. No production code changed.
+
+### Done
+- **`scripts/test_app_icons.py`** (stdlib only, 8 tests; PNG size read from the IHDR header, no Pillow). For each `Apps/<target>/Assets.xcassets/AppIcon.appiconset` it checks:
+  - a 1024x1024 universal iOS icon exists (App Store);
+  - all ten macOS sizes (16, 32, 128, 256, 512 at 1x and 2x) are listed;
+  - every listed `filename` exists and is a PNG;
+  - each PNG's pixel size equals points x scale.
+  Self-tests use a throwaway icon set to show each failure is caught. Two tests run on the real repo: 8 app icon sets, all passing.
+- **CI runs it.** `.github/workflows/apple.yml` has an "App icon size tests" step after the purpose-string test.
+- `python3 scripts/test_app_icons.py`: 8 tests, OK.
+
+### Checked, not changed
+- The icon PNGs listed as modified in `git status` (the round 31 Pillow re-render, see round 32) were not touched. The check reads their current sizes, and they pass.
+- Store rule 4 "must work signed out up to the sign-in screen" is a runtime check. Nothing static can prove it, so it is not in this round.
+- Store sections 2 and 3 are still blocked on William's values (delete route, privacy URLs). Section 1 direct buttons are blocked on the Cumulus ID `provider=` hint in infinitum-nexus.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. They are William's calls and are not in this commit.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. `xcodegen` is not installed here.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint. Then store sections 2 and 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 43 (2026-12-03)
 
 Store rule 1: the sign-in screen names Google and Apple. The brief asks for this item, and rules section 1 gives the wording. It is copy only: no button was added, and the layout is unchanged.
