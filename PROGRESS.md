@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 42 (2026-12-03)
+
+Overnight builder run, round 42 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+- Cognito (store rules section 0): `grep -i cognito|amplify` hits only `scripts/test_no_cognito.py`, the two allowlisted Swift tests, `.github/workflows/apple.yml` and this log.
+- `scripts/generate.py` still sets `DEVELOPMENT_TEAM: "WBD4HHG5RP"` and the macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` value beside the iOS one.
+
+### Checked, not changed
+- `command -v xcodegen brew` was not run: the approval gate refused the call, so the tool check is unconfirmed this round. Earlier rounds found both absent, so the Mac run is still blocked.
+- Store rules sections 1 to 5: unchanged from round 41. Each remaining item needs input only William can supply (the Cumulus ID `provider=` hint and delete route in infinitum-nexus, per-product `accountDeletionURL` and privacy URL, the HRVST consent decision, Google Play and AdMob IDs).
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+- This log has repeated the same blocked list for about 40 rounds. Consider a human pass to compact it.
+
 ## Round 41, second run (2026-12-03)
 
 Overnight builder run, round 41 of the 12h brief, run again. Verification round. No product code changed. The log already holds an earlier Round 41 entry lower down (the sign-in rules guard), so this one is labelled "second run".
