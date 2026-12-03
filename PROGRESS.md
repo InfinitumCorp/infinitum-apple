@@ -2,6 +2,44 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 29 (2026-12-03)
+
+### Done
+- **The Architect extension's API client has tests.** `Extensions/Architect/Resources/src/api.js` had none. The new file covers its pure helpers (`runRequest`, `draftFrom`, `planWaiting`, `runLabel`), the response mapping in `readResponse` (redirects and login pages become sign-in, 401 becomes token, 503 becomes server, other errors keep the server's text), and `createClient` through an injected fetch (bearer token, `credentials`, `redirect: "manual"`, no-store, trailing-slash base, empty comment refused before any request, network failure). No production code changed. (`Extensions/Architect/tests/api.test.mjs`)
+- **CI runs the new file.** `.github/workflows/apple.yml` passes `api.test.mjs` to `node --test` with the other two Architect test files.
+- `node --test Extensions/Architect/tests/api.test.mjs`: 22 tests, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: 91 tests, 0 failures (the round 28 test is included; it was run before this commit).
+
+### Committed in this round
+- The round 28 Swift test, `testIssuerRoutesMatchHostCaseInsensitivelyButPathExactly`, was still uncommitted at the start of round 29. It is committed on its own, before this round's work.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still NOT committed. Both are William's call.
+
+### Checked, not changed
+- The macOS runpath check still needs xcodegen on a Mac. `which xcodegen` finds nothing on this machine.
+- `Extensions/Architect/Resources/src/cid.js`, `background.js` and `panel.js` have no tests yet. `cid.js` is the next candidate on the Architect side.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+3. Add tests for `Extensions/Architect/Resources/src/cid.js` (pure helpers, if any), with the same fake-DOM-free style as `api.test.mjs`.
+
+## Round 28 (2026-12-03)
+
+### Done
+- **The issuer route match is pinned for host case.** `CumulusID.route(_:)` already lowercases the URL host before matching the issuers, but only lowercase hosts were tested. No production code changed. The path stays exact-match on purpose (paths are case-sensitive), and the new test pins that too. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`)
+- **Test added** `testIssuerRoutesMatchHostCaseInsensitivelyButPathExactly` in `Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`. It covers an uppercase issuer host for `end` and `authorize`, and an uppercase path that must return nil.
+- `swift test` in `Packages/InfinitumKit`: 91 tests, 0 failures (round 27 was 90). Swift 6.4.2 on this Mac.
+
+### Checked, not changed
+- A search of `Packages/` and `Apps/` Swift sources for `host`, `scheme`, `path` and `hasPrefix` comparisons found no other case-sensitive host or scheme check. The remaining `==` checks are the ones already lowercased in rounds 26 and 27.
+- `ProductAnalytics.swift` still has the round 25 `_ =` edit uncommitted, and `Packages/InfinitumKit/Package.resolved` is still untracked. Both stay William's call and are not in this commit.
+- The macOS runpath check still needs xcodegen on a Mac. `which xcodegen` was not re-run this round, so this round makes no claim about it.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+3. Check the Xcode side: `xcodebuild -list` and a `CODE_SIGNING_ALLOWED=NO` build for a simulator, once xcodegen and Xcode are on a Mac. `Packages/` has only one package (InfinitumKit), so there are no other packages to build.
+
 ## Round 27 (2026-12-03)
 
 ### Done

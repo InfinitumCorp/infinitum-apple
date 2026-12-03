@@ -45,7 +45,7 @@ jobs:
         run: swift test
 
       - name: Architect i18n tests
-        run: node --test Extensions/Architect/tests/i18n.test.mjs Extensions/Architect/tests/translate-dom.test.mjs
+        run: node --test Extensions/Architect/tests/i18n.test.mjs Extensions/Architect/tests/translate-dom.test.mjs Extensions/Architect/tests/api.test.mjs
 
       - name: project.yml macOS runpath tests
         run: python3 scripts/test_project_yml.py
