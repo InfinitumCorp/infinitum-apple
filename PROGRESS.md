@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 40 (2026-12-03)
+
+Guard for the brief's CSP rule. The brief allows only the Amplitude API hosts to be added to `connect-src`, but nothing enforced that. No production code changed.
+
+### Done
+- **`scripts/test_csp.py`** (stdlib only, 5 tests). It reads every `Extensions/**/manifest.json` CSP and fails if a `connect-src` source is outside the allowlist: `https://rchtch.app`, `https://id.cumuluscloud.app`, `https://api2.amplitude.com`, `https://api.amplitude.com`. Wildcards are flagged. Self-tests check that the checker flags an unknown host and `*`, and accepts the Amplitude pair.
+- **CI runs it.** `.github/workflows/apple.yml` has a step after the privacy manifest tests.
+- `python3 scripts/test_csp.py`: 5 tests, OK. The current Architect manifest (`connect-src https://rchtch.app https://id.cumuluscloud.app`) passes.
+
+### Checked, not changed
+- Store rules, checked against the repo: the sign-in buttons (section 1), in-app Delete account and the `/account/delete` page (section 2), and the per-product privacy links (section 3) all still need William's values or the Cumulus ID side. Nothing new is unblocked.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. They are William's calls. The icon PNG churn is also still uncommitted.
+- The round 15 macOS runpath check still needs xcodegen. `xcodegen` is not installed here (`which xcodegen` finds nothing).
+- Remaining untested JS is DOM-bound (`options.js`, `panel.js`) or a generated catalog (`i18n/catalogs.js`, English only).
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Sign in with Apple values. Then store sections 1 to 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 39 (2026-12-03)
 
 Context-menu path for the Architect service worker. `background.js` routes the right-click "send to Architect" into the side panel draft, and it had no tests. No production code changed.
