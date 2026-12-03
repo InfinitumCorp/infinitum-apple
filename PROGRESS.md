@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 103 (2026-12-03)
+
+Overnight builder run, round 12 of the 12h brief. The log's numbering continues at 103. One small increment: the Amplitude lockfile is reviewed, committed and guarded.
+
+### Done
+- **`Packages/InfinitumKit/Package.resolved` committed.** It had been untracked since round 1. Reviewed against `Package.swift`: the Amplitude-Swift pin is `exact: "1.20.0"` and the lockfile records 1.20.0 at a full commit revision. The transitive pins are AmplitudeCore-Swift 1.6.1 and analytics-connector-ios 1.3.3, all from public GitHub URLs. It holds no secrets.
+- **`scripts/test_package_pins.py`** (stdlib, 4 tests). It checks that `Package.swift` pins Amplitude-Swift exactly at 1.20.0, that `Package.resolved` records the same version with a 40-hex revision, and that the checker flags a drifted or range pin. It runs in `.github/workflows/apple.yml` after the Safari copy tests.
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 74 tests, all OK. `swift test` in `Packages/InfinitumKit`: 126 tests, 0 failures.
+
+### Checked, not changed
+- The store-rules items are already in the tree: Cognito removal (`scripts/test_no_cognito.py`), sign-in copy naming Google and Apple, the in-app "Request Account Deletion…" item gated on `accountDeletionURL`, privacy manifests, `ITSAppUsesNonExemptEncryption`, and `DEVELOPMENT_TEAM` `WBD4HHG5RP`. The macOS runpath fix is in `scripts/generate.py` and `project.yml`.
+- Still uncommitted and left out, as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Tooling: `brew` is not on this machine, so `xcodegen` cannot be installed from the builder shell. Xcode 27.2 is present.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Install `xcodegen` on the Mac (needs `brew` or a William-approved download), then run the Mac items above.
+
 ## Round 102 (2026-12-03)
 
 Overnight builder run, round 11 of the 12h brief. The log's numbering continues at 102. Verification and store-rules scan. No product code changed.
