@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 82 (2026-12-03)
+
+Overnight round 28 in the task. This log's own numbering continues at 82. Verification round. No product code changed. Plain single shell commands ran this time, so the baseline is real.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK.
+- `swift test --package-path Packages/InfinitumKit`: 122 tests, 0 failures, 0 unexpected.
+- `scripts/generate.py` still sets `DEVELOPMENT_TEAM: "WBD4HHG5RP"` and the macOS-only `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` = `$(inherited) @executable_path/../Frameworks`, with the iOS value kept.
+
+### Blocked this run
+- `xcodegen` is not installed (`which xcodegen` finds nothing; `/opt/homebrew/bin` is outside the shell's allowed directories). Without it, `Infinitum.xcodeproj` cannot be generated, so the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run. Installing it needs `brew`, which the approval gate has refused in earlier rounds.
+
+### Checked, not changed
+- The brief's top items (Cognito removal, the macOS runpath fix and its guard, `DEVELOPMENT_TEAM`) are already in the tree and covered by the tests above.
+- Store rules sections 1 to 3 still need William's values or the Cumulus ID side: the `provider=` hint, the delete route, and each product's privacy and deletion URLs. Nothing was guessed.
+- Working tree, left out as before: `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above.
+
 ## Round 81 (2026-12-03)
 
 Overnight round 27 in the task. This log's own numbering continues at 81. Verification round. No product code changed. Plain single shell commands ran this time, so the baseline is real, and the round 80 entry is committed with this one.
