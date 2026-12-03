@@ -83,6 +83,7 @@ struct SignInScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.paper)
+        .task { await model.refreshProviders() }
     }
 }
 

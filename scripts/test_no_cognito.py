@@ -32,6 +32,7 @@ SKIP_FILES = {
     "scripts/test_no_cognito.py",
     "PROGRESS.md",
     "Packages/InfinitumKit/Tests/InfinitumKitTests/SignInProvidersTests.swift",
+    "Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelProvidersTests.swift",
     ".github/workflows/apple.yml",
 }
 

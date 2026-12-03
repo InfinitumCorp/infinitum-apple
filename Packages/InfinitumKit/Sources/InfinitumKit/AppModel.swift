@@ -22,6 +22,9 @@ public final class AppModel: ObservableObject {
     @Published public var embeddedAuth: AuthRequest?
     /// The web origin in use: `home`, or a mirror after `home` failed to load.
     @Published public private(set) var home: URL
+    /// The Google and Apple choices that Cumulus ID lists (store rules, section 1). Empty until
+    /// `refreshProviders` gets an answer, and empty on any failure, so no choice is offered by default.
+    @Published public private(set) var offeredProviders: [SignInProvider] = []
 
     private let store: SessionStoring
     /// The clock used for session expiry; tests pass a fixed date.
@@ -57,6 +60,12 @@ public final class AppModel: ObservableObject {
     }
 
     // MARK: Sign in
+
+    /// Loads the providers Cumulus ID lists at the current issuer into `offeredProviders`.
+    /// Any failure leaves the list empty, so the sign-in screen never offers a choice unasked.
+    public func refreshProviders() async {
+        offeredProviders = await cid.providers(issuer: issuer, session: urlSession)
+    }
 
     /// "Sign in with Cumulus ID" (create: false) or "Create a Cumulus ID" (create: true). A new
     /// Cumulus ID comes straight back here signed in.

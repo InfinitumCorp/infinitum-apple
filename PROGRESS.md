@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 85 (2026-12-03)
+
+Overnight round 31 in the task. This log's own numbering continues at 85. One increment, with tests.
+
+### What changed
+- **Sign-in providers are now read by the app.** `CumulusID.providers` (`SignInProviders.swift`) already read `GET <issuer origin>/api/auth/providers`, but nothing called it. `AppModel` now publishes `offeredProviders: [SignInProvider]` and `refreshProviders()`, which loads the list at the current issuer. Any failure leaves the list empty (store rules, section 1: never offer a choice that Cumulus ID does not list). `SignInScreen` calls it from a `.task`. No layout, copy, branding or button changed.
+- **Tests:** `Packages/InfinitumKit/Tests/InfinitumKitTests/AppModelProvidersTests.swift` (4 tests): nothing offered before the first load, only listed known providers kept (Cognito dropped), request goes to the issuer origin, a failed refresh clears stale choices.
+- **Guard:** `scripts/test_no_cognito.py` allowlists the new test file, the same way it allowlists `SignInProvidersTests.swift`, because the test names Cognito to assert it is never offered.
+
+### Verified green
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures (122 before, plus 4 new).
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+
+### Not done, and why
+- The sign-in copy still names Google and Apple as before. `scripts/test_sign_in_rules.py` pins that line, and store rules section 1 allows naming them until the `provider=` hint exists. Gating the copy and the direct buttons on `offeredProviders` is the next step once William's call on copy is in.
+- Direct "Continue with Google" and "Sign in with Apple" buttons stay out. They need the Cumulus ID `provider=` hint, which lives in infinitum-nexus.
+- The macOS build and launch check are still blocked on `xcodegen`, as in rounds 82 to 84.
+
+### Checked, not changed
+- Working tree, left out of the commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- William: confirm the sign-in copy rule (name only the offered providers, or keep the fixed line), and the Cumulus ID `provider=` hint. Then gate the copy and the direct buttons on `offeredProviders`.
+
 ## Round 84 (2026-12-03)
 
 Overnight round 30 in the task. This log's own numbering continues at 84. Verification round. No product code changed. Plain single git and swift commands ran this time, so the baseline is real.
