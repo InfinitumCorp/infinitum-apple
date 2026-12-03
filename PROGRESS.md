@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 113 (2026-12-03)
+
+Overnight builder run, round 22 of the 12h brief. The log's numbering continues at 113. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 76 tests, all OK.
+
+### Checked, not changed
+- Privacy manifests (store rules section 3): `PrivacyInfo.xcprivacy` is present in all eight app folders under `Apps/` and in `Extensions/Architect/`, and `project.yml` lists the Safari one as a resource. `scripts/test_privacy_manifest.py` and `scripts/test_required_reason_apis.py` already guard them.
+- Required-reason APIs: a repo-wide search of `*.swift` finds no `UserDefaults`, `systemUptime`, file timestamp, or disk-space calls in product code. The only hit is a comment in `SessionStore.swift`. The empty `NSPrivacyAccessedAPITypes` in `Apps/Architect/PrivacyInfo.xcprivacy` therefore matches the code.
+- Runpath (brief top priority): `project.yml` has the macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` value beside the iOS value in all eight apps. Static only; not confirmed on a built binary.
+- `xcodegen` and `brew` are both absent (`which xcodegen`, `which brew`). `swift` and `xcodebuild` are present, but `project.yml` cannot be regenerated, so the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the sandbox refused `cat` on `~/10h-qwen-free/BRIEF-apple-12h.md` and `STORE-LAUNCH-RULES.md` (outside the allowed working directory). Both were read with the Read tool. Compound `ls` and `git` calls also needed approval.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` is not installed. Installing it needs `brew` or a William-approved download.
+- Store rules section 1: the direct Google and Apple buttons need the `provider=` hint in infinitum-nexus (`packages/cid`). The sign-in copy is a visible UI change the brief bars.
+- Store rules section 2: the in-app Delete account that deletes. The control shows only when `accountDeletionURL` is set, and no product sets it. Real deletion needs the Cumulus ID delete route in infinitum-nexus, which is not in this clone.
+- Store rules section 5: HRVST consent decision is William's. Note for store review: any build that ships HRVST "always on" collection needs a consent gate before App Store or Play submission.
+- William: each product's privacy and deletion URLs, the Google Play and AdMob IDs, and the Cumulus ID `provider=` hint and delete route.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 112 (2026-12-03)
 
 Overnight builder run, round 21 of the 12h brief. The log's numbering continues at 112. Verification round. No product code changed.
