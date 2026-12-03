@@ -4,7 +4,7 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
-## Current state (after round 63)
+## Current state (after round 64)
 
 - **Store rules** (`~/10h-qwen-free/STORE-LAUNCH-RULES.md`), covered by guards in `scripts/`:
   - Section 0, Cognito removed: `scripts/test_no_cognito.py`, run in CI.
@@ -18,11 +18,12 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 - **Amplitude**: page views and sessions only (`ProductAnalytics.swift`).
 - **Launch check**: `scripts/check-macos-launch.sh` polls for early exit and fails on a dyld error (round 61).
 
-## Verified green on this branch (round 63)
+## Verified green on this branch (round 64)
 
 - `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 84 tests, OK (2 skipped).
-- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
-- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures (last full run in round 62).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures. (Passing the directory itself to `node --test` fails on this Node; pass the file glob.)
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures (run in round 64).
+- `python3 scripts/generate.py` rewrites `project.yml` with no diff, so the committed file matches the generator.
   - Round 62 saw "Some test targets reported failures" once with no failing test named. Its XCTest summary showed 138 of 138 passing, and the next two runs were clean. The cause is unknown.
   - If the note returns, save the full output to a file and check the test names.
 
@@ -36,6 +37,19 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+## Round 64 (2026-12-03)
+
+Overnight builder run. The brief's round number (62) was already used, so this is 64. No code changed in this round.
+
+### Checked, not changed
+- Every store-rules item that is in this repo is in place, and each has a guard or XCTest: Cognito removal, the server-driven provider list, in-app Delete account (nil unless the product sets an https `accountDeletionAPI`), Privacy Policy row (shown only when `privacyURL` is set), privacy manifests, purpose strings, encryption flags, the macOS runpath and team ID in `project.yml`.
+- No AdMob or ad SDK in `Apps/`, `Packages/` or `Extensions/`, so UMP and ATT do not apply yet. The only ATT references are the purpose-string guard and Amplitude's own example code under `.build/`.
+- Items that stay blocked, as before: xcodegen (brew needs approval), the Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus repo), the per-product privacy and deletion URLs (William), and the HRVST consent decision (store rule 5).
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run the Release macOS build, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+- The uncommitted one-line change in `ProductAnalytics.swift` (`_ =` removed) is still William's call and is not committed here.
 
 ## Round 63 (2026-12-03)
 
