@@ -2,6 +2,34 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 37 (2026-12-03)
+
+Sign-in path check for the Safari build. The Architect Safari shim (`safari-shim.js`) supplies the sign-in return that Safari lacks, and it had no tests. No production code changed.
+
+### Done
+- **Tests for `safari-shim.js`** (`Extensions/Architect/tests/safari-shim.test.mjs`, 10 tests). A fake `chrome` global and a fresh module copy per case, since the shim decides its role (background or popup) at import time. They cover:
+  - the missing Chrome APIs are filled in (`sidePanel`, `contextMenus`, `storage.session`, `identity.getRedirectURL()`), and existing ones are kept;
+  - background sign-in opens Cumulus ID in a tab, resolves with the `https://rchtch.app/cid-return` address once it carries `code` or `error`, closes that tab, and detaches its listeners;
+  - the return is read from the tab's address when the update has no URL;
+  - a return page without `code`/`error`, another path on the site, or another origin does not finish the sign-in;
+  - updates for other tabs are ignored;
+  - closing the tab first rejects with `Sign-in was cancelled.`;
+  - a browser that gives no tab rejects with `Sign-in could not open a tab.`;
+  - in a popup, sign-in is handed to the background with `create` set only for `prompt=create`, no tab is opened, and the popup's promise stays pending.
+- **CI runs the new file.** `.github/workflows/apple.yml` adds it to the Architect `node --test` line.
+- `node --test` on the five CI Architect files: 71 tests, 0 failures (61 before, plus 10). `python3 scripts/test_project_yml.py`: 6 tests, OK. `python3 scripts/test_privacy_manifest.py`: 7 tests, OK.
+
+### Checked, not changed
+- **`safari-shim.js` is the same file in `Resources/src/` and `Extensions/Architect/safari/`** (checked with `diff`, no differences). The tests load the `Resources/src` copy. No change to either copy.
+- **Store rules, checked against the code:** no AdMob, UMP or ATT code exists in the repo (grep), so the ads consent items still do not apply. The account deletion and sign-in button items are unchanged and still need William's input (see round 35).
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. Both are William's calls.
+- `xcodegen` is not installed (`which xcodegen` finds nothing), so the round 15 macOS runpath build and launch check are still open.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Store section 2 (in-app Delete account): once William or the Cumulus ID side names the delete route, add it with the same stub pattern as `signOut`.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 35 (2026-12-03)
 
 Store launch check round. No new feature is safe to add tonight: every unblocked item in `~/10h-qwen-free/STORE-LAUNCH-RULES.md` either already has code (see rounds 15, 32, 33) or needs a value or decision only William or the Cumulus ID side can supply. This round re-verifies the baseline and records the remaining state.
