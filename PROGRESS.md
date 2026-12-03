@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 98 (2026-12-03)
+
+Overnight builder run, round 6 of the 12h brief. The log's numbering continues at 98. Review round. No product code changed.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 126 XCTest tests, 0 failures.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK.
+- `xcodegen`, `xcodebuild` and `swift` are present in `/usr/bin` except `xcodegen`, which still is not installed (`xcodegen not found`).
+
+### Checked, not changed
+- The "Next candidates" item for `AppModel.signOut` with a live session is already covered: `CumulusIDNetworkTests.testSignOutWithLiveSessionEndsItAtCumulusIDThroughInjectedSession` (line 225) uses the injected `URLSession`. Round 98 did not add a test for it.
+- No `TODO` or `FIXME` markers in `Packages/InfinitumKit/Sources`.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run from round 97: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Same as round 97: approve `brew install xcodegen` for the builder shell, then run the Mac items. No builder-sized item is unblocked in this repo.
+
 ## Round 97 (2026-12-03)
 
 Overnight builder run, round 5 of the 12h brief. The log's numbering continues at 97. Verification round. No product code changed.
