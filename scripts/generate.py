@@ -152,18 +152,33 @@ def safari_privacy_manifest() -> bytes:
     return plistlib.dumps(manifest, fmt=plistlib.FMT_XML, sort_keys=True)
 
 
+def has_branding(p: dict) -> bool:
+    """True when Branding/<target>.png holds the product's real icon art."""
+    return (ROOT / "Branding" / f"{p['target']}.png").exists()
+
+
 def app_icon(p: dict, catalog: Path) -> None:
     icon_dir = catalog / "AppIcon.appiconset"
     icon_dir.mkdir(parents=True, exist_ok=True)
-    master = master_icon(p)
     images = []
-    master.save(icon_dir / "icon-1024.png")
+    keep_art = not has_branding(p) and (icon_dir / "icon-1024.png").exists()
+    if keep_art:
+        # No Branding/ source: the text placeholder would replace the icon art already in the
+        # set. Keep the existing PNGs and say so, so the placeholder never ships by accident.
+        print(f"warning: no Branding/{p['target']}.png; keeping the existing app icon in {icon_dir}",
+              file=sys.stderr)
+    else:
+        if not has_branding(p):
+            print(f"warning: no Branding/{p['target']}.png; writing a text placeholder icon", file=sys.stderr)
+        master = master_icon(p)
+        master.save(icon_dir / "icon-1024.png")
+        for pt, scale in MAC_SIZES:
+            px = pt * scale
+            master.resize((px, px), Image.LANCZOS).save(icon_dir / f"mac-{pt}@{scale}x.png")
     images.append({"filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"})
     for pt, scale in MAC_SIZES:
-        px = pt * scale
-        name = f"mac-{pt}@{scale}x.png"
-        master.resize((px, px), Image.LANCZOS).save(icon_dir / name)
-        images.append({"filename": name, "idiom": "mac", "scale": f"{scale}x", "size": f"{pt}x{pt}"})
+        images.append({"filename": f"mac-{pt}@{scale}x.png", "idiom": "mac", "scale": f"{scale}x",
+                       "size": f"{pt}x{pt}"})
     write_json(icon_dir / "Contents.json", {"images": images, "info": {"author": "xcode", "version": 1}})
     write_json(catalog / "Contents.json", {"info": {"author": "xcode", "version": 1}})
 

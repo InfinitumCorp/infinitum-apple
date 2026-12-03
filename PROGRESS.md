@@ -64,6 +64,39 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 87 (2026-12-03), invoked as round 23
+
+Overnight builder run. One increment: the icon generator no longer overwrites app icon art with the text placeholder.
+
+### Found
+- `Branding/` holds real icon sources for 5 products only (Architect, Metatron, Scalvs, Veil, VeilVPN). Fabric, FirmWallet and Firmament have none, so `scripts/generate.py` fell back to a generated text wordmark (for example "F++") and wrote it over their icon sets. The working tree still holds those wordmarks (uncommitted icon churn), so they would ship if the set is committed as-is.
+
+### Done
+- `scripts/generate.py`: `app_icon()` keeps existing icon PNGs when a product has no `Branding/<target>.png` and the set already has `icon-1024.png`. It prints a warning to stderr. With no existing art, the placeholder is still written, with a warning. `Contents.json` is written the same as before. A new `has_branding()` helper is used.
+- `scripts/test_icon_art_kept.py` (new, 4 tests): existing art kept with a warning; `Contents.json` still lists all 11 sizes; placeholder written when no art exists; a Branding source still overwrites.
+- `.github/workflows/apple.yml`: new step "Generator keeps app icon art tests", so `test_ci_covers_guards.py` still passes.
+
+### Checked
+- `python3 scripts/test_icon_art_kept.py` (Pillow present): 4 tests, OK.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 91 tests, OK (6 skipped). The 4 new tests skip under `-I` because Pillow is not importable there. CI does not install Pillow, so they skip in CI too. Run them locally.
+- `python3 scripts/generate.py`: `project.yml` has no diff. It printed the three new warnings and wrote nothing new to the Fabric, FirmWallet or Firmament icon sets.
+- `swift test` and the Architect node tests were not re-run: no Swift or Architect source changed.
+
+### Needs William
+- **Fabric, FirmWallet and Firmament icons.** Add `Branding/Fabric.png`, `Branding/FirmWallet.png` and `Branding/Firmament.png` (1024 px or larger), or confirm the committed icons are correct. The working tree still has the "F++"-style placeholders for these three sets. They were overwritten before this round, so this round did not restore them. Restoring them from `HEAD` is a one-line `git checkout` that discards uncommitted changes. That needs your OK.
+- The icon churn for the other five apps is still uncommitted and was left alone on purpose.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Blocked (unchanged)
+- Launch check of a built `.app`: not attempted this round, as in rounds 15 and 67 to 86.
+- Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus), per-product `privacyURL` and `accountDeletionURL` (William), HRVST consent gate (store rule 5).
+
+### Next step
+- William: supply the three missing `Branding/` icons, or approve restoring those icon sets from `HEAD`.
+
 ## Round 86 (2026-12-03), invoked as round 22
 
 Overnight builder run, verification only. No code changed.
