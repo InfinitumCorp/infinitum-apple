@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 117 (2026-12-03)
+
+Overnight builder run, round 26 of the 12h brief. The log's numbering continues at 117. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK.
+
+### Checked, not changed
+- Sign-in copy (store rules section 1) is in the tree: `Screens.swift` names Cumulus ID, Google and Apple. The providers list comes from `SignInProviders.swift` and `AppModel.offeredProviders`, so no provider is hard-coded. The direct Google and Apple buttons still need the `provider=` hint in infinitum-nexus `packages/cid`.
+- Account deletion (section 2): still gated on `accountDeletionURL`, which no product sets. Real deletion needs the Cumulus ID delete route, which is not in this clone.
+- Privacy policy link (section 3): `ProductConfig.privacyURL` is read, but no `Product.json` sets it, and no script guards it yet. A guard needs each product's privacy URL from William, so none was added.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` is not installed, so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run. Installing it needs `brew` or a William-approved download.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 116 (2026-12-03)
 
 Overnight builder run, round 25 of the 12h brief. The log's numbering continues at 116. Verification round. No product code changed.
