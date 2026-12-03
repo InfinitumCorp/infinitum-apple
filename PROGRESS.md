@@ -4,7 +4,7 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
-## Current state (after round 62)
+## Current state (after round 63)
 
 - **Store rules** (`~/10h-qwen-free/STORE-LAUNCH-RULES.md`), covered by guards in `scripts/`:
   - Section 0, Cognito removed: `scripts/test_no_cognito.py`, run in CI.
@@ -18,12 +18,13 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 - **Amplitude**: page views and sessions only (`ProductAnalytics.swift`).
 - **Launch check**: `scripts/check-macos-launch.sh` polls for early exit and fails on a dyld error (round 61).
 
-## Verified green on this branch (round 62)
+## Verified green on this branch (round 63)
 
-- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures, 0 unexpected, on three runs.
-  - The first run also printed "Some test targets reported failures: InfinitumKitTests (XCTest)" with no failing test named. Its XCTest summary showed 138 of 138 passing. The next two runs were clean, so the cause is unknown.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 84 tests, OK (2 skipped).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures (last full run in round 62).
+  - Round 62 saw "Some test targets reported failures" once with no failing test named. Its XCTest summary showed 138 of 138 passing, and the next two runs were clean. The cause is unknown.
   - If the note returns, save the full output to a file and check the test names.
-- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 77 tests, OK (2 skipped).
 
 ## Blocked (needs a person or another repo)
 
@@ -35,6 +36,23 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+## Round 63 (2026-12-03)
+
+Overnight builder run. Every store-rules item that does not need William, a credential or another repo was already in place (checked in the round 62 state and re-verified here). The remaining items are listed under "Blocked" above.
+
+### Done
+- `scripts/test_ci_covers_guards.py`: fails when a `scripts/test_*.py` guard or an Architect `*.test.mjs` test is not run by a step in `.github/workflows/apple.yml`, or when a CI step names a file that no longer exists. CI lists each guard by hand, so a guard that was never listed would pass silently. The guard checks itself in CI too.
+- `.github/workflows/apple.yml`: added the step "CI coverage tests (every guard runs here)". No other CI step changed.
+- Confirmed the new guard catches both a dropped step and an invented one.
+
+### Checked, not changed
+- Privacy manifests exist for all 8 apps and the Safari extension. Required-reason API scan, purpose strings, encryption flags, Cognito removal, the sign-in provider list, and in-app Delete account (nil unless the product sets an https `accountDeletionAPI`) all match the store rules.
+- `Packages/` holds only `InfinitumKit`, and its `swift test` passes.
+- `xcodegen` is still not installed. `brew` needs approval, so the macOS build, `otool -l` and launch check remain unverified.
+
+### Next step
+- Unchanged from round 62: install `xcodegen` with approval, then run the Release macOS build and launch check.
 
 ## Round 62 (2026-12-03)
 
