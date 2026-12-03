@@ -49,6 +49,19 @@ final class SignInProvidersTests: XCTestCase {
         XCTAssertEqual(offered, [.apple])
     }
 
+    /// Store rules, section 0: Amazon Cognito is not a sign-in path. Even if a server still lists it,
+    /// the app must not offer it, so only the Cumulus ID providers can come back.
+    func testProvidersNeverOffersAmazonCognito() async {
+        StubURLProtocol.install { request in
+            self.respond(request, body: #"["cognito","amazoncognito","google","apple"]"#)
+        }
+
+        let offered = await cid.providers(issuer: cid.product.issuers[0], session: StubURLProtocol.session())
+
+        XCTAssertEqual(offered, [.google, .apple])
+        XCTAssertFalse(SignInProvider.allCases.map(\.rawValue).contains { $0.contains("cognito") })
+    }
+
     func testProvidersMatchesNamesWhateverTheirCase() async {
         StubURLProtocol.install { request in self.respond(request, body: #"["Google","APPLE"]"#) }
 
