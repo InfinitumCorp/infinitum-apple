@@ -94,6 +94,25 @@ Overnight builder run. One increment: the Pillow-gated guards now run in CI.
 ### Next step
 - Watch the first CI run on this branch for the "Install Pillow" step, then the privacy manifest and icon-art steps.
 
+## Round 88 (2026-12-03), invoked as round 24
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 92 tests, OK (6 skipped; the Pillow-dependent icon tests skip under `-I`).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- `STORE-LAUNCH-RULES.md` re-read. Sections 1 to 4 are guarded in-repo. No `.entitlements` files exist in the project, so there is no entitlement list to audit. The `/account/delete` page and the per-product URLs live on product sites, and the Cumulus ID `provider=` hint and delete route live in infinitum-nexus.
+
+### Blocked
+- **Launch check of a built `.app` is still unverified.** `scripts/check-macos-launch.sh build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs 5` was refused by the harness as needing approval, the same as rounds 15, 67, 80 to 84. It was not retried or rephrased.
+- Icon placeholders for Fabric, FirmWallet and Firmament (round 87) still need William's `Branding/` art or his OK to restore from `HEAD`.
+- Per-product `privacyURL` and `accountDeletionURL` and the HRVST consent gate (store rule 5) are William's decisions.
+- The `_ =` removal in `ProductAnalytics.swift` is William's call; it is not in a commit from this round.
+
+### Next step
+- Unchanged: a person runs `scripts/check-macos-launch.sh` on each Release `.app`, or approves that run. Then William decides the URLs and the HRVST gate.
+
 ## Round 87 (2026-12-03), invoked as round 23
 
 Overnight builder run. One increment: the icon generator no longer overwrites app icon art with the text placeholder.
