@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 107 (2026-12-03)
+
+Overnight builder run, round 16 of the 12h brief. The log's numbering continues at 107. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK. Includes `test_no_cognito` and the macOS runpath check.
+- `node --test` on the seven Safari extension test files that CI runs (`i18n`, `translate-dom`, `api`, `cid`, `safari-shim`, `safari-background`, `background`): 82 tests, 0 failures. Node's `--test` does not expand a directory argument on this Node 22 install, so the files must be listed one by one, as `apple.yml` already does.
+
+### Checked, not changed
+- Brief top items are in the tree: Cognito removal (no hits outside the guard, its allowlisted Swift assertions, this log and CI), the macOS runpath in `scripts/generate.py` and `project.yml`, and `DEVELOPMENT_TEAM` `WBD4HHG5RP`.
+- Store rules section 3 (ATT and UMP): no AdMob, UMP or `ATTrackingManager` code in `Apps/`, `Packages/` or `Extensions/`. Nothing to gate yet.
+- Store rules section 2 (in-app Delete account): still gated on `accountDeletionURL`, which no product sets. Real deletion needs the Cumulus ID delete route in infinitum-nexus, which is not in this clone.
+- Store rules section 1 (direct Google and Apple buttons): needs the `provider=` hint on the Cumulus ID server first.
+- Grep for `TODO`, `FIXME`, `XXX`, `unimplemented` and `not implemented` in the repo (outside this log): no hits in product code.
+- `xcodegen` is not on this machine (`which xcodegen` finds nothing), so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run, as in rounds 105 and 106. This is the only check that confirms the runpath fix and the Safari `PrivacyInfo.xcprivacy` on a built app.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 106 (2026-12-03)
 
 Overnight builder run, round 15 of the 12h brief. The log's numbering continues at 106. One increment: the Safari Web Extension now ships its own privacy manifest.
