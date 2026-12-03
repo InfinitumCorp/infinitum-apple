@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 51 (2026-12-03)
+
+Overnight builder run, round 51 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Brief top items are in the tree: the macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` is set beside the iOS value in `project.yml` (lines 54-55 and 85-86), and Cognito is gone from product code. Only `scripts/test_no_cognito.py`, its allowlisted Swift tests, the CI guard step and this log mention it.
+- Store rules sections 3 and 4 items that apply here are present and guarded: `PrivacyInfo.xcprivacy` in all 8 apps and the Safari extension, and purpose strings checked by `scripts/test_purpose_strings.py`.
+- The account menu links the public deletion page only when `accountDeletionURL` is set (`Screens.swift` ~line 147). This does not satisfy the in-app Delete account requirement.
+- `xcodegen` is still not on PATH (`which xcodegen` finds nothing). `/usr/bin/xcodebuild` is present. The Mac build and launch check stay blocked on `brew install xcodegen`.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (the `_ =` removal on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- In-app **Delete account** (store rules section 2): needs the Cumulus ID delete route. The brief says to work only in this clone, and that route is not here. No route path was invented.
+- Direct Google and Apple buttons (store rules section 1): need the `provider=` hint in infinitum-nexus `packages/cid`, which is not in this clone.
+- Per-product `privacyURL` and `accountDeletionURL` values come from William.
+- Store rule 5 (HRVST consent gate) is still William's decision.
+
+### Next step
+- No builder-sized item is unblocked in this repo. Needed from William: approve `brew install xcodegen` for the builder shell, then run the Mac items. The Cumulus ID delete route and `provider=` hint need the infinitum-nexus repo, outside this clone.
+
 ## Round 50 (2026-12-03)
 
 Overnight builder run, round 50 of the 12h brief. Verification round. No product code changed.
