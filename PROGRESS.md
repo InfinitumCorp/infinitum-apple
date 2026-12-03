@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 36 (2026-12-03)
+
+Overnight builder run, round 36 of the 12h brief. The log's numbering continues at 122 for the next round. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Store rules section 4 encryption flag: `ITSAppUsesNonExemptEncryption: false` is in all eight application targets in `project.yml`, and `scripts/test_purpose_strings.py` enforces it. No change needed.
+- Store rules section 1 (direct Google and Apple buttons) and section 2 (in-app Delete account): still blocked. The `provider=` hint and the Cumulus ID delete route live in infinitum-nexus, which is not in this clone. The deletion control stays hidden until a product sets `accountDeletionURL`.
+- `xcodegen` is still not on PATH (`which xcodegen` exits 1). So `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run. The runpath fix is covered only by the static guard.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 35 (2026-12-03)
 
 Overnight builder run, round 35 of the 12h brief. Verification round. No product code changed.
