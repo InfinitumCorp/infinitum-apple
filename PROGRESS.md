@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 112 (2026-12-03)
+
+Overnight builder run, round 21 of the 12h brief. The log's numbering continues at 112. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 76 tests, all OK.
+
+### Checked, not changed
+- `which xcodegen` exits 1 ("xcodegen not found"), so `Infinitum.xcodeproj` cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+- Store rules section 2 (in-app Delete account): still gated on `accountDeletionURL`, which no product sets. The deletion route is in infinitum-nexus, which is not in this clone. Nothing was invented.
+- Store rules section 1 (direct Google and Apple buttons, sign-in copy): still need the `provider=` hint on the Cumulus ID side. The copy is a visible UI change the brief bars.
+- Store rules sections 3 to 5 (ATT and UMP, Android targetSdk and data-safety doc, HRVST consent): no AdMob, UMP, ATT or Android code in this repo, and the HRVST decision is William's. Nothing to gate or change.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the approval gate refused a compound `cat` with `git status`, a `git -C` call with a pipe, and a `git -C` status on the product folders. Single commands ran.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID `provider=` hint and delete route (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the sign-in copy decision, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 111 (2026-12-03)
 
 Overnight builder run, round 20 of the 12h brief. The log's numbering continues at 111. Verification round. No product code changed.
