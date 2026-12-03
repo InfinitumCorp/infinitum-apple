@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 109 (2026-12-03)
+
+Overnight builder run, round 18 of the 12h brief. The log's numbering continues at 109. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK.
+
+### Checked, not changed
+- In-app privacy and deletion links are wired end to end: `ProductConfig` reads `privacyURL` and `accountDeletionURL` (https only), `Screens.swift` shows the menu items only when set, and `ProductPrivacyURLTests` and `ProductAccountDeletionURLTests` pin both. No product sets either key yet, so the links are not visible in any shipped build.
+- Store rules section 2 (in-app Delete account that deletes): still blocked on the Cumulus ID delete route in infinitum-nexus, which is not in this clone. No route or host was invented.
+- Store rules section 1 (direct Google and Apple buttons, sign-in copy): still blocked on the `provider=` hint in infinitum-nexus and William's OK on the copy. The brief bars the visible UI change.
+- Store rules section 3 (ATT and UMP) and section 4 (Android targetSdk, data-safety doc): nothing in Apps/, Packages/ or Extensions/ uses AdMob, UMP or ATT, and the repo has no Android project. Nothing to gate or change.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the approval gate refused a `cat` with `git status` in one call, and a `git -C` call with a trailing pipe. Plain single commands ran.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` and `brew` are both absent (`which xcodegen`, `which brew`). Installing them needs William's approval. Until then `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run, so the runpath fix is verified only by the static test.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 108 (2026-12-03)
 
 Overnight builder run, round 17 of the 12h brief. The log's numbering continues at 108. Verification round. No product code changed.
