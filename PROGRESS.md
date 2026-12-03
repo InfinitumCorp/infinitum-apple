@@ -38,6 +38,38 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 69 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures.
+- Store rules 1 to 4 were re-checked against the sources. The sign-in copy names Cumulus ID, Google and Apple (`Screens.swift`). In-app Delete account is nil unless the product sets an https `accountDeletionAPI`. Cognito is absent. The macOS runpath and team ID are in `scripts/generate.py`.
+- Nothing unblocked is left that fits one round. The direct Google and Apple buttons wait on the Cumulus ID `provider=` hint in infinitum-nexus. The web deletion page and `privacyURL` live in the product sites, and William decides the URLs and the HRVST gate (store rule 5).
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` removal on `amplitude.track` is still William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
+## Round 68 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `swift test` in `Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- Cognito, macOS runpath, and `DEVELOPMENT_TEAM` are still in place (guards above cover them).
+- `xcodegen` still not checked in as installed. Installing it needs approval, so the builder did not try it.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 67 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
