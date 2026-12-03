@@ -64,6 +64,29 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 85 (2026-12-03), invoked as round 21
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures (the Swift Testing line reports 0 tests; that is expected, as the suite is XCTest).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- Source scan for `TODO`, `FIXME`, `unimplemented` and similar markers under `Apps/`, `Packages/` and `Extensions/`: no product-code hits. The only `placeholder` hits are UI placeholder attributes and their tests.
+- Amplitude and CSP: no Amplitude host in any extension manifest; `scripts/test_csp.py` guards the allowlist.
+- Cognito: the only references left are the negative assertions in `SignInProvidersTests` and `AppModelProvidersTests`, and `scripts/test_no_cognito.py`.
+
+### Blocked
+- The launch check of a built `.app` is still unverified. It was not retried this round; the harness has refused it in rounds 15, 67, 80, 81, 82 and 83.
+- Every other open store-rule item needs infinitum-nexus (the Cumulus ID `provider=` hint and the account-deletion route), the per-product `privacyURL` and `accountDeletionURL` (William), or the HRVST consent decision (store rule 5).
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: run `scripts/check-macos-launch.sh` on each Release `.app` with approval, or have a person run it. Then decide the HRVST consent gate and the per-product URLs.
+
 ## Round 84 (2026-12-03), invoked as round 20
 
 Overnight builder run, verification only. No code changed.
