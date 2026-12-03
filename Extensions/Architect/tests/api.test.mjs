@@ -11,6 +11,8 @@ import {
   planWaiting,
   runLabel,
   createClient,
+  MODES,
+  nextMode,
 } from "../Resources/src/api.js";
 
 const json = (body, status = 200) =>
@@ -195,4 +197,26 @@ test("createClient reports an unreachable host as a network problem", async () =
   });
   const err = await kindOf(client.health());
   assert.equal(err.kind, "network");
+});
+
+test("every mode sends values the API accepts, so none is silently replaced", () => {
+  // runRequest falls back to a default for unknown values, so a typo here would go unnoticed.
+  for (const [name, mode] of Object.entries(MODES)) {
+    const body = runRequest({ goal: "x", ...mode });
+    assert.equal(body.autonomy, mode.autonomy, `${name} autonomy`);
+    assert.equal(body.review, mode.review, `${name} review`);
+  }
+});
+
+test("nextMode cycles through the modes in order and wraps to the first", () => {
+  assert.deepEqual(Object.keys(MODES), ["ask", "plan", "auto", "rehearse"]);
+  assert.equal(nextMode("ask"), "plan");
+  assert.equal(nextMode("plan"), "auto");
+  assert.equal(nextMode("auto"), "rehearse");
+  assert.equal(nextMode("rehearse"), "ask");
+});
+
+test("nextMode starts from the first mode when the current value is unknown", () => {
+  assert.equal(nextMode(""), "ask");
+  assert.equal(nextMode("nope"), "ask");
 });

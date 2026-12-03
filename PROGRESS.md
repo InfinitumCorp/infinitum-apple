@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 31 (2026-12-03)
+
+### Done
+- **The Architect mode table is in the API module and tested.** `MODES` (ask, plan, auto, rehearse) and the Shift+Tab cycle lived inline in `panel.js`. They moved, unchanged, into `api.js` as `MODES` and `nextMode(current)`, and `panel.js` imports them. The new tests check that every mode's `autonomy` and `review` survive `runRequest` (it silently replaces unknown values with defaults, so a typo would otherwise go unnoticed), that `nextMode` cycles and wraps, and that an unknown current mode goes to `ask`, as before. (`Extensions/Architect/Resources/src/api.js`, `Extensions/Architect/Resources/src/panel.js`, `Extensions/Architect/tests/api.test.mjs`)
+- `node --test` on the four Architect test files (the CI set): 61 tests, 0 failures (Node v22.23.4). `node --check` passes on `api.js` and `panel.js`. `python3 scripts/test_project_yml.py`: 3 tests, OK.
+- No CI change needed: the new tests are in the existing `api.test.mjs`, which CI already runs.
+
+### Committed in this round
+- `api.js`, `panel.js` and `api.test.mjs` only. `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still NOT committed. Both are William's calls.
+
+### Checked, not changed
+- `xcodegen` is still not on this machine (`which xcodegen` finds nothing), so the round 15 macOS build, `otool -l` and launch check are still open.
+- `background.js` (28 lines) is a service worker that calls `chrome.*` APIs directly. Its context-menu logic is already `draftFrom`, which is tested. It has no separate pure helper worth extracting.
+- `panel.js` is DOM-bound apart from the mode table, which this round moved out. The rest would need a DOM shim (see round 19), so it is left as is.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+3. Give `panel.js`'s draft and storage handling a fake-DOM test, once the DOM shim from round 19 is reused.
+
 ## Round 30 (2026-12-03)
 
 ### Done

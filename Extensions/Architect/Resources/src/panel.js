@@ -1,4 +1,4 @@
-import { ApiError, DEFAULT_BASE, FINAL, createClient, planWaiting, runLabel } from "./api.js";
+import { ApiError, DEFAULT_BASE, FINAL, MODES, createClient, nextMode, planWaiting, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
 
 const $ = (id) => document.getElementById(id);
@@ -127,20 +127,12 @@ function applyDraft(draft) {
   chrome.storage.session.remove("draft");
 }
 
-// Modes, as in the Podium: Shift+Tab in the message box cycles them.
-const MODES = {
-  ask: { autonomy: "accompaniment", review: "agent_decides" },
-  plan: { autonomy: "accompaniment", review: "request_review" },
-  auto: { autonomy: "autopilot", review: "always_proceed" },
-  rehearse: { autonomy: "rehearsal", review: "always_proceed" },
-};
 chrome.storage.local.get("mode").then(({ mode }) => { if (MODES[mode]) $("mode").value = mode; });
 $("mode").addEventListener("change", () => chrome.storage.local.set({ mode: $("mode").value }));
 $("goal").addEventListener("keydown", (e) => {
   if (e.key === "Tab" && e.shiftKey) {
     e.preventDefault();
-    const keys = Object.keys(MODES);
-    $("mode").value = keys[(keys.indexOf($("mode").value) + 1) % keys.length];
+    $("mode").value = nextMode($("mode").value);
     $("mode").dispatchEvent(new Event("change"));
   } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();

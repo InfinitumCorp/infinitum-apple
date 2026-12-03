@@ -115,6 +115,20 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
   };
 }
 
+/** Modes, as in the Podium: each sets how far Architect runs on its own and when it asks. */
+export const MODES = {
+  ask: { autonomy: "accompaniment", review: "agent_decides" },
+  plan: { autonomy: "accompaniment", review: "request_review" },
+  auto: { autonomy: "autopilot", review: "always_proceed" },
+  rehearse: { autonomy: "rehearsal", review: "always_proceed" },
+};
+
+/** The mode after `current` in MODES order, wrapping around (Shift+Tab in the message box). */
+export function nextMode(current) {
+  const keys = Object.keys(MODES);
+  return keys[(keys.indexOf(current) + 1) % keys.length];
+}
+
 /** One-line description of a run for lists. */
 export function planWaiting(run) {
   return run?.status === "composed" && Boolean(run.planReview?.required) && !run.planReview?.approvedAt;
