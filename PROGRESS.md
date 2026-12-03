@@ -64,6 +64,29 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 84 (2026-12-03), invoked as round 20
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+- App icons (store rules section 4): every `AppIcon.appiconset` entry in the 8 apps has its file, and the PNG pixel size matches the manifest's size and scale. No alpha channel on any icon. `scripts/test_app_icons.py` already guards this, so no new test was added.
+- Sign-in and deletion copy and gates match store rules sections 1 and 2: `Screens.swift`, `AuthWebView.swift`, `SignInProviders.swift`, and `ProductConfig.swift` (`accountDeletionAPI` nil by default).
+
+### Blocked
+- The launch check of a built `.app` is still unverified. Running the built binary was refused as needing approval in rounds 15, 67, 80, 81 and 82, and was not retried.
+- The remaining store-rule items need infinitum-nexus (the Cumulus ID `provider=` hint and the account-deletion route), the per-product `privacyURL` and `accountDeletionURL` (William), or the HRVST consent decision (store rule 5).
+- Reading files outside the repo through Bash (the brief and STORE-LAUNCH-RULES.md) was refused. Both were read with the file reader instead.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: run `scripts/check-macos-launch.sh` on each Release `.app` with approval, or have a person run it. Then decide the HRVST consent gate and the per-product URLs.
+
 ## Round 83 (2026-12-03), invoked as round 19
 
 Overnight builder run, verification only. No code changed.
