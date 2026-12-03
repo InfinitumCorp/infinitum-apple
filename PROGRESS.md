@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 64 (2026-12-03)
+
+Sign-out when Cumulus ID is unreachable. Round 7's "next candidate" said `AppModel.signOut` with a live session was untested. It is already covered: `AppModelSignOutNetworkTests` in `CumulusIDNetworkTests.swift` injects the URL session and checks the bearer-token POST. That case did not cover a failed remote call, which is the offline case: the device must still sign out.
+
+### Done
+- **`testSignOutStillClearsThisDeviceWhenCumulusIDIsUnreachable`** (`Packages/InfinitumKit/Tests/InfinitumKitTests/CumulusIDNetworkTests.swift`). The stub throws `notConnectedToInternet`. The test checks that the session and store are cleared, the note is set, and the call is attempted once and not retried.
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures (121 before, plus 1). No production code changed.
+
+### Checked, not changed
+- Store rules sections 0 to 4 against the repo. Cognito removal, the sign-in screen wording, the privacy link, the deletion link, `ITSAppUsesNonExemptEncryption` and the purpose-string guard are all in place and pass their guards (`test_no_cognito`, `test_project_yml`, `test_privacy_manifest`, `test_csp`, `test_purpose_strings`).
+- Android `docs/play-data-safety.md` (section 3) and `targetSdk` (section 4) do not apply here: the repo has no Android target and no `docs/` folder.
+- ATT and UMP (section 3) do not apply yet: no AdMob and no tracking API is in the repo.
+
+### Still open (blocked, not builder work)
+- The in-app Delete account that deletes (section 2) needs the Cumulus ID delete route. That is on infinitum-nexus, not this repo.
+- The direct "Continue with Google" and "Sign in with Apple" buttons (section 1) wait for the Cumulus ID `provider=` hint on infinitum-nexus.
+- Each product's privacy URL and deletion page URL come from William (rounds 62 and 63).
+- The round 15 macOS runpath build and launch check still need xcodegen on a Mac. `which xcodegen` was not re-run this round.
+- HRVST consent decision (section 5) is still William's.
+
+### Next candidates
+1. William to supply the Cumulus ID delete route and the per-product privacy and deletion URLs.
+2. The infinitum-nexus `provider=google|apple` hint, in that repo, with William's OK.
+3. On a Mac with xcodegen: the Release macOS build, `otool -l`, and `scripts/check-macos-launch.sh`.
+
 ## Round 63 (2026-12-03)
 
 Store rule 2: the account deletion link. Section 2 wants a visible deletion path and a public web deletion URL for Google Play. Round 62 did the same for the privacy link. This round adds the config field and a menu item that opens the deletion page. The item is hidden unless a product sets an https `accountDeletionURL`, so no screen changes today: no `Product.json` has one.

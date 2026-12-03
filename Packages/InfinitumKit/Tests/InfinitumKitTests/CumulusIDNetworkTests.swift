@@ -255,4 +255,20 @@ final class AppModelSignOutNetworkTests: XCTestCase {
 
         XCTAssertTrue(StubURLProtocol.requests().isEmpty, "nothing to end at Cumulus ID without a session")
     }
+
+    @MainActor
+    func testSignOutStillClearsThisDeviceWhenCumulusIDIsUnreachable() async {
+        let saved = CumulusSession(token: "tok-live", profileJSON: "{}", until: Date().addingTimeInterval(3600))
+        let store = MemorySessionStore(saved)
+        StubURLProtocol.install { _ in throw URLError(.notConnectedToInternet) }
+        let model = AppModel(product: product, bundle: Bundle(for: AppModelSignOutNetworkTests.self),
+                             store: store, urlSession: StubURLProtocol.session())
+
+        await model.signOut(note: "Signed out.").value
+
+        XCTAssertNil(model.session, "the session ends on this device even though the remote call failed")
+        XCTAssertNil(store.current)
+        XCTAssertEqual(model.note, "Signed out.")
+        XCTAssertEqual(StubURLProtocol.requests().count, 1, "the call was attempted once and not retried")
+    }
 }
