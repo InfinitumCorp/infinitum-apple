@@ -2,6 +2,28 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 32 (2026-12-03)
+
+Overnight builder run, round 32 of the 12h brief. The log's numbering continues at 122. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected. (Swift Testing reports 0 tests, which is expected: the package uses XCTest.)
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Brief top items (macOS `LD_RUNPATH_SEARCH_PATHS`, `DEVELOPMENT_TEAM` `WBD4HHG5RP`, Cognito removal) are in the tree and guarded. `grep` for `cognito` finds hits only in the guard, its two allowlisted Swift tests, the CI step and this log.
+- Store rules section 4 (Android targetSdk, `docs/play-data-safety.md`): this repo has no Android project, so nothing applies here.
+- Store rules section 3 ATT and UMP: no `GoogleMobileAds`, `AppTrackingTransparency` or `NSUserTrackingUsageDescription` in the tree.
+- `xcodegen`, `brew` and their usual paths (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.mint/bin`) are not present. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 121 (2026-12-03)
 
 Overnight builder run, round 31 of the 12h brief. The log's numbering continues at 121. Verification round. No product code changed.
