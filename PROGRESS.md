@@ -2,6 +2,24 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 119 (2026-12-03)
+
+Overnight builder run, round 29 of the 12h brief. The log's numbering continues at 119. Check round. No product code changed.
+
+### Checked, not changed
+- Amplitude scope (brief and README): `ProductAnalytics.swift` sets `autocapture: .sessions`, and the Amplitude hits in `Packages/InfinitumKit` and `scripts/test_csp.py` are covered by the existing config and CSP tests. No autocapture, session replay, remote config, diagnostics or IP switch is turned on. Nothing to change.
+- Cognito and CSP guards: `scripts/test_no_cognito.py` and `scripts/test_csp.py` are in the tree and unchanged.
+- Mac tooling: the builder shell cannot list `/opt/homebrew/bin` or `/usr/local/bin`, because the sandbox limits listings to this clone. So it cannot confirm whether `xcodegen` or `brew` is installed outside PATH. Treat both as absent until William or someone with Mac access confirms.
+- Shell note: the approval gate refused compound `ls` and `git` calls and a `Bash` call with a shell operator. Single commands ran.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`. These are the only checks that confirm the runpath fix on a built app.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, or run the Mac items on a machine that has it. No builder-sized item is unblocked in this repo.
+
 ## Round 118 (2026-12-03)
 
 Overnight builder run, round 27 of the 12h brief. The log's numbering continues at 118. Verification round. No product code changed.
