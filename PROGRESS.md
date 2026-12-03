@@ -18,11 +18,11 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 - **Amplitude**: page views and sessions only (`ProductAnalytics.swift`).
 - **Launch check**: `scripts/check-macos-launch.sh` polls for early exit and fails on a dyld error (round 61).
 
-## Verified green on this branch (round 64)
+## Verified green on this branch (round 65)
 
 - `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 84 tests, OK (2 skipped).
 - `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures. (Passing the directory itself to `node --test` fails on this Node; pass the file glob.)
-- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures (run in round 64).
+- `swift build` and `swift test` in `Packages/InfinitumKit`: build complete; XCTest 138 tests, 0 failures (run in rounds 64 and 65).
 - `python3 scripts/generate.py` rewrites `project.yml` with no diff, so the committed file matches the generator.
   - Round 62 saw "Some test targets reported failures" once with no failing test named. Its XCTest summary showed 138 of 138 passing, and the next two runs were clean. The cause is unknown.
   - If the note returns, save the full output to a file and check the test names.
@@ -37,6 +37,18 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+## Round 65 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- Re-ran every suite above on this branch; all green. `swift build` completes, and the XCTest run shows 138 of 138 passing with no failures. The round 62 "test targets reported failures" note did not recur.
+- `xcodegen` is still not on this Mac (`which xcodegen` finds nothing). No `.xcodeproj` is committed, so `xcodebuild -list` and a Release macOS build cannot run yet. The `otool -l` and launch checks stay blocked on that install.
+- Every remaining brief item is blocked by the list under "Blocked" above: the xcodegen install, the infinitum-nexus repo, the per-product URLs and HRVST decision (William), and the uncommitted `ProductAnalytics.swift` line (William's call).
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
 
 ## Round 64 (2026-12-03)
 
