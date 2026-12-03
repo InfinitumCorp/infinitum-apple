@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 41, second run (2026-12-03)
+
+Overnight builder run, round 41 of the 12h brief, run again. Verification round. No product code changed. The log already holds an earlier Round 41 entry lower down (the sign-in rules guard), so this one is labelled "second run".
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Cognito (store rules section 0): `grep -i cognito` finds hits only in `scripts/test_no_cognito.py`, the two allowlisted Swift tests (`SignInProvidersTests.swift`, `AppModelProvidersTests.swift`), `.github/workflows/apple.yml` (the guard step) and this log. Nothing to remove.
+- `xcodegen` and `brew` are not on PATH (`which xcodegen brew` exits 1). So `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` still have not run.
+- Shell note: the approval gate refused `git -C` and compound `cd`/`ls`/`git` calls. Single commands ran.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID `provider=` hint and delete route (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 40 (2026-12-03)
 
 Overnight builder run, round 40 of the 12h brief. Verification round. No product code changed.
