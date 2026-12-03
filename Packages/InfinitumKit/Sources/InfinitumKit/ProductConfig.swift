@@ -120,7 +120,8 @@ public struct ProductConfig: Codable, Sendable, Equatable {
     /// matched by host. Nil when `current` is not in the list or is the last entry.
     public func nextOrigin(after current: URL) -> URL? {
         let all = [home] + mirrors
-        guard let i = all.firstIndex(where: { $0.host == current.host }), i + 1 < all.count else { return nil }
+        guard let host = current.host?.lowercased(),
+              let i = all.firstIndex(where: { $0.host?.lowercased() == host }), i + 1 < all.count else { return nil }
         return all[i + 1]
     }
 }

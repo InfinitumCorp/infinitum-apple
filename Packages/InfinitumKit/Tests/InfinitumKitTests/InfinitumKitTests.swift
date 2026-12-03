@@ -273,6 +273,15 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertNil(p.nextOrigin(after: URL(string: "https://mirror2.scalvs.app/")!), "last entry has nothing after it")
     }
 
+    func testNextOriginMatchesHostCaseInsensitively() {
+        // keepsInApp lowercases hosts, so the failover walk must find the same entries
+        // whatever case the failing URL carries.
+        var p = scalvs
+        p.mirrors = [URL(string: "https://ru.scalvs.app")!, URL(string: "https://mirror2.scalvs.app")!]
+        XCTAssertEqual(p.nextOrigin(after: URL(string: "https://Scalvs.APP/")!), URL(string: "https://ru.scalvs.app")!)
+        XCTAssertEqual(p.nextOrigin(after: URL(string: "https://RU.scalvs.app/page")!), URL(string: "https://mirror2.scalvs.app")!)
+    }
+
     func testNextOriginIsNilForUnknownOrWithoutMirrors() {
         XCTAssertNil(scalvs.nextOrigin(after: URL(string: "https://ru.scalvs.app/")!), "the last entry has nothing after it")
         var bare = scalvs

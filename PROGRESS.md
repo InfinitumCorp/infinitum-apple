@@ -2,6 +2,45 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 26 (2026-12-03)
+
+### Done
+- **Failover no longer stalls on an uppercase host.** `ProductConfig.nextOrigin(after:)` compared hosts case-sensitively, while `keepsInApp` lowercases them. A failing URL such as `https://RU.scalvs.app/` returned nil, so the next mirror was never tried. The comparison now lowercases both sides. (`Packages/InfinitumKit/Sources/InfinitumKit/ProductConfig.swift`)
+- **Test added** `testNextOriginMatchesHostCaseInsensitively` in `Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`. It failed before the fix (2 assertions) and passes after it.
+- `swift test` in `Packages/InfinitumKit`: 89 tests, 0 failures (round 25 was 88).
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+- `python3 scripts/test_project_yml.py`: 3 tests, OK.
+
+### Checked, not changed
+- The top-priority macOS runpath fix is already in `scripts/generate.py` (lines 212-215) and `project.yml`, and `scripts/test_project_yml.py` pins it. The `otool -l` check and the launch check still need a Mac with xcodegen, which this machine does not have.
+- `ProductAnalytics.swift` still has the round 25 `_ =` edit uncommitted in the working tree. It was not part of this round, so this round's commit does not include it.
+- `Packages/InfinitumKit/Package.resolved` is still untracked and not committed. That is William's call.
+- No TODO, FIXME or stub markers remain in tracked sources (checked again this round).
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Commit the round 25 `ProductAnalytics.swift` edit once William confirms it, so PROGRESS and the code agree.
+3. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+4. Look for other `==` host comparisons that should be case-insensitive, for example in `CumulusID.isReturn` and `ProductWebView`.
+
+## Round 25 (2026-12-03)
+
+### Done
+- **The `_ =` on the Void-returning Amplitude call is removed.** `ProductAnalytics.pageView` called `amplitude.track(...)` as `_ = amplitude.track(...)`. The `_ =` on a Void call was flagged in the round 17 iOS build, and the round 24 candidate 3 asked for it to be trimmed once confirmed. Behaviour is unchanged. (`Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift:43`)
+- No new test: the page-view rule is already pinned by `testAnalyticsPageViewSendsDomainAndPathOnly` and `testAnalyticsPageViewUsesRootPathAndRejectsOtherSchemes`.
+- `swift test` in `Packages/InfinitumKit`: 88 tests, 0 failures (before and after the edit).
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+
+### Checked, not changed
+- The iOS build was incremental, so the warning itself was not seen again this round. The edit compiles and the tests pass, which is all this round can show.
+- `xcodegen` is still not installed (`which xcodegen` finds nothing), so the round 15 macOS build, `otool -l` and launch check are still open. This is the brief's top-priority item, and it needs a Mac with xcodegen.
+- `Packages/InfinitumKit/Package.resolved` is still untracked and not committed. That is William's call.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `Packages/InfinitumKit/Package.resolved`. That is William's call.
+3. `translateDom` in `i18n.js` still needs a DOM shim (jsdom would be a new dependency; decision first). Round 19 covered it with a fake DOM, so this candidate is closed.
+
 ## Round 24 (2026-12-03)
 
 ### Done
