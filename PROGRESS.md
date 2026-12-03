@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 52 (2026-12-03)
+
+Overnight builder run, round 52 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Brief top items are still in the tree: Cognito is gone from product code (guarded by `scripts/test_no_cognito.py`), `DEVELOPMENT_TEAM` is `WBD4HHG5RP`, and the macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` is set beside the iOS value.
+- Store rule 1: the sign-in screen (`Screens.swift` ~line 49) already names Google and Apple, and the provider buttons come only from the server-listed providers (`SignInProviders.swift`).
+- Store rule 2: the in-app Delete account control is still missing. The only deletion entry is the "Request Account Deletion" menu item, shown when `accountDeletionURL` is set (`Screens.swift` ~line 147). Adding a real control needs the Cumulus ID delete route, which is not in this clone, so no route was invented.
+- `xcodegen` is still not on PATH, so `xcodegen generate`, the Release macOS build and `scripts/check-macos-launch.sh` remain blocked.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- Same blocked list as Round 51: `brew install xcodegen` approval for the Mac run, the Cumulus ID delete route for in-app Delete account, the Cumulus ID `provider=` hint for direct Google and Apple buttons, per-product `privacyURL` and `accountDeletionURL` values, and the HRVST consent decision (store rule 5).
+
+### Next step
+- No builder-sized item is unblocked in this repo. Needed from William: approve `brew install xcodegen` for the builder shell, and the Cumulus ID delete route and `provider=` hint from the infinitum-nexus repo.
+
 ## Round 51 (2026-12-03)
 
 Overnight builder run, round 51 of the 12h brief. Verification round. No product code changed.
