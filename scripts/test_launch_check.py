@@ -24,7 +24,8 @@ def write_fake(directory: Path, name: str, body: str) -> Path:
     return path
 
 
-def run_check(binary: Path, seconds: str = "1") -> subprocess.CompletedProcess:
+def run_check(binary: Path, seconds: str = "3") -> subprocess.CompletedProcess:
+    # The window is wider than the fake's startup, so a loaded machine cannot miss its echo.
     return subprocess.run(
         ["bash", str(SCRIPT), str(binary), seconds],
         capture_output=True,
@@ -55,17 +56,31 @@ class LaunchCheckTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Library not loaded", result.stderr)
 
+    def test_loader_error_returns_without_waiting_for_the_window(self) -> None:
+        # The app dies at once, so the check must not sit out a 30 s window before reporting it.
+        app = write_fake(
+            self.dir,
+            "crashing-fast-app",
+            'echo "dyld[7]: Library not loaded: @rpath/AmplitudeCore.framework" >&2\nexit 6',
+        )
+        started = time.monotonic()
+        result = run_check(app, seconds="30")
+        elapsed = time.monotonic() - started
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertLess(elapsed, 15)
+
     def test_symbol_error_fails_the_check(self) -> None:
         app = write_fake(
             self.dir,
             "symbol-app",
-            'echo "dyld[99]: Symbol not found: _foo" >&2\nsleep 10',
+            'echo "dyld[99]: Symbol not found: _foo" >&2\nexec sleep 10',
         )
         result = run_check(app)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_app_that_stays_up_passes(self) -> None:
-        app = write_fake(self.dir, "running-app", "sleep 30")
+        # exec, so the kill from the check lands on the sleep itself and no orphan keeps running.
+        app = write_fake(self.dir, "running-app", "exec sleep 30")
         started = time.monotonic()
         result = run_check(app, seconds="2")
         elapsed = time.monotonic() - started

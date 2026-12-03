@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 61 (2026-12-03)
+
+Overnight builder run. The brief asked for round 59, but the log already held round 60, so this is 61.
+
+### Done
+- **Launch check no longer races the app's startup.** `scripts/check-macos-launch.sh` waited a fixed `sleep` window. On a loaded machine the app could miss its window, which is the likely cause of the flaky guard run in round 60. The script now polls every 0.1 s and stops waiting as soon as the app exits. It still kills a healthy app at the end of the window and still fails on a dyld error.
+- **Tests** (`scripts/test_launch_check.py`):
+  - The default window is 3 s, so a slow start cannot miss the error line.
+  - The fakes use `exec sleep`, so the kill reaches the sleep and leaves no orphan.
+  - New `test_loader_error_returns_without_waiting_for_the_window`: a 30 s window with an immediate crash must report in under 15 s.
+- Results: `python3 -I scripts/test_launch_check.py` 7 tests OK. `python3 -I -m unittest discover -s scripts -p "test_*.py"` 77 tests OK (2 skipped), up from 76. No Swift code changed, so `swift test` was not re-run.
+
+### Checked, not changed
+- The brief's top item (macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]`) and the Cognito removal are already in the tree (rounds 15 and earlier). Cognito is only in the guard, its allowlisted tests, CI, and this log.
+- Still blocked, unchanged: `xcodegen` is not on this machine, so the Release build and the real `otool -l` and launch check cannot run here. Other blocked items are the same as round 60.
+- Working tree, left out of this commit: `ProductAnalytics.swift` (the `_ =` change, William's call), the untracked `Package.resolved`, and the icon PNG churn.
+
+### Next step
+- Install `xcodegen` on the Mac (needs approval) and run the macOS build and `scripts/check-macos-launch.sh` on a built binary. Compacting this log is still open.
+
 ## Round 60 (2026-12-03)
 
 Overnight builder run, round 60 of the 12h brief. Verification round. No product code changed.

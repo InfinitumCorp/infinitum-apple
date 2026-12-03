@@ -22,7 +22,13 @@ trap 'rm -f "$log"' EXIT
 
 "$binary" >"$log" 2>&1 &
 pid=$!
-sleep "$seconds"
+# Wait up to $seconds, but stop waiting as soon as the app exits (e.g. a dyld crash), so a fast
+# failure is reported at once. A fixed sleep alone raced the app's startup on a loaded machine.
+ticks=$((seconds * 10))
+while [ "$ticks" -gt 0 ] && kill -0 "$pid" 2>/dev/null; do
+  sleep 0.1
+  ticks=$((ticks - 1))
+done
 # Still running after the wait: stop it. If it already exited (e.g. a dyld crash), nothing to kill.
 kill "$pid" 2>/dev/null || true
 wait "$pid" 2>/dev/null || true
