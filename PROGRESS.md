@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 115 (2026-12-03)
+
+Overnight builder run, round 24 of the 12h brief. The log's numbering continues at 115. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK.
+
+### Checked, not changed
+- `which xcodegen` and `which brew` both find nothing. `project.yml` cannot be regenerated from `scripts/generate.py`, so the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- Store rules section 2 (in-app Delete account): `Screens.swift` still shows "Request Account Deletion…" only when `accountDeletionURL` is set, and no product sets it. The Cumulus ID delete route is not in this clone, so no delete code or host was invented.
+- Store rules section 1 (direct Google and Apple buttons): still need the `provider=` hint in infinitum-nexus. Sign-in copy is a visible UI change the brief bars.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 114 (2026-12-03)
 
 Overnight builder run, round 23 of the 12h brief (log numbering continues at 114). Verification round. No product code changed.
