@@ -2,6 +2,51 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 48 (2026-12-03)
+
+Store rule 4, last bullet: "No external payment links for digital goods inside iOS apps". Nothing checked it, so an outside checkout link would only show up at App Review. Also commits the round 47 work that was left uncommitted. No UI changed.
+
+### Done
+- **`scripts/test_payment_links.py`** (stdlib only, 5 tests). It scans the Swift sources under `Apps/`, `Packages/`, `Extensions/` and `Shell/` and fails when one names a known outside payment or checkout host (Stripe checkout, PayPal, Gumroad, Lemon Squeezy, Paddle, Payssion, 2Checkout, FastSpring). Physical goods are allowed by the rule, so a hit is a prompt to review the flow, not proof of a violation. The scan finds no hits in the current tree.
+- **CI runs it.** `.github/workflows/apple.yml` has an "External payment link tests" step after the private-API test.
+- **Round 47 committed.** The Amplitude configuration helper and its test (`testAnalyticsConfigurationIsPageViewsAndSessionsOnly`) are in this commit. The commit stages only the config hunks of `ProductAnalytics.swift`. The round 25 `_ =` line is left as it was in HEAD, because William has not OK'd that change. It is still uncommitted in the working tree.
+- `swift test` in `Packages/InfinitumKit`: 100 tests, 0 failures.
+- `python3 scripts/test_payment_links.py`: 5 tests, OK. `python3 scripts/test_private_apis.py`: OK.
+
+### Still open
+- The round 25 `_ =` removal in `ProductAnalytics.swift` (`amplitude.track` at the page view) is William's call. It is not committed.
+- The icon PNG churn is still uncommitted and left out.
+- Store sections 2 and 3 (in-app Delete account, privacy policy links) need the delete route and privacy URLs from William.
+- The round 15 macOS runpath check and the launch check still need a Mac with xcodegen.
+
+### Next candidates
+1. William to decide the round 25 `_ =` line and whether to commit the icon PNG churn.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint.
+3. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check.
+
+## Round 47 (2026-12-03)
+
+Brief rule check: Amplitude is page views and sessions only. The rule was enforced only in the `Configuration` literal inside `ProductAnalytics.init`, which no test could read. Nothing tested the autocapture, remote config or diagnostics switches.
+
+### Done
+- **The Amplitude configuration is a static helper.** `ProductAnalytics.configuration(apiKey:)` returns the same `Configuration` the init built before: US zone, tracking options from `trackingOptions()`, `autocapture: .sessions`, `enableAutoCaptureRemoteConfig: false`, `enableDiagnostics: false`. The init now calls it. No behaviour change. (`Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`)
+- **Test added** `testAnalyticsConfigurationIsPageViewsAndSessionsOnly` in `Packages/InfinitumKit/Tests/InfinitumKitTests/InfinitumKitTests.swift`. It checks each of those switches, the US zone, and that IP tracking is off.
+- `swift test` in `Packages/InfinitumKit`: 100 tests, 0 failures (99 before, plus the new one).
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+
+### NOT COMMITTED (needs a decision)
+- **Git writes were refused this run.** `git hash-object -w` and `git apply --cached` both asked for approval, which a non-interactive run cannot give, so nothing was committed on `feat/apple-build-2026-12-03`. The two Swift files above are edited in the working tree only.
+- **The `ProductAnalytics.swift` working diff also contains the round 25 `_ =` removal** (`amplitude.track(...)` at the page view). PROGRESS round 25 asked for that to wait for William's OK. When committing, either stage only the config hunks (the three hunks above the `pageView` line) and leave the `_ =` line, or commit the whole file and accept the round 25 change. Staging only the config hunks is the call this round recommends.
+- Icon PNG churn is still uncommitted, as before. It is left out.
+
+### Checked, not changed
+- The brief's Amplitude rules were otherwise already covered: round 21 tests the identifying fields, round 40 `test_csp.py` pins the CSP hosts, and `ProductAnalytics.pageProperties` is tested in round 22.
+
+### Next candidates
+1. Commit this round: stage the config hunks and the test file, then commit (see the note above).
+2. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+3. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint.
+
 ## Round 46 (2026-12-03)
 
 Brief's top item, the macOS launch crash (`Library not loaded: @rpath/AmplitudeCore.framework`). The LC_RPATH fix was already in `scripts/generate.py` and `project.yml` (round 15) and is pinned by `scripts/test_project_yml.py`. CI already checks `otool -l` for `@executable_path/../Frameworks`. What was missing was the launch check the brief asks for.

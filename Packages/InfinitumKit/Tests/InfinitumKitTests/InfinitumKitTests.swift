@@ -220,6 +220,18 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(options.shouldTrackIDFV())
     }
 
+    /// The brief's Amplitude rule: page views and sessions only. Autocapture is limited to sessions,
+    /// remote config and diagnostics are off, and the US server zone is used.
+    @MainActor
+    func testAnalyticsConfigurationIsPageViewsAndSessionsOnly() {
+        let config = ProductAnalytics.configuration(apiKey: "0123456789abcdef")
+        XCTAssertEqual(config.autocapture, .sessions)
+        XCTAssertFalse(config.enableAutoCaptureRemoteConfig)
+        XCTAssertFalse(config.enableDiagnostics)
+        XCTAssertEqual(config.serverZone, .US)
+        XCTAssertFalse(config.trackingOptions.shouldTrackIpAddress())
+    }
+
     func testAnalyticsPageViewSendsDomainAndPathOnly() throws {
         let url = try XCTUnwrap(URL(string: "https://example.com/docs/page?token=abc&x=1#section"))
         let props = try XCTUnwrap(ProductAnalytics.pageProperties(url))

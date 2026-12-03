@@ -16,17 +16,22 @@ public final class ProductAnalytics {
             amplitude = nil
             return
         }
-        amplitude = Amplitude(configuration: Configuration(
-            apiKey: key,
-            serverZone: .US,
-            trackingOptions: Self.trackingOptions(),
-            autocapture: .sessions,
-            enableAutoCaptureRemoteConfig: false,
-            enableDiagnostics: false
-        ))
+        amplitude = Amplitude(configuration: Self.configuration(apiKey: key))
     }
 
     public var isEnabled: Bool { amplitude != nil }
+
+    /// The SDK settings for this product. Kept separate so tests can check each switch.
+    static func configuration(apiKey: String) -> Configuration {
+        Configuration(
+            apiKey: apiKey,
+            serverZone: .US,
+            trackingOptions: trackingOptions(),
+            autocapture: .sessions,
+            enableAutoCaptureRemoteConfig: false,
+            enableDiagnostics: false
+        )
+    }
 
     static func trackingOptions() -> TrackingOptions {
         TrackingOptions()
