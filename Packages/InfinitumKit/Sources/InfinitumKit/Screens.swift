@@ -92,6 +92,7 @@ struct ProductScreen: View {
     @ObservedObject var model: AppModel
     let session: CumulusSession
     @StateObject private var web = WebController()
+    @State private var confirmDelete = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -105,6 +106,12 @@ struct ProductScreen: View {
             }
         }
         .background(Theme.paper)
+        .alert("Delete your account?", isPresented: $confirmDelete) {
+            Button("Delete Account", role: .destructive) { Task { await model.deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes your Cumulus ID account. It cannot be undone.")
+        }
         #if os(macOS)
         .frame(minWidth: 720, minHeight: 520)
         #endif
@@ -146,6 +153,11 @@ struct ProductScreen: View {
                 // deletion itself, which still needs the Cumulus ID delete route.
                 if let deletion = model.product.accountDeletionURL {
                     Button("Request Account Deletion…") { AppModel.openExternally(deletion) }
+                }
+                // Store rules section 2: the in-app Delete account. Shown only when Product.json sets
+                // an https accountDeletionAPI; it asks first, then deletes the Cumulus ID account.
+                if model.product.accountDeletionAPI != nil {
+                    Button("Delete Account…", role: .destructive) { confirmDelete = true }
                 }
                 Button("Sign out", role: .destructive) { model.signOut() }
             } label: {

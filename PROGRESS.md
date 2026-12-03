@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 53 (2026-12-03)
+
+Overnight builder run, round 53 of the 12h brief. Store rules section 2: the in-app Delete account, built as far as it can go without the Cumulus ID route.
+
+### Done
+- **In-app Delete account is built, and hidden until its endpoint is configured.** `Product.json` takes a new optional key `accountDeletionAPI` (https only, nil by default). It is the full URL of the Cumulus ID route that deletes the signed-in account. No route or host was invented.
+  - `ProductConfig.accountDeletionAPI` (`Packages/InfinitumKit/Sources/InfinitumKit/ProductConfig.swift`).
+  - `CumulusID.deleteAccount(_:endpoint:session:)` POSTs with the bearer token and throws `CumulusIDError.server` with Cumulus ID's `error` text on a non-2xx answer. The request builder is `CumulusID.deleteAccountRequest` (`CumulusID.swift`).
+  - `AppModel.deleteAccount()` signs out here on success, with the note "Your account was deleted.". On failure it keeps the session and sets the note. It does nothing without an endpoint or a session (`AppModel.swift`).
+  - `ProductScreen` (`Screens.swift`) shows a destructive "Delete Account…" item in the account menu only when `accountDeletionAPI` is set. It asks for confirmation first. With no endpoint set, the menu is unchanged.
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/AccountDeletionAPITests.swift`, 12 tests): config decoding (https kept, http and other schemes dropped, independent of `accountDeletionURL`), the bundled products having no endpoint yet, the request shape, a 2xx success and a refusal with its error text (stubbed network), and the model path for success, refusal and no-endpoint.
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures (round 52 ended at 126).
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 76 tests, OK.
+
+### Checked, not changed
+- The deployment targets (iOS 17, macOS 14) support the `.alert` API used.
+- `ProductAnalytics.swift` is still modified in the working tree, left out of this commit as before (William's call).
+- The iOS and macOS app builds were not run here, because `xcodegen` is not installed. The change is in the shared package, and the package builds and tests on macOS.
+
+### Still open (blocked, not builder work)
+- The Cumulus ID delete route itself is in infinitum-nexus, not this clone. Once it exists, William sets `accountDeletionAPI` in each product's `Product.json`. That turns the control on. The bundled-products test will fail on purpose at that point, so update it with the real route.
+- Direct Google and Apple buttons (`provider=` hint), per-product `privacyURL` and `accountDeletionURL`, the HRVST consent gate (store rule 5), and the Mac run (`brew install xcodegen`) are unchanged from Round 52.
+
+### Next step
+- Ask William for the Cumulus ID delete route path, and confirm whether it takes POST with the bearer token (the builder assumed POST). If it differs, only `CumulusID.deleteAccountRequest` changes.
+
 ## Round 52 (2026-12-03)
 
 Overnight builder run, round 52 of the 12h brief. Verification round. No product code changed.

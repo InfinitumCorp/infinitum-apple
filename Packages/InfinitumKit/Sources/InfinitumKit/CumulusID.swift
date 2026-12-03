@@ -242,6 +242,26 @@ public struct CumulusID: Sendable {
         return req
     }
 
+    /// Deletes the signed-in Cumulus ID account at `endpoint` (store rules, section 2). Throws
+    /// unless Cumulus ID answers with a 2xx status; its `error` text is passed on when it sends one.
+    public func deleteAccount(_ s: CumulusSession, endpoint: URL, session: URLSession = .shared) async throws {
+        let (data, response) = try await session.data(for: Self.deleteAccountRequest(s, endpoint: endpoint))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            throw CumulusIDError.server((body?["error"] as? String) ?? "Cumulus ID answered \(status).")
+        }
+    }
+
+    /// The POST that deletes the account. Pure, so the request can be tested.
+    static func deleteAccountRequest(_ s: CumulusSession, endpoint: URL) -> URLRequest {
+        var req = URLRequest(url: endpoint)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("Bearer \(s.token)", forHTTPHeaderField: "authorization")
+        return req
+    }
+
     /// The first issuer that answers, so people in Russia reach the mirror without a VPN.
     public func reachableIssuer(session: URLSession = .shared) async -> URL {
         await Self.firstReachable(product.issuers) { await Self.answers($0, session: session) }

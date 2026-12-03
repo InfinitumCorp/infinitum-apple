@@ -187,6 +187,20 @@ public final class AppModel: ObservableObject {
         return remote
     }
 
+    /// The in-app Delete account (store rules, section 2). Deletes the Cumulus ID account at
+    /// `product.accountDeletionAPI`, then signs out here. On failure the session is kept and the
+    /// note says why. Does nothing without an endpoint or a session.
+    public func deleteAccount() async {
+        guard let current = session, let endpoint = product.accountDeletionAPI else { return }
+        do {
+            try await cid.deleteAccount(current, endpoint: endpoint, session: urlSession)
+        } catch {
+            note = "Your account could not be deleted: \(error.localizedDescription)"
+            return
+        }
+        signOut(note: "Your account was deleted.")
+    }
+
     /// Called when the app comes forward: an expired session goes back to the sign-in screen.
     public func checkSession() {
         if let s = session, !s.isValid(at: now()) {
