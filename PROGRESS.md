@@ -38,6 +38,23 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 75 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- Store rules re-read (`STORE-LAUNCH-RULES.md`). Account deletion in-app control and the "Request Account Deletion…" menu item are wired and tested (`AccountDeletionAPITests`, `ProductAccountDeletionURLTests`). Their live routes and per-product URLs are still unset, so nothing user-visible changes yet.
+- Still no unblocked item that fits one round: the Cumulus ID `provider=` hint and delete route are in infinitum-nexus, the per-product URLs and the HRVST gate need William, and `xcodegen` needs approval to install.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 74 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
