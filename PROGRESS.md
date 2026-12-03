@@ -2,6 +2,28 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 43 (2026-12-03)
+
+Overnight builder run, round 43 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+- Source scan for `TODO`, `FIXME`, `unimplemented` under `Packages/`: no hits. The two `fatalError` calls in `ProductConfig.swift` are intentional startup checks for a missing or invalid `Product.json`.
+
+### Checked, not changed
+- `which xcodegen` exits 1, so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run. The runpath fix is still covered only by the static guard.
+- Store rules sections 1 to 5: unchanged from round 42. Each open item needs input only William can supply (see below).
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen` (needs `brew` or a William-approved download), then `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID `provider=` hint and delete route (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+- This log is about 2,800 lines, nearly all repeats of the same blocked list. A human should compact it. The builder did not delete history.
+
 ## Round 42 (2026-12-03)
 
 Overnight builder run, round 42 of the 12h brief. Verification round. No product code changed.
