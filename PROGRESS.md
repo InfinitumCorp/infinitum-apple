@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 38 (2026-12-03)
+
+Overnight builder run, round 38 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected. Swift Testing reports 0 tests, as before.
+
+### Checked, not changed
+- Extension CSP (store rules and brief Amplitude rule): `Extensions/Architect/Resources/manifest.json` connect-src is `https://rchtch.app https://id.cumuluscloud.app`, with no Amplitude host and no wildcard. `scripts/test_csp.py` already guards it.
+- Required-reason APIs: `UserDefaults`, `systemUptime`, file timestamp and disk-space calls appear only in `SessionStore.swift`, in a comment, and in `scripts/test_required_reason_apis.py`. Nothing new to declare.
+- Privacy and deletion URLs: `privacyURL` and `accountDeletionURL` are read in `Screens.swift` and pinned by `ProductAccountDeletionURLTests.swift` and `scripts/test_privacy_manifest.py`. No `Product.json` sets either, so there is no public URL to guard yet.
+- Store rules section 2 public deletion page (`https://<product host>/account/delete`): no page or host exists in this clone. It belongs to each product's site, so nothing was added.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` is not on PATH, so `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh` have not run. The runpath fix is covered only by the static guard.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision (section 5), and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 37 (2026-12-03)
 
 Overnight builder run, round 37 of the 12h brief. Verification round. No product code changed.
