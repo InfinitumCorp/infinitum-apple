@@ -2,6 +2,56 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 51 (2026-12-03)
+
+Drift guard for the Safari build. Three Architect files exist twice: `Resources/src/` (Chrome, and the source the JS tests load) and `safari/` (loaded first in the Safari build by `scripts/port_architect_extension.py`). Nothing stopped one copy being edited without the other. No production code changed.
+
+### Done
+- **`scripts/test_safari_copies.py`** (stdlib only, 5 tests). It checks that `safari-shim.js`, `safari-background.js` and `safari.css` exist in both folders with identical bytes. Self-tests cover a differing copy, a missing copy and identical copies.
+- **CI runs it.** `.github/workflows/apple.yml` has a "Safari copy tests" step after the payment link tests.
+- The real pairs are identical today (`diff -q`), so the guard passes on the current tree.
+
+### Baseline re-run this round (no other code changed)
+- `swift test` in `Packages/InfinitumKit`: 103 tests, 0 failures.
+- `node --test` on the seven CI Architect files: 82 tests, 0 failures.
+- Every `scripts/test_*.py` passes. Every one of them is already wired into `apple.yml`.
+
+### Not verified here
+- PyYAML is not installed, so the workflow file was not parsed. The new step copies the indentation of the steps around it. CI is the real check.
+
+### Still open (unchanged, blocked)
+- The round 15 macOS runpath and launch check still need xcodegen on a Mac.
+- Store sections 1 to 3 still need William's values (Cumulus ID delete route, `provider=` hint, privacy URLs).
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn are uncommitted and left out. They are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+3. Decide whether to commit `ProductAnalytics.swift`, `Package.resolved` and the icon churn.
+
+## Round 50 (2026-12-03)
+
+Test gap in the session handoff. `Handoff.sessionScript` decides which hosts receive the Cumulus ID session token, but the only test checked the script's text. Nothing ran it, so a broken host gate would not be caught. No production code changed.
+
+### Done
+- **`HandoffScriptBehaviorTests`** (`Packages/InfinitumKit/Tests/InfinitumKitTests/HandoffScriptBehaviorTests.swift`, 3 tests). It runs the injected script in a real `JSContext` with a fake `location` and `sessionStorage`, then reads what was written:
+  - the product host stores the token under `cumulus-id:scalvs`;
+  - a mirror host in mixed case (`RU.Scalvs.APP`) still stores it;
+  - `example.com`, `scalvs.app.example.com` and `id.cumuluscloud.app` store nothing.
+- `swift test` in `Packages/InfinitumKit`: 103 tests, 0 failures (100 before, plus the 3 new ones).
+
+### Checked, not changed
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted and left out. They are William's calls.
+- The icon PNG churn is still uncommitted and left out.
+- `Theme.swift`, `SafariExtension.swift` and the view files (`Screens.swift`, `ProductWebView.swift`, `AuthWebView.swift`) are UI or platform glue. They have no pure logic to test.
+- The round 15 macOS runpath check and launch check still need a Mac with xcodegen. `xcodegen` is not on this machine.
+- Store sections 1 to 3 are still blocked on William's values (Cumulus ID delete route, `provider=` hint, privacy URLs). Nothing invented.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check. This settles the round 15 fix.
+2. William to decide the round 25 `_ =` line, `Package.resolved` and the icon PNG churn.
+3. William to supply the Cumulus ID delete route, the `provider=` hint and each product's privacy URL.
+
 ## Round 49 (2026-12-03)
 
 Triage round. Every open item in the brief and `~/10h-qwen-free/STORE-LAUNCH-RULES.md` was checked against the repo, and none can be finished safely tonight. No production code changed.
