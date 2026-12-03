@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 90 (2026-12-03)
+
+Overnight round 37 in the task. This log's own numbering continues at 90. Verification round. No product code changed. Single shell commands ran this time, so the baseline is real.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `which xcodegen` exits 1 ("xcodegen not found"), so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run. Installing it needs `brew`, which this run did not do.
+
+### Checked, not changed
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- No builder-sized item is unblocked. The open items in rounds 62 to 89 all wait on William's values, the Cumulus ID side (infinitum-nexus), or a Mac with xcodegen.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above.
+
 ## Round 89 (2026-12-03)
 
 Overnight round 36 in the task. This log's own numbering continues at 89. No product code changed: every open item left in the log is blocked on William or on infinitum-nexus, so there was no unblocked, non-UI increment to build.
