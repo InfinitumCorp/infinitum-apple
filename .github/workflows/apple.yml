@@ -77,6 +77,9 @@ jobs:
       - name: External payment link tests
         run: python3 scripts/test_payment_links.py
 
+      - name: Sign-in provider store rule tests
+        run: python3 scripts/test_no_cognito.py
+
       - name: Safari copy tests
         run: python3 scripts/test_safari_copies.py
 

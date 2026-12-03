@@ -2,6 +2,47 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 59 (2026-12-03)
+
+Brief's top item, store rules section 0: remove Amazon Cognito sign-in from this repo. The code side was already clean (no Cognito in `Apps/`, `Packages/`, `Extensions/`, `Shell/` or `scripts/`, and `SignInProvidersTests.testProvidersNeverOffersAmazonCognito` covers the provider list). The guard that keeps it that way was written but never committed or wired into CI. This round commits it. No production code changed.
+
+### Done
+- **`scripts/test_no_cognito.py`** (stdlib only, 5 tests). It scans every text file in the repo for "cognito" in any spelling (service name, `COGNITO_*` env keys, SDK imports, hosted-UI domains). The skip list covers only the guard itself, this log, the Swift test that names the rule, and the CI step that runs the guard. Unrelated AWS use (S3, SES) and the Cumulus ID sign-in are not matched.
+- **CI runs it.** `.github/workflows/apple.yml` has a "Sign-in provider store rule tests" step after the external payment link tests.
+- `python3 scripts/test_no_cognito.py`: 5 tests, OK.
+
+### Baseline (verified this round)
+- `swift test` in `Packages/InfinitumKit` (host macOS): 104 tests, 0 failures.
+- Every `scripts/test_*.py` guard passes (12 of them run by hand this round, all OK).
+
+### Checked, not changed
+- The round 15 macOS runpath check still needs xcodegen and a Mac. `xcodegen` is not on this machine.
+- Store sections 1 to 3 still need William's values or the Cumulus ID side (delete route, `provider=` hint, privacy URLs). Nothing invented.
+- Section 0 also says a Cognito identity already linked to a Cumulus ID stays on the record. Nothing in this repo deletes or reads those records, so nothing to change.
+- Working tree, left out: `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. These are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, each product's privacy URL, and decisions on the round 25 `_ =` line, `Package.resolved` and the icon churn.
+
+## Round 58 (2026-12-03)
+
+Triage round. Re-checked the brief and `~/10h-qwen-free/STORE-LAUNCH-RULES.md` against the tree. No production code changed.
+
+### Baseline (verified this round)
+- Python guards, all OK: `scripts/test_privacy_manifest.py` (7), `scripts/test_project_yml.py` (6), `scripts/test_required_reason_apis.py` (6), `scripts/test_csp.py` (5), `scripts/test_app_icons.py` (8).
+- `xcodegen` is not on this machine (`which xcodegen` finds nothing), so the round 15 macOS runpath build and launch check still cannot run here.
+
+### Checked, not changed
+- **Privacy manifest collected-data list (store rules section 3):** `privacy_manifest()` in `scripts/generate.py` declares the Cumulus ID email for every app, and Amplitude product interaction and device ID for analytics apps. It matches the brief's "page views and sessions only" for Amplitude. The device ID entry is what the Amplitude SDK collects by default, so it stays declared. Confirm it at submission, as the docstring already says.
+- **Working tree, left out as before:** `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. These are William's calls.
+- **Store sections 1 to 3:** still blocked on William's values and the Cumulus ID side (delete route, `provider=` hint, each product's privacy URL). Nothing invented.
+- **Store sections 4 and 5:** no Android code, no ads code, and no HRVST code in this repo.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, each product's privacy URL, and decisions on the round 25 `_ =` line, `Package.resolved` and the icon churn.
+
 ## Round 57 (2026-12-03)
 
 Triage round. The brief's open items were re-checked against the tree and the toolchain. No safe increment is left that does not need William's values or a Mac. No production code changed.
