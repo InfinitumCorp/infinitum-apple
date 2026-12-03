@@ -38,6 +38,24 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 72 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures.
+- `xcodegen` is still not installed (`which xcodegen` finds nothing), and `brew` needs approval. The macOS runpath, `otool -l` and launch check stay unverified.
+- Re-read `STORE-LAUNCH-RULES.md` against the repo. Every item that does not need William, a credential, or the infinitum-nexus repo is already in place. The Cumulus ID `provider=` hint and delete route, per-product `privacyURL` and `accountDeletionURL`, and the HRVST consent gate (section 5) are still blocked on those.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 71 (2026-12-03)
 
 Overnight builder run, verification only. No code changed. Round 70's note below was never committed, so it is committed with this entry.
