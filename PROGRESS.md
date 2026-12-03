@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 47 (2026-12-03)
+
+Overnight builder run, round 47 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Store rules section 3: all 9 `PrivacyInfo.xcprivacy` files are present (8 app targets and the Architect Safari extension). No ATT, `GoogleMobileAds` or `NSUserTrackingUsageDescription` in the tree, so no UMP or ATT gate is needed here.
+- Store rules section 4: `ITSAppUsesNonExemptEncryption: false` is in every application target in `project.yml`. No protected-resource API is used, so no purpose string is needed (`scripts/test_purpose_strings.py` enforces this).
+- Cognito removal: only `scripts/test_no_cognito.py`, its allowlisted tests, the CI guard step and this log mention it. Nothing else in the tree offers Cognito sign-in.
+- The brief's macOS runpath item (`LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` in `scripts/generate.py`) and `DEVELOPMENT_TEAM` `WBD4HHG5RP` are still in the tree.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- Same as rounds 45 and 46. The Mac run needs `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`. `xcodegen` is not on PATH here.
+- In-app **Delete account** (store rules section 2) needs the Cumulus ID delete route. It is not in this clone, and no host may be invented for it.
+- Each product's `privacyURL` and `accountDeletionURL` come from William. Until they are set, both menu items stay hidden.
+- Store rule 5 (HRVST consent) is still William's decision.
+
+### Next step
+- No builder-sized item is unblocked in this repo. The next useful step is the Mac run from rounds 45 and 46, once `xcodegen` is installed and William has approved `brew install xcodegen` for the builder shell.
+
 ## Round 46 (2026-12-03)
 
 Overnight builder run, round 46 of the 12h brief. Verification round. No product code changed.
