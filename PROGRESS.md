@@ -2,6 +2,42 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 68 (2026-12-03)
+
+Verification round. No product code changed. I re-checked the brief and the store rules against the tree and re-ran the baseline. Nothing builder-sized is left that does not need William's values, a Cumulus ID server change, or a Mac.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p 'test_*.py'`: 70 tests, all OK.
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures.
+- `DEVELOPMENT_TEAM` is `WBD4HHG5RP` in `scripts/generate.py` and `project.yml`. Unsigned CI and `scripts/install-mac.sh` still override it to empty.
+- Amplitude is still page views and sessions only (`ProductAnalytics.configuration` and `trackingOptions`), and the tests pin it.
+
+### Checked, not changed
+- Cognito removal is still guarded by `scripts/test_no_cognito.py` and `SignInProvidersTests`.
+- The working tree still has the round 25 `_ =` hunk in `ProductAnalytics.swift`, the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. They are not in this commit.
+
+### Still open (blocked, not builder work)
+- The Mac run (`xcodegen generate`, Release macOS build, `otool -l`, `scripts/check-macos-launch.sh`).
+- William: the Cumulus ID delete route, the `provider=` hint on infinitum-nexus, each product's privacy and deletion URLs, the sign-in screen copy, and the HRVST consent decision.
+
+## Round 67 (2026-12-03)
+
+Verification round. No product code changed. I re-checked the brief's priorities against the tree and found no builder-sized item left that does not need William's values, a Cumulus ID server change, or a Mac.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures.
+- The Cognito guard is in place: `scripts/test_no_cognito.py` runs in CI, and `SignInProvidersTests.testProvidersNeverOffersAmazonCognito` passes.
+- The macOS runpath fix is in `scripts/generate.py` and `project.yml` (`LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` = `@executable_path/../Frameworks`). CI checks it with `otool -l`. The real Release build and launch check still need xcodegen on a Mac.
+
+### Checked, not changed
+- Store rules section 1 asks the sign-in screen to name Google and Apple. That is a visible UI copy change, and the brief says not to change existing UI, so it waits for William's OK (rounds 33 and 43).
+- Section 2 (in-app Delete account) and the direct Google and Apple buttons (section 1) need the Cumulus ID delete route and the `provider=` hint, both on infinitum-nexus. That repo is out of scope for this build.
+- The working tree still has the round 25 `_ =` hunk in `ProductAnalytics.swift`, the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. They are left out, as before.
+
+### Still open (blocked, not builder work)
+- Mac run: `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route, the `provider=` hint, each product's privacy and deletion URLs, the sign-in screen copy, and the HRVST consent decision.
+
 ## Round 66 (2026-12-03)
 
 Verification round. No product code changed. Checked the brief and `STORE-LAUNCH-RULES.md` against the tree again, and re-ran the baseline.
