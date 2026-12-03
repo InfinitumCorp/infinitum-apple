@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 86 (2026-12-03)
+
+Overnight round 32 in the task. This log's own numbering continues at 86. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `Packages/` holds only `InfinitumKit`, so there are no other Swift packages to build or test.
+
+### Blocked, not changed
+- `which xcodegen` finds nothing, so `Infinitum.xcodeproj` cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+- The sign-in copy and direct Google and Apple buttons (round 85 "next step") are a visible UI change. The brief bars UI changes, and the store rules hold them until the Cumulus ID `provider=` hint exists. Both wait on William.
+- Cumulus ID delete route (store rules section 2) lives in infinitum-nexus, outside this repo.
+
+### Checked, not changed
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- William: approve `brew install xcodegen` for the builder shell, then run the Mac items above. Decide the sign-in copy rule and supply the Cumulus ID `provider=` hint, then gate the buttons on `offeredProviders`.
+
 ## Round 85 (2026-12-03)
 
 Overnight round 31 in the task. This log's own numbering continues at 85. One increment, with tests.
