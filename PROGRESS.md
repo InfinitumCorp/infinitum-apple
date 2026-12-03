@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 42 (2026-12-03)
+
+Guard for store rule 4 (iOS purpose strings and encryption flag). No app source uses a protected API today, but nothing enforced the rule for when one is added. No production code changed.
+
+### Done
+- **`scripts/test_purpose_strings.py`** (stdlib only, 6 tests). It scans the Swift sources under `Apps/`, `Packages/`, `Extensions/` and `Shell/` for 13 protected APIs (camera, microphone, speech, location, photos, contacts, calendar, Bluetooth, health, Face ID, motion, ATT). Each one must have its `NS...UsageDescription` key in `project.yml`. The check is global, not per target. It also requires every application target to declare `ITSAppUsesNonExemptEncryption: false`.
+- **CI runs it.** `.github/workflows/apple.yml` has a step after the sign-in rules test.
+- `python3 scripts/test_purpose_strings.py`: 6 tests, OK. The encryption check counts the application targets (8) and finds the flag on each.
+
+### Checked, not changed
+- Store section 2 (in-app Delete account, `/account/delete`) and section 3 (privacy policy URLs) are still blocked on values only William or the Cumulus ID side can supply.
+- The sign-in screen does not yet name Google and Apple (rule 1, "name Google and Apple on the sign-in screen"). That is a copy change on the screen, so it needs William's OK before it goes in. Sign-in copy is in `Packages/InfinitumKit/Sources/InfinitumKit/Screens.swift` and `Extensions/Architect/Resources/src/options.html` and `panel.js`.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. They are William's calls.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. `xcodegen` is not installed here.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint. Then store sections 1 to 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 41 (2026-12-03)
 
 Guard for store rule 1 (sign-in). The rules say Cumulus ID is the only sign-in, there are no app-local passwords or PINs, and direct Google or Apple buttons wait for the Cumulus ID provider hint. Nothing enforced that in the sources. No production code changed.

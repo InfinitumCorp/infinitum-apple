@@ -59,6 +59,9 @@ jobs:
       - name: Sign-in store rules tests
         run: python3 scripts/test_sign_in_rules.py
 
+      - name: Purpose string and encryption flag tests
+        run: python3 scripts/test_purpose_strings.py
+
       - name: Generate the Xcode project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
