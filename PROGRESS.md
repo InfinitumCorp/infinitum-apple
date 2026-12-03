@@ -37,6 +37,24 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 79 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- Amplitude scope re-read against the brief: `ProductAnalytics.swift` keeps `autocapture: .sessions`, remote config and diagnostics off. The CSP guard (`scripts/test_csp.py`) allows only the two Amplitude hosts. No autocapture, replay, remote config, diagnostics or IP switch is on.
+- `xcodegen` is still not installed (`which xcodegen` finds nothing). The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` remain unverified.
+- Store rules re-read (`STORE-LAUNCH-RULES.md`). The open items still need infinitum-nexus (`provider=` hint and account-deletion route), per-product URLs, or William's HRVST decision.
+- `swift test` was not re-run: no Swift source changed in this round.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 78 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
