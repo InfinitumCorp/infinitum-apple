@@ -35,8 +35,24 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 - **William's decisions:** per-product `privacyURL` and `accountDeletionURL`; the HRVST consent gate (store rule 5).
 - **Working tree, deliberately not committed:**
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
-  - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+## Round 78 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures.
+- Correction: `Packages/InfinitumKit/Package.resolved` is tracked in git (`git ls-files`), so the "untracked" note in round 64 to 77 was stale. `scripts/test_package_pins.py` reads it, and it passes.
+- Brief items still blocked: `xcodegen` is not installed and installing it needs approval (the harness refused `ls` on `/opt/homebrew/bin` as outside the allowed directories). The other store-rule items need infinitum-nexus, the per-product URLs, or William's HRVST decision.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` removal on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
 
 ## Round 77 (2026-12-03)
 
