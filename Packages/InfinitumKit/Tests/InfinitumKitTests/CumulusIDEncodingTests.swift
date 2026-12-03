@@ -60,4 +60,11 @@ final class CumulusIDEncodingTests: XCTestCase {
         let req = CumulusID(product: scalvs).authorizeRequest(issuer: scalvs.issuers[0], home: scalvs.home, create: false, state: "abc")
         XCTAssertFalse(CumulusID.isReturn(URL(string: "http://scalvs.app/?code=c1&state=abc")!, for: req))
     }
+
+    func testIsReturnMatchesSchemeAndHostCaseInsensitively() {
+        // A redirect whose host or scheme arrives in another case is still this request's return.
+        let req = CumulusID(product: scalvs).authorizeRequest(issuer: scalvs.issuers[0], home: scalvs.home, create: false, state: "abc")
+        XCTAssertTrue(CumulusID.isReturn(URL(string: "https://Scalvs.APP/?code=c1&state=abc")!, for: req))
+        XCTAssertTrue(CumulusID.isReturn(URL(string: "HTTPS://scalvs.app/?error=access_denied&state=abc")!, for: req))
+    }
 }

@@ -142,7 +142,9 @@ public struct CumulusID: Sendable {
 
     /// True when `url` is Cumulus ID returning to this request (embedded mode), before it loads.
     public static func isReturn(_ url: URL, for request: AuthRequest) -> Bool {
-        guard url.scheme == request.redirectURI.scheme, url.host == request.redirectURI.host,
+        // Scheme and host are compared lowercased, as keepsInApp and route(_:) do.
+        guard url.scheme?.lowercased() == request.redirectURI.scheme?.lowercased(),
+              url.host?.lowercased() == request.redirectURI.host?.lowercased(),
               url.port == request.redirectURI.port else { return false }
         let path = url.path.isEmpty ? "/" : url.path
         let want = request.redirectURI.path.isEmpty ? "/" : request.redirectURI.path

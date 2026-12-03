@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 27 (2026-12-03)
+
+### Done
+- **The sign-in return check ignores the case of the scheme and host.** `CumulusID.isReturn(_:for:)` compared `url.host` and `url.scheme` with `==`, while `keepsInApp` and `route(_:)` lowercase them. A return redirect such as `HTTPS://Scalvs.APP/?code=...` was not recognised, so the embedded sheet did not close on return. Both sides are now lowercased; the port and path checks are unchanged. (`Packages/InfinitumKit/Sources/InfinitumKit/CumulusID.swift`)
+- **Test added** `testIsReturnMatchesSchemeAndHostCaseInsensitively` in `Packages/InfinitumKit/Tests/InfinitumKitTests/CumulusIDEncodingTests.swift`. It covers a mixed-case host and an uppercase scheme with a `code` and with an `error`.
+- `swift test` in `Packages/InfinitumKit`: 90 tests, 0 failures (round 26 was 89).
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+
+### Checked, not changed
+- The new test was not run against the old code, so "fails before the fix" is not confirmed. Foundation keeps the host's case in `URL.host`, which is why the test should fail before the change. Confirm if in doubt.
+- `ProductWebView` (candidate 4 from round 26) already compares hosts through `keepsInApp`, which lowercases. Nothing to change there.
+- `ProductAnalytics.swift` still has the round 25 `_ =` edit uncommitted. It is still not in this round's commit, so it stays a decision for William.
+- `Packages/InfinitumKit/Package.resolved` is still untracked and not committed. That is William's call.
+- The macOS runpath check still needs a Mac with xcodegen. `which xcodegen` was not re-checked this round.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+3. Look for other `==` comparisons on user-visible URLs or hosts that skip the lowercase rule, for example in `AppModel` and `CumulusID.route`'s path matching.
+
 ## Round 26 (2026-12-03)
 
 ### Done
