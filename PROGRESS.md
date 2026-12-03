@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 65 (2026-12-03)
+
+Verification round. No code changed. Round 64's "next candidates" are all blocked on William, and the rest of the brief and the store rules are already covered by earlier rounds, so there was no builder-sized gap left to close without inventing scope.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures.
+- Architect extension Node tests, the same seven files CI runs (`.github/workflows/apple.yml`, line 48): 82 pass, 0 fail.
+- All twelve Python guards in `scripts/test_*.py` pass: `test_project_yml`, `test_launch_check`, `test_privacy_manifest`, `test_csp`, `test_sign_in_rules`, `test_purpose_strings`, `test_app_icons`, `test_private_apis`, `test_required_reason_apis`, `test_payment_links`, `test_no_cognito`, `test_safari_copies`.
+- No `TODO`, `FIXME` or unimplemented stubs in `Apps/`, `Packages/` or `Extensions/`, apart from input placeholder text.
+
+### Left alone on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` has an uncommitted one-line change (`_ = amplitude.track` to `amplitude.track`). It is William's call, as the round 25 and round 63 notes say, so it is not in this commit.
+- `Packages/InfinitumKit/Package.resolved` is still untracked, and the icon PNG churn is unchanged.
+- `xcodegen` is still not installed here, so the macOS Release build, `otool -l` and `scripts/check-macos-launch.sh` still need a Mac.
+
+### Still open (blocked, not builder work)
+- The in-app Delete account that actually deletes (store rules section 2): needs the Cumulus ID delete route on infinitum-nexus.
+- The direct Google and Apple buttons (section 1): need the `provider=` hint on infinitum-nexus, with William's OK to redeploy.
+- Per-product privacy and deletion page URLs (rounds 62 and 63) and the HRVST consent decision (section 5) are still William's.
+
 ## Round 64 (2026-12-03)
 
 Sign-out when Cumulus ID is unreachable. Round 7's "next candidate" said `AppModel.signOut` with a live session was untested. It is already covered: `AppModelSignOutNetworkTests` in `CumulusIDNetworkTests.swift` injects the URL session and checks the bearer-token POST. That case did not cover a failed remote call, which is the offline case: the device must still sign out.
