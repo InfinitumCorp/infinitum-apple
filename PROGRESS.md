@@ -38,6 +38,19 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 66 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- Brief's top priority (Cognito removal, store rules section 0) is in place: no Cognito sign-in path in `Apps/`, `Packages/` or `Extensions/`. The only mentions are the guard itself (`scripts/test_no_cognito.py`), its CI step, and two Swift tests that assert Cognito is never offered.
+- macOS runpath (`LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]`), `DEVELOPMENT_TEAM: "WBD4HHG5RP"`, and `ITSAppUsesNonExemptEncryption: false` are present in `project.yml`. They are still not verified by a built `.app`.
+- Re-ran both suites: `python3 -I -m unittest discover -s scripts -p "test_*.py"` gives 84 tests, OK (2 skipped). `swift test` in `Packages/InfinitumKit` gives 138 tests, 0 failures.
+- Still no unblocked item. Each open store-rule item needs the xcodegen install, a repo other than this one (infinitum-nexus, or the product site for `/account/delete`), or a decision from William.
+
+### Next step
+- Unchanged from round 65: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 65 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
