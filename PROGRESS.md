@@ -38,6 +38,40 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 77 (2026-12-03)
+
+Overnight builder run, verification only. No code changed. Round 76's note was never committed, so it is committed with this entry.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures. The swift-testing line "0 tests in 0 suites" in the tail is unrelated; the XCTest summary is the result.
+- `xcodegen` is still not installed (`which xcodegen` finds nothing), so the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` remain unverified.
+- Store rules: nothing in this repo is unblocked for one round. The open items are unchanged from round 76.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` removal on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
+## Round 76 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- `node --test` on the seven Architect test files named in `.github/workflows/apple.yml`: 82 tests, 0 failures.
+- `swift test` in `Packages/InfinitumKit`: 138 tests, 0 failures.
+- Still unblocked: nothing that fits one round. `xcodegen` is not on this Mac's allowed paths, and installing it needs approval. The other store-rule items need infinitum-nexus, the per-product URLs, or William's HRVST decision.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Unchanged: install `xcodegen` with approval, then run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 75 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
