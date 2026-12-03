@@ -38,6 +38,19 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
   - `Packages/InfinitumKit/Package.resolved`: untracked.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
 
+## Round 67 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 84 tests, OK (2 skipped).
+- Xcode 27.2 is installed (`xcodebuild -version` works), but `xcodegen` is still missing, so no `.xcodeproj` can be generated.
+- Tried `brew install xcodegen`. The harness refused it as needing approval, so it was not retried. This is the same blocker as rounds 62 to 66.
+- Store-rules spot check: the `connect-src` guard (`scripts/test_csp.py`) and the account-deletion sources in `Packages/InfinitumKit` are still in place.
+
+### Next step
+- Unchanged: once `xcodegen` is approved and installed, run `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`.
+
 ## Round 66 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
