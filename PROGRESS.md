@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 39 (2026-12-03)
+
+Context-menu path for the Architect service worker. `background.js` routes the right-click "send to Architect" into the side panel draft, and it had no tests. No production code changed.
+
+### Done
+- **Tests for `background.js`** (`Extensions/Architect/tests/background.test.mjs`, 7 tests). One fake `chrome` records the menus, panel calls and stored draft. They cover:
+  - on install, the action opens the side panel and the two menus (`architect-selection` for selections, `architect-page` for pages) are created after the old ones are removed;
+  - a selection click stores the trimmed selection as the goal with the page it came from, and opens the panel synchronously (inside the click's user gesture);
+  - a page click ignores the selection and uses the tab's title and the page URL;
+  - a page click with no page URL in the event falls back to the tab's URL, and an empty title gives the generic goal;
+  - an unknown menu item does nothing;
+  - with no window, the draft is still stored and the panel is not opened;
+  - a refused panel open is caught, and the draft is still saved.
+- **CI runs the new file.** `.github/workflows/apple.yml` adds it to the Architect `node --test` line.
+- `node --test` on the seven CI Architect files: 82 tests, 0 failures (75 before, plus 7). `python3 scripts/test_project_yml.py`: OK. `python3 scripts/test_privacy_manifest.py`: OK.
+
+### Checked, not changed
+- `SafariWebExtensionHandler.swift` is a fixed `{ ok: true }` reply and has no logic to test. No TODO, FIXME or stub markers in `Apps/`, `Extensions/` or `Packages/` (checked with grep).
+- Uncommitted and left alone, as before: `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` (untracked), and the icon PNG churn. All are William's calls.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. `which xcodegen` was not re-run this round.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Store section 2 (in-app Delete account) and section 3 (privacy URLs): still need William or the Cumulus ID side.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 38 (2026-12-03)
 
 Sign-in message path for the Safari build. `safari-background.js` is the only piece that runs Cumulus ID sign-in for the Safari popup, and it had no tests. No production code changed.
