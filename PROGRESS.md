@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 49 (2026-12-03)
+
+Triage round. Every open item in the brief and `~/10h-qwen-free/STORE-LAUNCH-RULES.md` was checked against the repo, and none can be finished safely tonight. No production code changed.
+
+### Checked, not changed
+- **Top-priority macOS runpath fix (brief item 4):** already in `scripts/generate.py` and `project.yml` (round 15), pinned by `scripts/test_project_yml.py`. CI runs `otool -l` on each macOS binary and the launch check (rounds 15 and 46). Only the real Mac run is still open, because `xcodegen` is not installed here.
+- **Store section 2 (in-app Delete account, `/account/delete`):** needs the Cumulus ID delete route. The rules do not name it, and `~/10h-qwen-free/infinitum-nexus` is not on this machine. Not invented.
+- **Store section 1 (direct Google and Apple buttons):** needs the Cumulus ID `provider=` hint, which lives in infinitum-nexus. The rules say apps add the buttons only after that lands.
+- **Store section 3 (privacy policy links):** needs each product's privacy URL from William. Not guessed.
+- **Working-tree diffs left alone:**
+  - `ProductAnalytics.swift` has one hunk left: the round 25 `_ =` removal at `pageView`. It is William's call.
+  - `Packages/InfinitumKit/Package.resolved` is untracked. It is William's call.
+  - The icon PNG churn from the round 32 Pillow re-render is still in the working tree. It is William's call.
+
+### Next candidates
+1. William to decide the round 25 `_ =` line, `Package.resolved`, and the icon PNG churn.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL. Then store sections 1 to 3 can be built.
+3. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check.
+
 ## Round 48 (2026-12-03)
 
 Store rule 4, last bullet: "No external payment links for digital goods inside iOS apps". Nothing checked it, so an outside checkout link would only show up at App Review. Also commits the round 47 work that was left uncommitted. No UI changed.
