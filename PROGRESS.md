@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 83 (2026-12-03)
+
+Overnight round 29 in the task. This log's own numbering continues at 83. Verification round. No product code changed.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK.
+- `swift test --package-path Packages/InfinitumKit`: 122 tests, 0 failures, 0 unexpected.
+- Cognito: the only hits left are the guard in `scripts/test_no_cognito.py`, the Swift assertion in `SignInProvidersTests.swift`, and this log. Section 0 of the store rules holds.
+- Store rules section 3 and 4 items already in the tree: every app has a `PrivacyInfo.xcprivacy` (empty `NSPrivacyAccessedAPITypes`, matching the code), `ITSAppUsesNonExemptEncryption: false` is in `scripts/generate.py`, and purpose strings are checked by `scripts/test_purpose_strings.py`.
+
+### Blocked this run
+- `xcodegen` is still not installed (`which xcodegen` exits 1). Without it, `Infinitum.xcodeproj` cannot be generated, so the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+- Store rules sections 1 and 2 (direct Google and Apple buttons, in-app Delete account) still need the Cumulus ID `provider=` hint and delete route, which live in infinitum-nexus and are not in this repo. Section 3 privacy and deletion URLs still need William's values.
+
+### Checked, not changed
+- Working tree, left out of the commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. Nothing else in the brief or the store rules can be finished from this repo alone.
+
 ## Round 82 (2026-12-03)
 
 Overnight round 28 in the task. This log's own numbering continues at 82. Verification round. No product code changed. Plain single shell commands ran this time, so the baseline is real.
