@@ -71,6 +71,9 @@ jobs:
       - name: Private API tests
         run: python3 scripts/test_private_apis.py
 
+      - name: Required-reason API tests
+        run: python3 scripts/test_required_reason_apis.py
+
       - name: External payment link tests
         run: python3 scripts/test_payment_links.py
 

@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 53 (2026-12-03)
+
+Store rule 3 gap: required-reason APIs. The rules say an app that calls UserDefaults, file timestamps, boot time or disk space must declare it in `PrivacyInfo.xcprivacy`. Every generated manifest declares an empty accessed-API list, and nothing checked the sources, so a new call would only show up at App Review. No production code changed.
+
+### Done
+- **`scripts/test_required_reason_apis.py`** (stdlib only, 6 tests). It scans the Swift sources under `Apps/`, `Packages/`, `Extensions/` and `Shell/` for five required-reason categories: UserDefaults / `@AppStorage` (CA92.1), file timestamps and attribute lookups (C617.1), system uptime (35F9.1), disk space (E174.1) and active keyboards (3EC4.1). `//` comments are stripped first, so a note such as "never in UserDefaults" does not count. A hit fails the test and points at `privacy_manifest(p)` in `scripts/generate.py`, where the reason code must be declared. `ALLOWED_CATEGORIES` is empty today.
+- **CI runs it.** `.github/workflows/apple.yml` has a "Required-reason API tests" step after the private API tests.
+- `python3 scripts/test_required_reason_apis.py`: 6 tests, OK. `python3 scripts/test_private_apis.py`: 4 tests, OK.
+
+### Caveat
+- The scan is text-based. It misses an API reached through a name that is not listed, so the list needs extending when a new category is used. The Amplitude SDK and other dependencies ship their own manifests and are not scanned.
+
+### Checked, not changed
+- The round 52 open items are unchanged: the round 15 macOS runpath check needs xcodegen on a Mac (`which xcodegen` finds nothing here), and store sections 1 to 3 still need William's values or the Cumulus ID side.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted and left out. They are William's calls. The icon PNG churn is also left out.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+
 ## Round 52 (2026-12-03)
 
 Round 50 said `HandoffScriptBehaviorTests` was added, but the file was never committed. It sat untracked in the working tree. This round checks it and commits it. No production code changed.
