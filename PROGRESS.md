@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 56 (2026-12-03)
+
+Overnight builder run, round 56 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 138 XCTest tests, 0 failures, 0 unexpected (same as rounds 54 and 55).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK (2 skipped).
+
+### Checked, not changed
+- Amplitude scope (brief rule): `ProductAnalytics.swift` sets `autocapture: .sessions`, remote config and diagnostics off, US zone, IP/city/DMA/carrier/IDFV tracking off, and sends only the `[Amplitude] Page Viewed` event with domain and path. No query strings or fragments. Matches the brief.
+- Extension CSP: `Extensions/Architect/Resources/manifest.json` connect-src is `https://rchtch.app https://id.cumuluscloud.app`. No Amplitude host, no wildcard. `scripts/test_csp.py` guards it.
+- Cognito: still only in the guard, its allowlisted Swift assertions, the CI step and this log.
+- Account deletion: `accountDeletionAPI` is https-only, nil by default, and tested. `AppModel.deleteAccount()` keeps the session on failure (`AccountDeletionAPITests`).
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (a one-line `_ =` removal on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- Same list as Round 55: the Cumulus ID delete route (`accountDeletionAPI`) and `provider=` hint, Apple server credentials, per-product `privacyURL` and `accountDeletionURL`, the HRVST consent decision (store rule 5), and `xcodegen` for the macOS build and launch check (`brew` needs approval to install).
+
+### Next step
+- No builder-sized item is unblocked in this repo. The Round 54 and 55 notes asked for a human to compact this log. It still has not been compacted, and this builder did not do it.
+
 ## Round 55 (2026-12-03)
 
 Overnight builder run, round 55 of the 12h brief. Verification round. No product code changed.
