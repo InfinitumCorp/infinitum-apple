@@ -13,7 +13,7 @@ settings:
     SWIFT_VERSION: "5.0"
     GENERATE_INFOPLIST_FILE: YES
     CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "WBD4HHG5RP"
     # Public Amplitude API key, passed at build time (CI: repo variable AMPLITUDE_API_KEY).
     # Empty means no analytics. Never the secret key.
     AMPLITUDE_API_KEY: ""

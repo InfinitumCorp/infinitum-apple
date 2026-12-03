@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 34 (2026-12-03)
+
+APPLE TEAM item from the brief: every app and Safari extension target signs with Team ID `WBD4HHG5RP` (automatic signing). Bundle IDs are unchanged.
+
+### Done
+- **`DEVELOPMENT_TEAM` is `WBD4HHG5RP`.** `scripts/generate.py` sets it once in the base settings in `project_yml()`. Every target inherits it, including the Safari extensions. `project.yml` matches the generator output byte for byte (checked by calling `project_yml()` and comparing, without running `main()`, which re-renders the icons).
+- **Unsigned CI is unchanged.** `.github/workflows/apple.yml` still passes `CODE_SIGNING_ALLOWED=NO`, `CODE_SIGN_STYLE=Manual` and an empty `DEVELOPMENT_TEAM=` on the command line, which overrides the base value. `scripts/install-mac.sh` also passes an empty team, so local ad-hoc installs are unchanged.
+- **Tests added** in `scripts/test_project_yml.py` (`DevelopmentTeamTests`, 3 tests): the team is set in base; no target overrides it; no target sets its own `CODE_SIGN_STYLE`, so all targets inherit the same automatic signing.
+- `python3 scripts/test_project_yml.py`: 6 tests, OK. `python3 scripts/test_privacy_manifest.py`: 7 tests, OK.
+
+### Checked, not changed
+- **No signing was run.** Code signing is not available here, and there is no Mac build on this machine. Whether automatic signing with this team succeeds in Xcode needs a Mac with the team's certificates and profiles, which must never be committed.
+- **Round 15 runpath check is still open.** It still needs `xcodegen` and a Mac for `otool -l` and the launch check.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon churn are still uncommitted, as before. They are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Store section 2: once William or the Cumulus ID side names the delete route, add `CumulusID.deleteAccount` with the same stub pattern as `signOut`, then the Settings control behind a confirmation.
+3. Store section 1: once the providers shape is confirmed, have the sign-in screen read `providers(issuer:)`. This is a UI change, so it needs William's OK first.
+
 ## Round 33 (2026-12-03)
 
 Store launch item: section 1 of `~/10h-qwen-free/STORE-LAUNCH-RULES.md`, the rule that an app shows only the Google and Apple choices that Cumulus ID lists. This round adds the data step. It does not add any sign-in button.

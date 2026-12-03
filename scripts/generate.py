@@ -188,7 +188,9 @@ def project_yml() -> str:
         '    SWIFT_VERSION: "5.0"',
         "    GENERATE_INFOPLIST_FILE: YES",
         "    CODE_SIGN_STYLE: Automatic",
-        '    DEVELOPMENT_TEAM: ""',
+        # Infinitum Corporation's Apple Developer team. Set in base, so every app and Safari
+        # extension target inherits it. CI and install-mac.sh override it with an empty value.
+        '    DEVELOPMENT_TEAM: "WBD4HHG5RP"',
         "    # Public Amplitude API key, passed at build time (CI: repo variable AMPLITUDE_API_KEY).",
         "    # Empty means no analytics. Never the secret key.",
         '    AMPLITUDE_API_KEY: ""',

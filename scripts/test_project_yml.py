@@ -47,5 +47,28 @@ class MacRunpathTests(unittest.TestCase):
                     self.assertNotIn("LD_RUNPATH_SEARCH_PATHS", block)
 
 
+class DevelopmentTeamTests(unittest.TestCase):
+    """The Apple Developer team is set once, in the base settings, for every target."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = (ROOT / "project.yml").read_text(encoding="utf-8")
+
+    def test_base_settings_set_the_team(self) -> None:
+        base = self.text.split("\ntargets:\n", 1)[0]
+        self.assertIn('    DEVELOPMENT_TEAM: "WBD4HHG5RP"\n', base)
+
+    def test_no_target_overrides_the_team(self) -> None:
+        for name, block in target_blocks(self.text):
+            with self.subTest(target=name):
+                self.assertNotIn("DEVELOPMENT_TEAM", block)
+
+    def test_every_target_is_covered_by_base(self) -> None:
+        # Targets inherit base settings only if they do not set CODE_SIGN_STYLE to something else.
+        for name, block in target_blocks(self.text):
+            with self.subTest(target=name):
+                self.assertNotIn("CODE_SIGN_STYLE", block)
+
+
 if __name__ == "__main__":
     unittest.main()
