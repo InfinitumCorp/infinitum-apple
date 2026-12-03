@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 91 (2026-12-03)
+
+Overnight round 38 in the task. This log's own numbering continues at 91. Verification round. No product code changed. Single shell commands ran this time.
+
+### Verified green on this branch
+- `swift build --package-path Packages/InfinitumKit`: build complete.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `which xcodegen` exits 1, so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+
+### Checked, not changed
+- Store rules sections 0 to 4 and 5 were re-read against `STORE-LAUNCH-RULES.md`. Each remaining item needs William's value or decision, a change in infinitum-nexus (Cumulus ID delete route, `provider=` hint), or a Mac with xcodegen. Section 1 direct buttons and the sign-in copy are visible UI changes, which the brief bars.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- The brief and store rules files live outside the session's allowed Bash directory, so they were read with the Read tool.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above.
+
 ## Round 90 (2026-12-03)
 
 Overnight round 37 in the task. This log's own numbering continues at 90. Verification round. No product code changed. Single shell commands ran this time, so the baseline is real.
