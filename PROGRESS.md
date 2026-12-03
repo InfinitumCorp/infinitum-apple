@@ -2,6 +2,79 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 81 (2026-12-03)
+
+Overnight round 27 in the task. This log's own numbering continues at 81. Verification round. No product code changed. Plain single shell commands ran this time, so the baseline is real, and the round 80 entry is committed with this one.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK. Includes the macOS runpath check (`LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]`), `DEVELOPMENT_TEAM` `WBD4HHG5RP`, the privacy manifest, and the required-reason API check.
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures, 0 unexpected.
+
+### Blocked this run
+- `brew install xcodegen` was refused by the approval gate. `xcodegen` is still not installed (`which xcodegen` finds nothing), so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run. `xcodebuild` (Xcode 27.2) is present.
+- The Bash gate also refused `git -C <path>` and commands that change directory first. Git was run from the current directory instead.
+
+### Checked, not changed
+- Every `PrivacyInfo.xcprivacy` declares `NSPrivacyAccessedAPITypes` as empty. The Swift sources have no required-reason API hits for UserDefaults, file timestamps, boot time or disk space (`Keychain` is used for the session, per `SessionStore.swift`), so the empty list is consistent with the code.
+- Working tree, left out of the commit as before: `Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run, once xcodegen is approved: `brew install xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in screen copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. That is the only remaining builder-sized check.
+
+## Round 80 (2026-12-03)
+
+Overnight round 26 in the task. This log's own numbering continues at 80. Blocked run again. No product code changed, and nothing is committed from this round.
+
+### Blocked this run
+- Every `git` call (`git branch`, `git status`, `git log`) and any Bash command with a pipe or several parts was refused by the approval gate. Plain `ls` and the Read tool still worked.
+- Without git I could not check the working tree, could not run `swift test` or `python3 -m unittest`, and could not commit. Making a source edit that I could not build or test would break the brief's rule, so I made none.
+- I read the brief, `STORE-LAUNCH-RULES.md` and PROGRESS.md (rounds 53 to 79) with the Read tool. A Grep for `cognito` finds hits only in the guard script, this log, the CI workflow and `SignInProvidersTests.swift`, which matches the round 59 state.
+
+### Still open (blocked, not builder work)
+- Same as round 79: the Mac run (`xcodegen generate`, Release macOS build, `otool -l`, `scripts/check-macos-launch.sh`), and William's items (Cumulus ID delete route and `provider=` hint, per-product privacy and deletion URLs, sign-in copy for direct buttons, HRVST consent decision).
+- Uncommitted, William's calls: the round 25 `_ =` hunk in `ProductAnalytics.swift`, the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn.
+
+### Next step
+- Allow git and swift in the builder's shell, then run the baseline above and commit this entry together with any pending round.
+
+## Round 79 (2026-12-03)
+
+Overnight round 24 in the task. This log's own numbering continues at 79. Blocked run. No product code changed, and nothing is committed from this round.
+
+### Blocked this run
+- Every Bash call that touched the repo was refused by the approval gate. That covered `git status`, `git log`, and a plain `cat` of the brief, so I could not run `swift test`, `python3 -m unittest`, or `git commit`.
+- I read the brief and PROGRESS.md with the Read tool. Rounds 53 to 78 are verification rounds. The brief's top items are still blocked on William's values, the Cumulus ID side, or a Mac with xcodegen.
+- I did not make a code edit I could not build or test, so I wrote only this log entry.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in screen copy for direct buttons, and the HRVST consent decision.
+- William's calls, still uncommitted: the round 25 `_ =` hunk in `ProductAnalytics.swift`, the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Re-run this round from a shell that is allowed to run git and swift. Then run the baseline above, commit this entry on `feat/apple-build-2026-12-03`, and check the Mac items if xcodegen is available.
+
+## Round 78 (2026-12-03)
+
+Overnight round 23 in the task. This log's own numbering continues at 78. Verification round. No product code changed. I re-read the brief and re-ran both baselines.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (run from the repo root): 70 tests, all OK.
+
+### Checked, not changed
+- Brief top items (Cognito removal, macOS runpath in `scripts/generate.py`, `DEVELOPMENT_TEAM` `WBD4HHG5RP`) are still in place and guarded by the tests above.
+- Git status and compound shell commands were refused by the approval gate again this run, so this entry is written to PROGRESS.md and not checked against the tree's status.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`. `xcodegen` is not installed here.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in screen copy for direct buttons, and the HRVST consent decision.
+- William's calls, left uncommitted as before: the round 25 `_ =` hunk in `ProductAnalytics.swift`, the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
 ## Round 77 (2026-12-03)
 
 Overnight round 22 in the task. This log's own numbering continues at 77. Verification round. No product code changed. I re-read the brief and re-ran the baseline. Nothing builder-sized is left.
