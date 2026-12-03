@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 41 (2026-12-03)
+
+Guard for store rule 1 (sign-in). The rules say Cumulus ID is the only sign-in, there are no app-local passwords or PINs, and direct Google or Apple buttons wait for the Cumulus ID provider hint. Nothing enforced that in the sources. No production code changed.
+
+### Done
+- **`scripts/test_sign_in_rules.py`** (stdlib only, 6 tests). It scans the sources under `Apps/`, `Packages/` and `Extensions/` and fails on:
+  - an own Google or Apple SDK login (`GoogleSignIn`, `GIDSignIn`, `ASAuthorizationAppleIDProvider`, `ASAuthorizationController`, the Google or Apple OAuth hosts);
+  - app-local credential entry (`SecureField`, `type="password"`, `PIN`, `passcode`);
+  - a hard-coded "Continue with Google" or "Sign in with Apple" button.
+  Self-tests check that each pattern is caught, and that the Cumulus ID wording passes.
+- **CI runs it.** `.github/workflows/apple.yml` has a step after the CSP tests.
+- The scan finds no hits today, so the rule holds in the current tree. The direct-button pattern is the one to update when the Cumulus ID `provider=` hint lands (store rules, section 1). That change needs William's OK.
+- `python3 scripts/test_sign_in_rules.py`: 6 tests, OK. `python3 scripts/test_csp.py`: 5 tests, OK. `python3 scripts/test_privacy_manifest.py`: 7 tests, OK. `python3 scripts/test_project_yml.py`: 6 tests, OK.
+
+### Checked, not changed
+- Store section 2 (in-app Delete account) and section 3 (privacy policy links) are still blocked on values or routes only William or the Cumulus ID side can supply. Nothing invented.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted, and the icon PNG churn too. They stay out of this commit; they are William's calls.
+- The round 15 macOS runpath check still needs xcodegen and a Mac. `xcodegen` is not on this machine.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. William to supply: the privacy policy URL for each product, the Cumulus ID delete route, and the Cumulus ID `provider=` hint. Then store sections 1 to 3 can be built.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 40 (2026-12-03)
 
 Guard for the brief's CSP rule. The brief allows only the Amplitude API hosts to be added to `connect-src`, but nothing enforced that. No production code changed.
