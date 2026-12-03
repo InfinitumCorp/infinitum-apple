@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 30 (2026-12-03)
+
+### Done
+- **The Architect Cumulus ID module has tests.** `Extensions/Architect/Resources/src/cid.js` had none. The new file covers `issuer()` (default, https mirror with trailing slashes stripped, non-https ignored), `session()` (valid kept, expiring within 30 s removed, no-token entry removed), `signIn()` (PKCE S256 challenge matches the verifier sent to the token endpoint, `client_id`, `redirect_uri`, `prompt=create` only when asked, mirror used for both calls, one-hour default lifetime, state mismatch refused before any token call, callback error and cancel text, refused exchange text and status fallback, a success with no access token refused), `signOut()` (bearer token sent, no request without a session, network failure is quiet) and `who()`. No production code changed. (`Extensions/Architect/tests/cid.test.mjs`)
+- **CI runs the new file.** `.github/workflows/apple.yml` passes `cid.test.mjs` to `node --test` with the other Architect test files.
+- `node --test Extensions/Architect/tests/cid.test.mjs`: 21 tests, 0 failures (Node v22.23.4).
+
+### Committed in this round
+- Only the new test file and the CI line. `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still NOT committed. Both are William's calls.
+
+### Checked, not changed
+- The macOS runpath check still needs xcodegen on a Mac. `which xcodegen` was not re-run this round.
+- `Extensions/Architect/Resources/src/background.js` and `panel.js` have no tests yet. `background.js` is the next Architect candidate if it has pure helpers.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Decide whether to commit `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved`. Both are William's calls.
+3. Look at `background.js` and `panel.js` for pure helpers that can be tested in the same fake-DOM-free style.
+
 ## Round 29 (2026-12-03)
 
 ### Done
