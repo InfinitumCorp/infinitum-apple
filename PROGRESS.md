@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 57 (2026-12-03)
+
+Overnight builder run, round 57 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 138 XCTest tests, 0 failures, 0 unexpected (same as rounds 54 to 56). This is the only Swift package in the repo (`find` for `Package.swift` returns one hit).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK (2 skipped).
+
+### Checked, not changed
+- Toolchain: Xcode 27.2 (27B52) is installed. `xcodegen` is not on the PATH, so `project.yml` cannot be regenerated and no `xcodebuild` build of the apps was attempted. Installing it needs `brew`, which needs approval.
+- Store rules (`~/10h-qwen-free/STORE-LAUNCH-RULES.md`) against this repo: sections 0 (Cognito), 1 (sign-in naming Google and Apple), 2 (in-app Delete account, nil by default), 3 (privacy manifests, purpose strings) and 4 (no Android project, encryption flag) are covered by the guards already in `scripts/`. Section 3 ATT and UMP: no AdMob or ATT code in the tree. Section 5 (HRVST): no HRVST code in this clone; the decision is William's.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (the one-line `_ =` change on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The macOS launch check (`scripts/check-macos-launch.sh`): needs `xcodegen` and a Release macOS build. Blocked on `brew` approval.
+- Cumulus ID delete route (`accountDeletionAPI`), `provider=` hint on the authorize request, Apple server credentials, per-product `privacyURL` and `accountDeletionURL`, and the HRVST consent decision (store rule 5). These live in infinitum-nexus or need William's input.
+
+### Next step
+- No builder-sized item is unblocked in this repo. Install `xcodegen` (with approval) and run the macOS build and launch check, which is the one unverified brief item. The log is still too long to read in full (about 290 KB); a human should compact it.
+
 ## Round 56 (2026-12-03)
 
 Overnight builder run, round 56 of the 12h brief. Verification round. No product code changed.
