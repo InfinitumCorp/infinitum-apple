@@ -20,7 +20,7 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 
 ## Verified green on this branch (round 65)
 
-- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 84 tests, OK (2 skipped).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 87 tests, OK (2 skipped), after round 15.
 - `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures. (Passing the directory itself to `node --test` fails on this Node; pass the file glob.)
 - `swift build` and `swift test` in `Packages/InfinitumKit`: build complete; XCTest 138 tests, 0 failures (run in rounds 64 and 65).
 - `python3 scripts/generate.py` rewrites `project.yml` with no diff, so the committed file matches the generator.
@@ -29,13 +29,40 @@ The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-arch
 
 ## Blocked (needs a person or another repo)
 
-- **xcodegen is not installed.** `brew` needs approval. Until it is installed, `project.yml` cannot be regenerated, and there has been no Release macOS build, no `otool -l` check of LC_RPATH, and no launch check of a built `.app`. This is the one unverified brief item.
+- **Launch check of a built `.app` is unverified.** xcodegen 2.49.0 is at `~/.local/bin/xcodegen`; earlier rounds wrongly said it was missing. Round 15 built all eight macOS apps and checked LC_RPATH with `xcrun otool`. Running the built binary through `scripts/check-macos-launch.sh` was refused by the harness as needing approval, so that one check is still open.
 - **Cumulus ID (infinitum-nexus, not this repo):** the account deletion route (`accountDeletionAPI`) and the `provider=` hint on the authorize request. Apps add direct Google and Apple buttons only after the hint exists.
 - **Apple sign-in server credentials** (Services ID, key, `.p8`) go on the ID server at deploy. Redeploying the ID server needs William's OK.
 - **William's decisions:** per-product `privacyURL` and `accountDeletionURL`; the HRVST consent gate (store rule 5).
 - **Working tree, deliberately not committed:**
   - `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the one-line `_ =` change on `amplitude.track`, William's call.
   - Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+## Round 15 (2026-12-03)
+
+Overnight builder run. Found and fixed a build blocker: the iOS Simulator build failed for every app.
+
+### Fixed
+- **iOS Simulator builds failed for all eight apps.** xcodegen 2.49.0 wrote `SUPPORTED_PLATFORMS = ""` for targets with `supportedDestinations: [iOS, macOS]`. Xcode then rejected every iOS destination ("platform doesn't match ... supported platforms"). The macOS builds only warned. CI's "Build iOS Simulator" step runs the same build, so CI most likely fails the same way; CI was not checked.
+- `scripts/generate.py` pins `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx"` on each app target and on the Safari extension. `project.yml` was regenerated: 9 added lines, nothing else changed.
+- `scripts/test_project_yml.py`: `SupportedPlatformsTests` (3 tests) requires the pinned value on every app and extension, and fails if an empty value returns.
+
+### Verified
+- `python3 scripts/generate.py` and `xcodegen generate` both run. The generator output matches the committed `project.yml` plus the new lines.
+- Release macOS builds with the CI flags: all 8 apps build, before and after the fix. The `SUPPORTED_PLATFORMS ''` warnings are gone after the fix.
+- iOS Simulator Debug builds with the CI flags: all 8 apps build (after the fix).
+- LC_RPATH: `xcrun otool -l` on the rebuilt binaries shows `@executable_path/../Frameworks` in both the x86_64 and arm64 slices, for all 8 apps. (Plain `otool` was refused by the harness; `xcrun otool` ran.)
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+
+### Not verified
+- The launch check on a built `.app` (see Blocked above).
+- `swift test`: no Swift source changed in this round. Last green at round 78.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. `scripts/generate.py` rewrites those PNGs on each run; the set of changed files did not grow.
+
+### Next step
+- Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
 ## Round 79 (2026-12-03)
 

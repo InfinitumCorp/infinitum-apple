@@ -42,6 +42,7 @@ targets:
       base:
         PRODUCT_NAME: Scalvs
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.scalvs
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -73,6 +74,7 @@ targets:
       base:
         PRODUCT_NAME: Metatron
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.metatron
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -108,6 +110,7 @@ targets:
       base:
         PRODUCT_NAME: Architect
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.architect
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -148,6 +151,7 @@ targets:
       base:
         PRODUCT_NAME: ArchitectSafari
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.architect.safari
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SKIP_INSTALL: YES
@@ -174,6 +178,7 @@ targets:
       base:
         PRODUCT_NAME: Fabric
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.fabric
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -205,6 +210,7 @@ targets:
       base:
         PRODUCT_NAME: FirmWallet
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.firm-wallet
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -236,6 +242,7 @@ targets:
       base:
         PRODUCT_NAME: Firmament
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.firmament
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -267,6 +274,7 @@ targets:
       base:
         PRODUCT_NAME: Veil
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.veil
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -298,6 +306,7 @@ targets:
       base:
         PRODUCT_NAME: VeilVPN
         PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.veil-vpn
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO

@@ -70,5 +70,30 @@ class DevelopmentTeamTests(unittest.TestCase):
                 self.assertNotIn("CODE_SIGN_STYLE", block)
 
 
+class SupportedPlatformsTests(unittest.TestCase):
+    """xcodegen 2.49 writes SUPPORTED_PLATFORMS = "" for supportedDestinations, and Xcode then
+    rejects every iOS Simulator destination. generate.py pins the value on every app and extension."""
+
+    PINNED = 'SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"'
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = (ROOT / "project.yml").read_text(encoding="utf-8")
+        cls.blocks = [
+            (n, b) for n, b in target_blocks(cls.text) if "    type: application\n" in b or "    type: app-extension\n" in b
+        ]
+
+    def test_there_are_app_and_extension_targets_to_check(self) -> None:
+        self.assertGreaterEqual(len(self.blocks), 9)  # 8 apps plus the Safari extension of Architect
+
+    def test_every_app_and_extension_pins_the_three_platforms(self) -> None:
+        for name, block in self.blocks:
+            with self.subTest(target=name):
+                self.assertIn(self.PINNED, block)
+
+    def test_no_target_leaves_supported_platforms_empty(self) -> None:
+        self.assertNotIn('SUPPORTED_PLATFORMS: ""', self.text)
+
+
 if __name__ == "__main__":
     unittest.main()

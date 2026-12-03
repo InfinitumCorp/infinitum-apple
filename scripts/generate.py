@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 ISSUERS = ["https://id.cumuluscloud.app", "https://ru.id.cumuluscloud.app"]
+# Every app and Safari extension target builds for iOS, iOS Simulator and macOS (see supportedDestinations).
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx"
 
 # Cumulus ID client ids and origins: infinitum-nexus packages/cid/src/id-clients.ts.
 # analytics: Amplitude page views + sessions for commercial products. Off for VEIL (privacy
@@ -256,6 +258,9 @@ def project_yml() -> str:
             "      base:",
             f"        PRODUCT_NAME: {t}",
             f"        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.{p['id']}",
+            # xcodegen 2.49 writes SUPPORTED_PLATFORMS = "" for supportedDestinations, and Xcode then
+            # rejects every iOS destination ("platform doesn't match supported platforms"). Pin it.
+            f'        SUPPORTED_PLATFORMS: "{SUPPORTED_PLATFORMS}"',
             "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon",
             '        TARGETED_DEVICE_FAMILY: "1,2"',
             "        SUPPORTS_MACCATALYST: NO",
@@ -304,6 +309,7 @@ def project_yml() -> str:
                 "      base:",
                 f"        PRODUCT_NAME: {t}Safari",
                 f"        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.{p['id']}.safari",
+                f'        SUPPORTED_PLATFORMS: "{SUPPORTED_PLATFORMS}"',
                 '        TARGETED_DEVICE_FAMILY: "1,2"',
                 "        SUPPORTS_MACCATALYST: NO",
                 "        SKIP_INSTALL: YES",
