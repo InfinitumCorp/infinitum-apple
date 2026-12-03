@@ -2,6 +2,26 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 52 (2026-12-03)
+
+Round 50 said `HandoffScriptBehaviorTests` was added, but the file was never committed. It sat untracked in the working tree. This round checks it and commits it. No production code changed.
+
+### Done
+- **Committed `HandoffScriptBehaviorTests.swift`** (`Packages/InfinitumKit/Tests/InfinitumKitTests/`, 3 tests). It is the round 50 test, unchanged. It runs the Cumulus ID session handoff script in a `JSContext` and checks which hosts store the token.
+- `swift test` in `Packages/InfinitumKit`: 103 tests, 0 failures. That includes the three handoff tests, so they pass as written.
+
+### Checked, not changed
+- `ProductAnalytics.swift` still has the round 25 `_ =` edit uncommitted. It is William's call, so it is left out.
+- `Packages/InfinitumKit/Package.resolved` is still untracked. It is William's call, so it is left out.
+- The icon PNG churn is still in the working tree and left out.
+- Store sections 1 to 3 are still blocked on William's values and the Cumulus ID side, as in round 49. Nothing new is unblocked, and nothing was invented.
+- The round 15 macOS runpath fix is still in `scripts/generate.py` (line 251). The real build and launch check still need a Mac with xcodegen.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and the launch check. This settles the round 15 fix.
+2. William to decide the round 25 `_ =` line, `Package.resolved`, and the icon PNG churn.
+3. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+
 ## Round 51 (2026-12-03)
 
 Drift guard for the Safari build. Three Architect files exist twice: `Resources/src/` (Chrome, and the source the JS tests load) and `safari/` (loaded first in the Safari build by `scripts/port_architect_extension.py`). Nothing stopped one copy being edited without the other. No production code changed.
