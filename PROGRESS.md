@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 99 (2026-12-03)
+
+Overnight builder run, round 7 of the 12h brief. The log's numbering continues at 99. Verification round with one store-rules gap recorded for William. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK.
+- `which xcodegen` exits 1, so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+
+### Checked, not changed
+- Store rules section 1 sign-in copy is already in the tree: `Screens.swift` line 49 names Cumulus ID, Google and Apple, and the two buttons are "Sign in with Cumulus ID" and "Create a Cumulus ID". The direct Google and Apple buttons still wait on the `provider=` hint in infinitum-nexus.
+- Store rules section 2 (in-app Delete account) is the main gap for review. The account menu only shows "Request Account Deletion…" when `accountDeletionURL` is set (`Screens.swift` around line 147), and no `Product.json` sets it. So today an account-creating build has no in-app deletion path. Apple 5.1.1(v) expects an in-app control. A fix needs either the Cumulus ID delete route (infinitum-nexus) or a per-product deletion page URL from William. The rules' pattern is `https://<product host>/account/delete`, but no such page is verified to exist, so this round did not derive or ship that URL.
+- No AdMob, UMP or ATT code exists in the repo (grep), so the consent items in section 3 still do not apply.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the approval gate refused `cat` on the brief and on `STORE-LAUNCH-RULES.md` (outside the allowed directory). Both were read with the Read tool. It also refused `which xcodegen; echo` and a `git -C` call. Single commands ran.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the HRVST consent decision, and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. Decide the in-app account deletion route (store rules section 2) before the next store build. No builder-sized item is unblocked in this repo.
+
 ## Round 98 (2026-12-03)
 
 Overnight builder run, round 6 of the 12h brief. The log's numbering continues at 98. Review round. No product code changed.
