@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 35 (2026-12-03)
+
+Store launch check round. No new feature is safe to add tonight: every unblocked item in `~/10h-qwen-free/STORE-LAUNCH-RULES.md` either already has code (see rounds 15, 32, 33) or needs a value or decision only William or the Cumulus ID side can supply. This round re-verifies the baseline and records the remaining state.
+
+### Verified (baseline, no code changed)
+- `swift test` in `Packages/InfinitumKit`: 99 tests, 0 failures.
+- `python3 scripts/test_project_yml.py`: 6 tests, OK. `python3 scripts/test_privacy_manifest.py`: 7 tests, OK.
+- `node --test` on the Architect test files: 61 tests, 0 failures.
+
+### Store rules, section by section
+- **Section 1 (sign-in):** the providers list is read (round 33). Showing the buttons needs William's OK, and the Cumulus ID `provider=` hint lives in infinitum-nexus, which is not on this machine.
+- **Section 2 (account deletion):** blocked. No delete route is named in this repo or the rules. Not invented.
+- **Section 3 (privacy):** manifests exist (round 32). The in-app and store-listing policy links need each product's real privacy URL from William. Not guessed.
+- **Section 4 (platform):** purpose strings need nothing today (round 33 check). No Android code is in this repo, so the targetSdk 35 and `docs/play-data-safety.md` items do not apply here.
+- **Section 5 (HRVST):** no HRVST code exists anywhere in `Apps/`, `Packages/`, `Extensions/`, `Shell/` or `scripts/`. So no consent gate is needed in these builds, and nothing was removed or weakened. If HRVST is added later, it needs the consent gate first.
+
+### Still open, unchanged
+- Round 15 macOS runpath check (`xcodegen`, Release build, `otool -l`, launch) needs a Mac. `xcodegen` is not installed here.
+- `ProductAnalytics.swift` (round 25 `_ =` edit) and `Packages/InfinitumKit/Package.resolved` are still uncommitted. They are William's calls.
+
+### Next candidates
+1. On a Mac: the round 15 runpath check, as in round 34.
+2. William to supply: the privacy policy URL for each product, and the Cumulus ID delete route. Then sections 2 and 3 can be built.
+
 ## Round 34 (2026-12-03)
 
 APPLE TEAM item from the brief: every app and Safari extension target signs with Team ID `WBD4HHG5RP` (automatic signing). Bundle IDs are unchanged.
