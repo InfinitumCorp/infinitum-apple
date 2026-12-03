@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 33 (2026-12-03)
+
+Store launch item: section 1 of `~/10h-qwen-free/STORE-LAUNCH-RULES.md`, the rule that an app shows only the Google and Apple choices that Cumulus ID lists. This round adds the data step. It does not add any sign-in button.
+
+### Done
+- **`CumulusID.providers(issuer:session:)` reads the providers list.** It sends `GET <issuer origin>/api/auth/providers` with no credentials and returns the `SignInProvider` values (`google`, `apple`) that the server offers, in a fixed order. Unknown names are dropped, and a network error, a non-2xx status or an unexpected body gives an empty list, so the buttons stay hidden. (`Packages/InfinitumKit/Sources/InfinitumKit/SignInProviders.swift`)
+- **Tests added** (`Packages/InfinitumKit/Tests/InfinitumKitTests/SignInProvidersTests.swift`, 8 tests): known names only; the request goes to the issuer origin (including the Russia mirror) with no bearer header; the `{ "providers": [...] }` form; name case; an empty list; a 503; a body that is not a list; a failed network call.
+- `swift test` in `Packages/InfinitumKit`: 99 tests, 0 failures (91 before this round, plus the 8 new ones).
+- `swift build --triple arm64-apple-ios17.0-simulator` in `Packages/InfinitumKit`: build complete.
+
+### Assumption to confirm
+- **The response shape is assumed, not checked against the live server.** The rules name the route but not its body. The parser accepts a JSON array of names or an object with a `providers` array. If the live server answers differently, the list comes back empty (buttons hidden), which is the safe failure. Confirm against `GET https://id.cumuluscloud.app/api/auth/providers` before wiring the buttons. Note also that the rules say the live ID server runs an older build and Apple is off, so the list may show only Google today.
+
+### Checked, not changed
+- **Delete account (section 2) is still blocked on the Cumulus ID endpoint.** The rules say to check it first and not invent one. `~/10h-qwen-free/infinitum-nexus` is not on this machine, and nothing in this repo names a delete route. No code was written for it.
+- **Purpose strings (section 4) need nothing today.** No source in `Apps`, `Packages` or `Extensions` uses a camera, microphone, location, photo, contacts, Bluetooth, health, calendar, motion, Face ID or local-authentication API, so no `NS...UsageDescription` key is needed. `ITSAppUsesNonExemptEncryption: false` is already set in `scripts/generate.py`. Re-check this when a protected API is added.
+- **In-app privacy policy link (section 3) is not added.** No privacy policy URL is in the repo, and the rules do not give one. Each product's `home` is known, but `<home>/privacy` would be a guessed page. William needs to supply the URL for each product.
+- **The sign-in screen is not changed.** The rules say the direct Google and Apple buttons come only after the Cumulus ID `provider=` hint exists, and the Apple 4.8 rule applies once Google has a button. Nothing is wired to the new call yet.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the round 15 icon churn are still uncommitted. They are William's calls, as before.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Store section 2: once William or the Cumulus ID side names the delete route, add `CumulusID.deleteAccount` with the same stub pattern as `signOut`, then the Settings control behind a confirmation.
+3. Store section 1: once the providers shape is confirmed, have the sign-in screen read `providers(issuer:)` and show the Apple and Google choices only when they come back. This is a UI change, so it needs William's OK first.
+
 ## Round 32 (2026-12-03)
 
 Store launch item: section 3 of `~/10h-qwen-free/STORE-LAUNCH-RULES.md`, the per-app privacy manifest. No app had a `PrivacyInfo.xcprivacy` before this round.
