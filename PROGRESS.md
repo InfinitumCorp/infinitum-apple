@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 118 (2026-12-03)
+
+Overnight builder run, round 27 of the 12h brief. The log's numbering continues at 118. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected. This run also compiled the uncommitted `ProductAnalytics.swift` hunk (`_ =` removed from `amplitude.track`), so that hunk builds.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, all OK.
+
+### Checked, not changed
+- Store rules section 5 and section 3 ATT/UMP: no `GoogleMobileAds`, `AppTrackingTransparency` or `NSUserTrackingUsageDescription` anywhere in the tree, so no consent gate is needed in this repo. HRVST code is not in this clone either.
+- Account deletion and privacy links (sections 2 and 3): unchanged. Both controls stay hidden until a product sets `accountDeletionURL` / `privacyURL`, which needs William's URLs.
+
+### Still open (blocked, not builder work)
+- The Mac run: `xcodegen` and `brew` are not on PATH in this shell (`xcodebuild` is at `/usr/bin/xcodebuild`), so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` cannot run here.
+- William: the same list as round 117 (Cumulus ID delete route and `provider=` hint, per-product `accountDeletionURL` and privacy URL, HRVST consent decision, Google Play and AdMob IDs).
+
+### Next step
+- Same as round 117: approve installing `xcodegen` (for example `brew install xcodegen`) so the Mac items can run. No builder-sized item is unblocked in this repo.
+
 ## Round 117 (2026-12-03)
 
 Overnight builder run, round 26 of the 12h brief. The log's numbering continues at 117. Verification round. No product code changed.
