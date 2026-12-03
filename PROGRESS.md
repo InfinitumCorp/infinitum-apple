@@ -2,6 +2,28 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 93 (2026-12-03)
+
+Overnight round 40 in the task. This log's own numbering continues at 93. Verification round. No product code changed.
+
+### Verified green on this branch
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+
+### Checked, not changed
+- Brief top items are in the tree and guarded by the tests above: the macOS runpath (`scripts/generate.py`, `project.yml`), `DEVELOPMENT_TEAM` `WBD4HHG5RP`, and Cognito removal (`scripts/test_no_cognito.py`).
+- Store rules section 2: the "Request Account Deletion…" menu item already exists (`Screens.swift`), gated on `Product.json` `accountDeletionURL`, which no product sets. Setting it needs each product's deletion page from William, and the Cumulus ID delete route is in infinitum-nexus, so there is no unblocked change here.
+- Store rules section 3: no Android app or `docs/play-data-safety.md` exists in this repo, so there is nothing to bring in line with the code.
+- Store rules section 5: no HRVST code or consent gate is added or removed in this round.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 92 (2026-12-03)
 
 Overnight round 39 in the task. This log's own numbering continues at 92. Verification round. No product code changed. Single shell commands ran this time.
