@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 55 (2026-12-03)
+
+Overnight builder run, round 55 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 138 XCTest tests, 0 failures, 0 unexpected (same as round 54).
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Stale candidate removed from the list: `Packages/InfinitumKit/Package.resolved` is already tracked (commit `6ec0a6e`, "Track InfinitumKit Package.resolved and guard the Amplitude pin"). Nothing to commit there.
+- No TODO, FIXME or "not implemented" markers under `Apps/`, `Packages/` or `Extensions/`.
+- Store rules section 3, AdMob and ATT: no AdMob, Google Mobile Ads or App Tracking Transparency code exists in this repo, so no ATT or UMP gate applies here today. Re-check if an ads SDK is added.
+- Store rule 3 in-app Privacy Policy link: wired in `Screens.swift` (~line 147) and tested in `ProductPrivacyURLTests.swift`. It stays hidden until a product's `Product.json` sets `privacyURL`. The URL comes from William.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (a one-line `_ =` removal on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- `xcodegen` and `brew` are still not on PATH, so `xcodegen generate`, the Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` have not run.
+- The brief file lives outside the allowed working directory (`~/10h-qwen-free/BRIEF-apple-12h.md`). The Read tool can open it; Bash cannot.
+
+### Still open (blocked, not builder work)
+- Same list as Round 54: the Cumulus ID delete route (`accountDeletionAPI`) and `provider=` hint, Apple server credentials, per-product `privacyURL` and `accountDeletionURL`, the HRVST consent decision (store rule 5), and `brew install xcodegen` for the Mac build.
+
+### Next step
+- No builder-sized item is unblocked in this repo. Needed from William: the items above. The Round 54 note asked for this log to be compacted by a human. This builder did not compact it, because deleting history is outside a builder's remit.
+
 ## Round 54 (2026-12-03)
 
 Overnight builder run, round 54 of the 12h brief. Verification round. No product code changed.
