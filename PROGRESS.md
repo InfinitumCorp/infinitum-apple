@@ -2,6 +2,22 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 66 (2026-12-03)
+
+Verification round. No product code changed. Checked the brief and `STORE-LAUNCH-RULES.md` against the tree again, and re-ran the baseline.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 122 tests, 0 failures.
+- All twelve Python guards in `scripts/test_*.py` run in sequence: all OK.
+
+### Checked, not changed
+- Working tree: `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn are still left out. They are William's calls.
+- The providers list (`SignInProviders.swift`, round 33) is read, but the sign-in screen does not show Google or Apple buttons from it yet. That is a UI change and needs William's OK, as rounds 33 and 43 say.
+
+### Still open (blocked, not builder work)
+- The round 15 macOS runpath and launch check still need `xcodegen` and a Mac.
+- In-app Delete account (section 2), direct Google and Apple buttons (section 1), per-product privacy and deletion URLs, and the HRVST consent decision (section 5) are unchanged.
+
 ## Round 65 (2026-12-03)
 
 Verification round. No code changed. Round 64's "next candidates" are all blocked on William, and the rest of the brief and the store rules are already covered by earlier rounds, so there was no builder-sized gap left to close without inventing scope.
