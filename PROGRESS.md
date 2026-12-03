@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 60 (2026-12-03)
+
+Overnight builder run, round 60 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test` in `Packages/InfinitumKit`: 138 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK (2 skipped). Run twice more after a first run that reported 2 failures.
+
+### Flaky guard run, not reproduced
+- The first guard run in this round was started while `swift test` was building in the same tree. It reported `FAILED (failures=2, skipped=2)`. The failing test names were not captured, because the run's output was not saved to a file. The next two runs (one from the repo root, one with explicit `-t`) passed with 76 tests OK, and a `swift test` run after that was green.
+- Candidates, not confirmed: the timing-based tests in `scripts/test_launch_check.py` (1 s and 2 s windows), and `scripts/test_no_cognito.py`, which walks the whole tree and so can see files that `swift test` writes at the same time.
+- Next step: when the guards are run again, save the full output to a file so a failing name is kept. If it recurs, check whether `test_no_cognito.py` should also skip `Packages/*/.build` files written mid-run.
+
+### Checked, not changed
+- Toolchain: `xcodegen` is still not on the PATH. The macOS launch check (`scripts/check-macos-launch.sh`) and the Release build are still unverified.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Blocked items unchanged from round 57: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), per-product `privacyURL` and `accountDeletionURL` (William), the HRVST consent decision (store rule 5), and `brew install xcodegen` (needs approval).
+
+### Next step
+- No builder-sized item is unblocked in this repo. The brief's top items were already done in earlier rounds.
+
 ## Round 57 (2026-12-03)
 
 Overnight builder run, round 57 of the 12h brief. Verification round. No product code changed.
