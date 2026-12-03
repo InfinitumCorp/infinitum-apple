@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 104 (2026-12-03)
+
+Overnight builder run, round 13 of the 12h brief. The log's numbering continues at 104. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 74 tests, all OK.
+
+### Checked, not changed
+- `command -v xcodegen` is still not found, so `Infinitum.xcodeproj` cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+- Store rules section 2: `accountDeletionURL` is still set by no product, and the in-app deletion needs the Cumulus ID delete route in infinitum-nexus. Nothing was invented.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (round 25 `_ =` hunk, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the approval gate refused `cat` on the brief, a `git status` with `-C`, and compound commands. Single commands ran, and the brief was read with the Read tool.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's `accountDeletionURL` and privacy URL, the sign-in copy for direct buttons, the HRVST consent decision, and the Google Play and AdMob IDs.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 103 (2026-12-03)
 
 Overnight builder run, round 12 of the 12h brief. The log's numbering continues at 103. One small increment: the Amplitude lockfile is reviewed, committed and guarded.
