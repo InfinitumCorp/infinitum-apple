@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 96 (2026-12-03)
+
+Overnight builder run, round 4 of the 12h brief. The log's numbering continues at 96. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` (repo root): 70 tests, all OK.
+- `which xcodegen` finds nothing, so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+
+### Checked, not changed
+- Store rules section 2 (in-app Delete account): the account menu has "Request Account Deletion…" gated on `accountDeletionURL` (`Screens.swift`), and no product sets that key. Making it delete needs the Cumulus ID delete route on infinitum-nexus, which is out of scope for this clone (brief: work only in this clone). Nothing was invented.
+- Store rules section 1 (direct Google and Apple buttons, sign-in copy): needs the `provider=` hint on infinitum-nexus and William's OK on the copy. The copy is a visible UI change the brief bars.
+- Store rules section 3 (privacy and deletion URLs per product): values from William.
+- Store rules section 5 (HRVST): decision still William's. No HRVST code was changed or added.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Shell note: the approval gate refused a compound `cat` with `git status`, a `git -C` call and a `cd && git` chain. Single commands ran.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 95 (2026-12-03)
 
 Overnight builder run, round 3 of the 12h brief. The log's numbering continues at 95. Verification round. No product code changed.
