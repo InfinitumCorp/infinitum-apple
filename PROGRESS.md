@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 38 (2026-12-03)
+
+Sign-in message path for the Safari build. `safari-background.js` is the only piece that runs Cumulus ID sign-in for the Safari popup, and it had no tests. No production code changed.
+
+### Done
+- **Tests for `safari-background.js`** (`Extensions/Architect/tests/safari-background.test.mjs`, 4 tests). A fake `chrome` records the message listener and the web-auth URL, and rejects the web-auth flow so no network runs. They cover:
+  - messages that are not `SIGN_IN_MESSAGE` (null, empty, other type) are ignored and start no sign-in;
+  - a sign-in request opens the Cumulus ID authorize URL for `architect` without `prompt`, and the listener returns `false` (no open channel);
+  - `create: true` adds `prompt=create`;
+  - a failed or cancelled sign-in is caught, not left as an unhandled rejection.
+- **CI runs the new file.** `.github/workflows/apple.yml` adds it to the Architect `node --test` line.
+- `node --test` on the six CI Architect files: 75 tests, 0 failures (71 before, plus 4).
+
+### Checked, not changed
+- `Extensions/Architect/Resources/src/safari-background.js` and `Extensions/Architect/safari/safari-background.js` are identical (`diff`). The test loads the `Resources/src` copy, as round 37 did for the shim.
+- Uncommitted and left alone, as before: `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` (untracked), and the icon PNG churn. All are William's calls.
+- The round 15 macOS runpath check still needs xcodegen on a Mac. Not re-checked this round.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and a launch check. This settles the round 15 fix.
+2. Store section 2 (in-app Delete account) and section 3 (privacy URLs): still need William or the Cumulus ID side.
+3. Decide whether to commit `ProductAnalytics.swift` and `Packages/InfinitumKit/Package.resolved`.
+
 ## Round 37 (2026-12-03)
 
 Sign-in path check for the Safari build. The Architect Safari shim (`safari-shim.js`) supplies the sign-in return that Safari lacks, and it had no tests. No production code changed.
