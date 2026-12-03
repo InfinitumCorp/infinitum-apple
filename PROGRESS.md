@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 97 (2026-12-03)
+
+Overnight builder run, round 5 of the 12h brief. The log's numbering continues at 97. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 70 tests, all OK.
+- `which xcodegen` exits 1, so `Infinitum.xcodeproj` still cannot be generated. The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are not run.
+
+### Checked, not changed
+- Cognito (store rules section 0): the only hits are `scripts/test_no_cognito.py`, the allowlisted `SignInProvidersTests.swift` and `AppModelProvidersTests.swift`, and the CI workflow `.github/workflows/apple.yml`. Nothing to remove in product code.
+- Account deletion (store rules section 2): the "Request Account Deletion…" item (`Screens.swift`) is gated on `accountDeletionURL`, which no product sets. A real in-app delete needs the Cumulus ID delete route in infinitum-nexus, so there is no change to make here.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 96 (2026-12-03)
 
 Overnight builder run, round 4 of the 12h brief. The log's numbering continues at 96. Verification round. No product code changed.
