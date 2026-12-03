@@ -2,6 +2,27 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 55 (2026-12-03)
+
+Verification round. Re-ran the Swift host build (macOS), which earlier rounds had only checked for the iOS simulator. No production code changed.
+
+### Baseline (verified this round)
+- `swift build` in `Packages/InfinitumKit` (host macOS): build complete. This is the brief's `swift build` check on the macOS target. The iOS simulator build was checked in rounds 33 and 47.
+- Architect `node --test` on the seven CI files: 82 tests, 0 failures.
+- `python3 scripts/test_project_yml.py`: 6 tests, OK. `python3 scripts/test_required_reason_apis.py`: 6 tests, OK.
+- CI wiring check: all eleven `scripts/test_*.py` guards and all seven Architect `tests/*.mjs` files are in `.github/workflows/apple.yml`. Nothing is left out.
+- Grep for placeholder or stub UI text (`coming soon`, `not implemented`, `not available yet`, `lorem`): no hits in shipped source. The only `placeholder` hits are the HTML input attribute and i18n code.
+
+### Checked, not changed
+- The round 15 macOS runpath and launch check still need `xcodegen` and a Mac. `xcodegen` is not on this machine.
+- Store sections 1 to 3 are still blocked on William's values and the Cumulus ID side (delete route, `provider=` hint, privacy URLs). Nothing invented.
+- `ProductAnalytics.swift` (round 25 `_ =` edit), `Packages/InfinitumKit/Package.resolved` and the icon PNG churn stay uncommitted and out of this commit. They are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary. This settles the round 15 fix.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, and each product's privacy URL.
+3. William to decide the round 25 `_ =` line, `Package.resolved`, and the icon PNG churn.
+
 ## Round 54 (2026-12-03)
 
 Triage round. Re-checked the brief and the store rules against the tree. Every item that can be finished without William or a Mac is already done. No production code changed.
