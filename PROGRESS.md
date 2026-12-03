@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 95 (2026-12-03)
+
+Overnight builder run, round 3 of the 12h brief. The log's numbering continues at 95. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 tests, 0 failures, 0 unexpected. This run includes the uncommitted round 25 `_ =` change in `ProductAnalytics.swift`, which compiles.
+
+### Checked, not changed
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (round 25 `_ =` hunk, William's call), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+- Store rules sections 1 to 5 were re-read in `STORE-LAUNCH-RULES.md`. Each open item needs a value only William can supply (Cumulus ID `provider=` hint and delete route in infinitum-nexus, per-product privacy and deletion URLs, sign-in copy, HRVST consent decision, and the Google Play and AdMob IDs), or a Mac with xcodegen.
+- Shell note: the approval gate refused `git status` with a pipe, `git log`, and a `git -C` call with a trailing command. A plain `git status --short` and `swift test` ran.
+
+### Still open (blocked, not builder work)
+- The Mac run: install `xcodegen`, `xcodegen generate`, the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, `otool -l`, and `scripts/check-macos-launch.sh`.
+- William: the Cumulus ID delete route and `provider=` hint (infinitum-nexus), each product's privacy and deletion URLs, the sign-in copy for direct buttons, and the HRVST consent decision.
+
+### Next step
+- Approve `brew install xcodegen` for the builder shell, then run the Mac items above. No builder-sized item is unblocked in this repo.
+
 ## Round 94 (2026-12-03)
 
 Overnight builder run, round 1 of the 12h brief. The log's numbering continues at 94. Verification round. No product code changed.
