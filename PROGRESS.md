@@ -2,6 +2,49 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 50 (2026-12-03)
+
+Overnight builder run, round 50 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Cognito (store rules, section 0) is gone from the source. The only mentions left are the guard in `scripts/test_no_cognito.py`, the Swift tests that assert Cognito is never offered, and the CI step that runs the guard.
+- `Packages/InfinitumKit/Package.resolved` is already tracked (commit `6ec0a6e`). The "still untracked" item in the Round 1 to 3 notes is stale. Nothing to decide.
+- The in-app Delete account control (store rules, section 2) is still missing. Settings only links the public deletion page when `accountDeletionURL` is set. A link alone does not satisfy Apple 5.1.1(v). Building the in-app call needs the Cumulus ID delete route, which is not in this clone. No route path was invented.
+- Working tree, left out of this commit as before: `ProductAnalytics.swift` (the `_ =` change, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- Same blocked list as Round 49: the Mac run (`xcodegen` is not installed; `brew install` needs approval), the in-app Delete account route, the Cumulus ID `provider=` hint, per-product `privacyURL` and `accountDeletionURL` values, and the HRVST consent decision.
+
+### Next step
+- Nothing builder-sized is unblocked in this repo. Approve `brew install xcodegen` for the builder shell, then run the Mac items. Round 49 and Round 50 entries are uncommitted on the log, so a human should also compact this log.
+
+## Round 49 (2026-12-03)
+
+Overnight builder run, round 49 of the 12h brief. Verification round. No product code changed.
+
+### Verified green on this branch
+- `swift test --package-path Packages/InfinitumKit`: 126 XCTest tests, 0 failures, 0 unexpected.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 76 tests, OK.
+
+### Checked, not changed
+- Brief top items (macOS `LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]` in `scripts/generate.py`, `DEVELOPMENT_TEAM` `WBD4HHG5RP`, Cognito removal) are still in the tree and guarded by the Python suite.
+- `xcodegen` is still not on PATH (`which xcodegen` finds nothing). `swift` is at `/usr/bin/swift`. The Mac run remains blocked.
+- Working tree, left out of this commit as before: `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift` (the `_ =` removal on `amplitude.track`, William's call) and the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Still open (blocked, not builder work)
+- The Mac run (rounds 45 to 48). `xcodegen generate`, the Release macOS build and `scripts/check-macos-launch.sh` need `xcodegen`, which needs William's approval for `brew install xcodegen` in the builder shell.
+- In-app **Delete account** (store rules section 2) needs the Cumulus ID delete route, which is not in this clone. No host may be invented for it.
+- Direct Google and Apple buttons (store rules section 1) need the `provider=` hint in infinitum-nexus `packages/cid`, which is not in this clone.
+- Each product's `privacyURL` and `accountDeletionURL` come from William.
+- Store rule 5 (HRVST consent) is still William's decision.
+
+### Next step
+- No builder-sized item is unblocked in this repo. Approve `brew install xcodegen` for the builder shell, then run the Mac items above. A human should compact this log, which repeats the same blocked list every round.
+
 ## Round 48 (2026-12-03)
 
 Overnight builder run, round 48 of the 12h brief. Verification round. No product code changed.
