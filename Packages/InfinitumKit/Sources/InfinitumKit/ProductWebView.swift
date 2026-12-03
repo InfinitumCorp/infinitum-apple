@@ -41,11 +41,18 @@ public final class WebController: ObservableObject {
     }
 }
 
-/// The product web app, signed in with the native Cumulus ID session.
+/// The product web app, signed in with the native Cumulus ID session when there is one.
 struct ProductWebView: PlatformViewRepresentable {
     @ObservedObject var model: AppModel
-    let session: CumulusSession
+    /// Nil only for products with optional sign-in (VEIL) before the person signs in.
+    let session: CumulusSession?
     let controller: WebController
+
+    /// The first URL to load: `home`, plus the session hand-off when signed in.
+    private func startURL(home: URL) -> URL {
+        guard let session else { return home }
+        return Handoff.startURL(product: model.product, home: home, session: session)
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(model: model, controller: controller)
@@ -64,11 +71,13 @@ struct ProductWebView: PlatformViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.applicationNameForUserAgent = "InfinitumShell/\(product.id)"
-        config.userContentController.addUserScript(WKUserScript(
-            source: Handoff.sessionScript(product: product, session: session),
-            injectionTime: .atDocumentStart,
-            forMainFrameOnly: true
-        ))
+        if let session {
+            config.userContentController.addUserScript(WKUserScript(
+                source: Handoff.sessionScript(product: product, session: session),
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
         #if os(iOS)
         config.allowsInlineMediaPlayback = true
         #endif
@@ -87,7 +96,7 @@ struct ProductWebView: PlatformViewRepresentable {
         #endif
         controller.webView = web
         context.coordinator.loadedHome = model.home
-        controller.load(Handoff.startURL(product: product, home: model.home, session: session))
+        controller.load(startURL(home: model.home))
         return web
     }
 
@@ -95,7 +104,7 @@ struct ProductWebView: PlatformViewRepresentable {
         // A mirror took over after the main origin failed: load it.
         if context.coordinator.loadedHome != model.home {
             context.coordinator.loadedHome = model.home
-            controller.load(Handoff.startURL(product: model.product, home: model.home, session: session))
+            controller.load(startURL(home: model.home))
         }
     }
 
@@ -156,8 +165,11 @@ struct ProductWebView: PlatformViewRepresentable {
             let ns = error as NSError
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
             if ns.domain == "WebKitErrorDomain" && ns.code == 102 { return } // frame load interrupted by policy
-            if model.tryNextMirror() { return }
-            let host = model.home.host ?? model.home.absoluteString
+            let failed = (ns.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
+            // A browser (VEIL) loads other sites too: only the product's own pages fall back to a mirror.
+            let ownPage = failed.map { model.product.appHosts.contains($0) } ?? true
+            if ownPage && model.tryNextMirror() { return }
+            let host = (model.product.browser == true ? failed : nil) ?? model.home.host ?? model.home.absoluteString
             controller.loadError = "Can't reach \(host). \(error.localizedDescription)"
         }
 

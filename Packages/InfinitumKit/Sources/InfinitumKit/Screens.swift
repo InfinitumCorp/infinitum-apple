@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Signed out: the Cumulus ID sign-in screen. Signed in: the product.
+/// Signed out: the Cumulus ID sign-in screen. Signed in: the product. Products with optional
+/// sign-in (VEIL) open straight into the product either way; sign-in is in the account menu.
 public struct RootView: View {
     @ObservedObject var model: AppModel
     @Environment(\.scenePhase) private var phase
@@ -14,6 +15,9 @@ public struct RootView: View {
             if let session = model.session {
                 ProductScreen(model: model, session: session)
                     .id(session.token)
+            } else if !model.product.requiresSignIn {
+                ProductScreen(model: model, session: nil)
+                    .id("signed-out")
             } else {
                 SignInScreen(model: model)
             }
@@ -87,9 +91,10 @@ struct SignInScreen: View {
 }
 
 /// The product web app under a slim bar: back, forward, reload, and the account menu.
+/// `session` is nil only for products with optional sign-in, before the person signs in.
 struct ProductScreen: View {
     @ObservedObject var model: AppModel
-    let session: CumulusSession
+    let session: CumulusSession?
     @StateObject private var web = WebController()
 
     var body: some View {
@@ -128,14 +133,24 @@ struct ProductScreen: View {
                 .accessibilityLabel("Reload")
                 .keyboardShortcut("r", modifiers: .command)
             Menu {
-                if let who = session.displayName { Text("Signed in as \(who)") }
+                if let session {
+                    if let who = session.displayName { Text("Signed in as \(who)") }
+                } else {
+                    Button("Sign in with Cumulus ID") { model.signIn(create: false) }
+                        .disabled(model.busy)
+                    Button("Create a Cumulus ID") { model.signIn(create: true) }
+                        .disabled(model.busy)
+                    if let note = model.note { Text(note) }
+                }
                 Button("Open in Browser") { AppModel.openExternally(web.webView?.url ?? model.home) }
                 #if os(macOS)
                 if let ext = model.product.safariExtension {
                     Button("Turn On the Safari Extension…") { SafariExtension.showSettings(ext) }
                 }
                 #endif
-                Button("Sign out", role: .destructive) { model.signOut() }
+                if session != nil {
+                    Button("Sign out", role: .destructive) { model.signOut() }
+                }
             } label: {
                 Image(systemName: "person.crop.circle")
             }

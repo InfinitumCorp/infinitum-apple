@@ -38,6 +38,12 @@ public struct ProductConfig: Codable, Sendable, Equatable {
     public var handoffFragment: Bool
     /// Bundle id of the Safari Web Extension shipped inside this app, if any.
     public var safariExtension: String?
+    /// True when the app opens straight into the product and Cumulus ID sign-in is an optional
+    /// action in the account menu, never a gate (VEIL: a browser loads with no log-in).
+    public var signInOptional: Bool?
+    /// True when the product is a web browser: every web page (a search engine's results, the
+    /// sites they link to) loads inside the app instead of opening another browser.
+    public var browser: Bool?
 
     public init(
         id: String, name: String, tagline: String, clientId: String, home: URL,
@@ -84,11 +90,15 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         return out.filter { seen.insert($0).inserted }
     }
 
-    /// True when the URL belongs to this product and should load inside the app.
+    /// False for products that open straight in with sign-in as an option (see `signInOptional`).
+    public var requiresSignIn: Bool { signInOptional != true }
+
+    /// True when the URL belongs to this product (or, for a browser, is any web page) and should
+    /// load inside the app.
     public func keepsInApp(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               let host = url.host?.lowercased() else { return false }
-        return appHosts.contains(host)
+        return browser == true || appHosts.contains(host)
     }
 
     /// The `sessionStorage` key the shared Cumulus ID button reads (`cumulus-id:<client>`).

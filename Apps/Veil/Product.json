@@ -3,7 +3,7 @@
   "name": "VEIL</>™",
   "tagline": "Infinitum's free, Tor-first secure browser.",
   "clientId": "veil",
-  "home": "https://infinitumveil.app",
+  "home": "https://infinitumveil.app/start/",
   "mirrors": [],
   "issuers": [
     "https://id.cumuluscloud.app",
@@ -14,5 +14,7 @@
   ],
   "signIn": "embedded",
   "analytics": false,
-  "handoffFragment": false
+  "handoffFragment": false,
+  "signInOptional": true,
+  "browser": true
 }

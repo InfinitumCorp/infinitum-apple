@@ -17,7 +17,7 @@ Cumulus://Mail, Drive, ID and Exchange already have a full native Apple app: `in
 
 ## Sign in with Cumulus ID
 
-Every app opens on a sign-in screen with **Sign in with Cumulus ID** and **Create a Cumulus ID**. There is no app passcode, PIN or password. Both use OAuth 2.0 authorization code + PKCE (S256) against `id.cumuluscloud.app`, and a new Cumulus ID comes straight back to the app signed in.
+Every app opens on a sign-in screen with **Sign in with Cumulus ID** and **Create a Cumulus ID**, except VEIL</>: it is a browser, so it opens straight on its start page (`infinitumveil.app/start/`) with no log-in, and the same two actions are in its account menu (`signInOptional` in `Product.json`). VEIL also sets `browser`, so every web page, including Google's search results, loads inside VEIL instead of another browser. There is no app passcode, PIN or password. Both use OAuth 2.0 authorization code + PKCE (S256) against `id.cumuluscloud.app`, and a new Cumulus ID comes straight back to the app signed in.
 
 - **In app** (embedded): Cumulus ID's own pages open in a sheet. Cumulus ID redirects to the product's origin with `?code&state`; the app catches that redirect before it loads and trades the code at `/api/id/token` with the verifier, which never leaves the app. This works with the origins Cumulus ID already accepts (`infinitum-nexus/packages/cid/src/id-clients.ts`), with no server change.
 - **System sheet** (`ASWebAuthenticationSession`): used when the product hosts a return page that bounces the code to the app's scheme. `rchtch.app/cid-return?to=desktop` opens `architect://cid`. To move another product to the system sheet, publish the same return page on its origin and set `signIn: "system"` in `scripts/generate.py`.
