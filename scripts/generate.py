@@ -46,9 +46,12 @@ PRODUCTS = [
          tagline="$FIRM™ settles every Infinitum product token.",
          clientId="firmament", home="https://firmnetwork.app", inAppHosts=["www.firmnetwork.app"],
          analytics=True, category="public.app-category.finance", mark="FIRM"),
+    # VEIL is a browser: it opens straight on its start page (no sign-in screen; Cumulus ID is
+    # optional, in the account menu), and every web page, Google's results included, stays in VEIL.
     dict(target="Veil", id="veil", name="VEIL</>™",
          tagline="Infinitum's free, Tor-first secure browser.",
-         clientId="veil", home="https://infinitumveil.app", inAppHosts=["www.infinitumveil.app"],
+         clientId="veil", home="https://infinitumveil.app/start/", inAppHosts=["www.infinitumveil.app"],
+         signInOptional=True, browser=True,
          analytics=False, category="public.app-category.utilities"),
     dict(target="VeilVPN", id="veil-vpn", name="VEIL</>™ VPN",
          tagline="Free, private, shared. No logs, tracker blocking and Tor over VPN.",
@@ -130,6 +133,10 @@ def product_json(p: dict) -> dict:
         out["callbackScheme"] = p["callbackScheme"]
     if p.get("safari"):
         out["safariExtension"] = f"app.infinitum.{p['id']}.safari"
+    if p.get("signInOptional"):
+        out["signInOptional"] = True
+    if p.get("browser"):
+        out["browser"] = True
     return out
 
 
