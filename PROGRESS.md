@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## Round 57 (2026-12-03)
+
+Triage round. The brief's open items were re-checked against the tree and the toolchain. No safe increment is left that does not need William's values or a Mac. No production code changed.
+
+### Baseline (verified this round)
+- `swift test` in `Packages/InfinitumKit` (host macOS): 103 tests, 0 failures. It is the only package under `Packages/`.
+- `python3 scripts/test_project_yml.py`: OK. `python3 scripts/test_required_reason_apis.py`: OK.
+- Tools on this machine: `swift` and `xcodebuild` exist. `xcodegen` and `brew` do not, so `Infinitum.xcodeproj` cannot be generated and the round 15 macOS runpath build and launch check still cannot run here.
+
+### Checked, not changed
+- **Round 15 macOS runpath fix (brief item 4):** still in `scripts/generate.py` and `project.yml`, pinned by `scripts/test_project_yml.py`. The real `otool -l` and launch check need xcodegen on a Mac.
+- **Store sections 1 to 3:** still blocked on William's values and the Cumulus ID side (delete route, `provider=` hint, each product's privacy URL). Nothing invented.
+- **Store section 4 and 5:** no Android or HRVST code in this repo.
+- **Working tree, left out:** `ProductAnalytics.swift` (round 25 `_ =` hunk), the untracked `Packages/InfinitumKit/Package.resolved`, and the icon PNG churn. These are William's calls.
+
+### Next candidates
+1. On a Mac with xcodegen: `xcodegen generate`, the Release macOS build (`CODE_SIGNING_ALLOWED=NO`), `otool -l` on `Contents/MacOS/<app>`, and `scripts/check-macos-launch.sh` on the binary.
+2. William to supply: the Cumulus ID delete route and `provider=` hint, each product's privacy URL, and decisions on the round 25 `_ =` line, `Package.resolved` and the icon churn.
+
 ## Round 56 (2026-12-03)
 
 Triage round, again. The brief's open items were re-checked against the tree. Nothing safe to build without William's values or a Mac, so no production code changed.
