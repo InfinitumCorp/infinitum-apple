@@ -64,6 +64,30 @@ Overnight builder run. Found and fixed a build blocker: the iOS Simulator build 
 ### Next step
 - Run `scripts/check-macos-launch.sh` once on a built app (for example `build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs`), with approval.
 
+## Round 80 (2026-12-03)
+
+Overnight builder run, verification only. No code changed.
+
+### Checked, not changed
+- `xcodegen` is now on PATH (`which xcodegen` finds `~/.local/bin/xcodegen`). Earlier rounds said it was missing.
+- `xcodebuild -list -project Infinitum.xcodeproj`: lists 8 app targets, 1 extension target, Debug and Release, and 9 schemes (including `InfinitumKit`). Succeeds.
+- `python3 scripts/generate.py` leaves `project.yml` with no diff.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 87 tests, OK (2 skipped).
+- `swift test --package-path Packages/InfinitumKit`: XCTest 138 tests, 0 failures, on the working tree.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `xcrun otool -l` on the existing Release `Scalvs` binary: LC_RPATH includes `@executable_path/../Frameworks` (and the iOS-style `@executable_path/Frameworks`). This is a static check of the existing build in `build/`; that build was not rebuilt this round, so it may not match the current source.
+
+### Blocked
+- **Launch check of a built `.app` is still unverified.** `scripts/check-macos-launch.sh build/Build/Products/Release/Scalvs.app/Contents/MacOS/Scalvs 5` was refused by the harness as needing approval. The binary was not run. This is the same block as rounds 15 and 67.
+
+### Working tree, left uncommitted on purpose
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` change on `amplitude.track` is William's call.
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`.
+
+### Next step
+- Run `scripts/check-macos-launch.sh` on each Release `.app` once the harness allows running built binaries. Rebuild the Release macOS apps first (`xcodebuild -scheme <App> -configuration Release -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO`) so the check runs on current source.
+- Store rules items still need infinitum-nexus (`provider=` hint, account-deletion route), per-product URLs, or William's HRVST decision.
+
 ## Round 79 (2026-12-03)
 
 Overnight builder run, verification only. No code changed.
