@@ -42,10 +42,17 @@ public final class WebController: ObservableObject {
 }
 
 /// The product web app, signed in with the native Cumulus ID session.
-struct ProductWebView: PlatformViewRepresentable {
+public struct ProductWebView: PlatformViewRepresentable {
     @ObservedObject var model: AppModel
     let session: CumulusSession
     let controller: WebController
+
+    /// Public so each app target can embed the product web view. Access level only; no behavior change.
+    public init(model: AppModel, session: CumulusSession, controller: WebController) {
+        self._model = ObservedObject(wrappedValue: model)
+        self.session = session
+        self.controller = controller
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(model: model, controller: controller)
