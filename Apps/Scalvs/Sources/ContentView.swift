@@ -22,7 +22,7 @@ struct ContentView: View {
                 .navigationTitle("SCALVS.ai")
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        Text("Settings")
+                        NavigationLink("Settings", destination: SettingsView(model: model))
                     }
                 }
             }
