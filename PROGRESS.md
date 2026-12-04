@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 26 (2026-12-04 12:43 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. Re-read `~/10h-qwen-free/STORE-LAUNCH-RULES.md` sections 0 to 5 against the tree. Every open item still waits on William (product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent decision, the `_ =` line in `ProductAnalytics.swift`, the new-app client ids) or on infinitum-nexus (the Cumulus ID `provider=` hint and the account-deletion route). The direct Google and Apple buttons stay hidden until the hint ships, as rule 1 requires.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` (45 files). Left uncommitted, as before.
+- `SUMMARY-ios-nonmil-2026-12-04.md` is still not written. The brief asks for it in the final hours; this run is about 1h24m into the window.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures (`Executed 146 tests, with 0 failures (0 unexpected)`).
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root, Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- Simulator and Release builds, and the launch check on a built `.app`. Not rerun this round. No Swift, project or Info.plist source changed since round 15, where all 8 Simulator builds passed.
+- The GitHub MCP server (`plugin:github:github`) failed to connect this round. It was not needed.
+
+### Blocked (unchanged)
+- Everything in round 17's Blocked list: William (product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST gate, the `_ =` line in `ProductAnalytics.swift`), infinitum-nexus (Cumulus ID `provider=` hint and delete route), and approval for the built-`.app` launch check.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 25 (2026-12-04 12:39 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
