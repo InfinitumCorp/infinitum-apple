@@ -1,0 +1,18 @@
+{
+  "id": "cumulus-cloud",
+  "name": "Cumulus://Cloud",
+  "tagline": "Storage, compute, and identity for the Infinitum ecosystem.",
+  "clientId": "cumulus-ios",
+  "home": "https://cumuluscloud.app",
+  "mirrors": [],
+  "issuers": [
+    "https://id.cumuluscloud.app",
+    "https://ru.id.cumuluscloud.app"
+  ],
+  "inAppHosts": [
+    "www.cumuluscloud.app"
+  ],
+  "signIn": "embedded",
+  "analytics": true,
+  "handoffFragment": false
+}

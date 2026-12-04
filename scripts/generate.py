@@ -57,6 +57,10 @@ PRODUCTS = [
          tagline="Free, private, shared. No logs, tracker blocking and Tor over VPN.",
          clientId="veil-vpn", home="https://infinitumveilvpn.app", inAppHosts=["www.infinitumveilvpn.app"],
          analytics=False, category="public.app-category.utilities"),
+    dict(target="CumulusCloud", id="cumulus-cloud", name="Cumulus://Cloud",
+         tagline="Storage, compute, and identity for the Infinitum ecosystem.",
+         clientId="cumulus-ios", home="https://cumuluscloud.app", inAppHosts=["www.cumuluscloud.app"],
+         analytics=True, category="public.app-category.utilities"),
 ]
 
 INK = (0x11, 0x18, 0x20)
