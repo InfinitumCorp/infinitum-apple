@@ -46,6 +46,12 @@ final class ProductAnalyticsConfigTests: XCTestCase {
         XCTAssertFalse(options.shouldTrackIDFV(), "IDFV")
     }
 
+    @MainActor
+    func testAdvertisingIDIsTurnedOff() {
+        // Amplitude's COPPA control switch is what turns off the advertising id in the SDK.
+        XCTAssertTrue(ProductAnalytics.configuration(apiKey: "public-key").enableCoppaControl)
+    }
+
     func testPageViewKeepsDomainAndPathOnly() throws {
         let url = try XCTUnwrap(URL(string: "https://x.example/a/b?token=secret#frag"))
         let props = try XCTUnwrap(ProductAnalytics.pageProperties(url))

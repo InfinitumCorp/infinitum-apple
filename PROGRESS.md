@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 39 (2026-12-04 13:25 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One code increment: the brief's advertising-ID rule was not fully met.
+
+### Done
+- `ProductAnalytics.configuration(apiKey:)` now sets `enableCoppaControl: true`. Amplitude-Swift 1.20.0 uses this switch to turn off the advertising id (`COPPA_CONTROL_PROPERTIES` in `TrackingOptions.swift`, merged in `ContextPlugin.swift`). Before, the app turned off IP, city, DMA, carrier and IDFV but not the advertising id, even though the brief asks for it.
+- `ProductAnalyticsConfigTests.testAdvertisingIDIsTurnedOff`: asserts the switch is on. The Swift test count is now 147.
+- `scripts/test_analytics_privacy.py`: the docstring said the SDK had no advertising-id switch. That was wrong for 1.20.0, so the docstring now says the switch is `enableCoppaControl`. The guard's ban list is unchanged. The new comments avoid the banned token, so the guard still passes.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `swift test --package-path Packages/InfinitumKit`: 147 tests, 0 failures.
+- `xcodegen generate`: clean. No tracked file changed.
+- `xcodebuild -scheme Metatron -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build`: `BUILD SUCCEEDED`. This is one app, not all eight. The change is in the shared package, so the other apps are not rebuilt this round.
+
+### Not verified
+- The other seven Simulator builds were not rerun. Run the full set before a release.
+- The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` are still unrun, as before.
+- `SUMMARY-ios-nonmil-2026-12-04.md` does not exist yet. It is due in the final hours.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- Run the other seven Simulator builds to confirm the shared-package change. Then the Release launch check, which needs approval. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 38 (2026-12-04 13:21 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.

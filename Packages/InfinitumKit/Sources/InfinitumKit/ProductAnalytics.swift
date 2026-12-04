@@ -27,6 +27,8 @@ public final class ProductAnalytics {
             apiKey: apiKey,
             serverZone: .US,
             trackingOptions: trackingOptions(),
+            // The SDK's COPPA switch also turns off the advertising id, on top of the explicit options below.
+            enableCoppaControl: true,
             autocapture: .sessions,
             enableAutoCaptureRemoteConfig: false,
             enableDiagnostics: false

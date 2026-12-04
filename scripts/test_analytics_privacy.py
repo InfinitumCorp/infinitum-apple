@@ -3,8 +3,9 @@
 
 The brief says: page views and sessions only, US region, and these OFF: autocapture beyond
 sessions, session replay, remote config, diagnostics, IP, city, DMA, lat-lng, advertising IDs.
-Amplitude-Swift 1.20.0 has no switch for lat-lng or advertising IDs, so those stay off by never
-being read. This guard keeps it that way:
+Amplitude-Swift 1.20.0 has no switch for lat-lng. The advertising id is off through the SDK's
+COPPA control switch (`enableCoppaControl: true` in ProductAnalytics.swift), and lat-lng stays off
+by never being read. This guard keeps it that way:
 
 - no Swift source under Packages/ or Apps/ touches advertising IDs, ATT, location, or a user/device
   identity that Amplitude could link to a person;
