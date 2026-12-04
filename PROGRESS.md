@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 2 (2026-12-04 15:18 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 1: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS, the `ru.<product>` mirror question, and the in-app Delete account route (infinitum-nexus). Each needs William's value or a decision. Inventing any of them would ship a wrong store submission.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted, not mine to revert.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): `Ran 103 tests in 11.548s`, `OK (skipped=6)`.
+- `swift test --package-path Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected) in 0.403 seconds`.
+
+### Not verified
+- `xcodegen generate`, the iOS Simulator and macOS Release builds, `node --test`, `otool -l` and `scripts/check-macos-launch.sh` were not rerun. No Swift, `project.yml`, Info.plist or script source changed since round 84, where they were green. `git status` was gated by the session's approval check in this run, so the working-tree check above is from the start of the session.
+- The GitHub MCP server (`plugin:github:github`) still fails to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app client ids in `scripts/generate.py` PRODUCTS, and whether the other apps need a `ru.<product>` mirror.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- The loop has now run about 60 rounds with no code item, and each round repeats this list. Stop the overnight loop until William replies with the values above. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 1 (2026-12-04 15:17 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
