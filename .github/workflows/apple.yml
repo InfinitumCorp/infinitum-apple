@@ -85,6 +85,9 @@ jobs:
       - name: Handoff activity type tests
         run: python3 scripts/test_continuity_activity.py
 
+      - name: Shortcut availability tests
+        run: python3 scripts/test_shortcut_availability.py
+
       - name: Private API tests
         run: python3 scripts/test_private_apis.py
 
