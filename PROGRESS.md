@@ -4,6 +4,32 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 7 (2026-12-04 12:01 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
+
+### Checked
+- Store purpose strings: `scripts/test_purpose_strings.py` scans `Apps/`, `Packages/`, `Extensions/` and `Shell/` for protected APIs. No shipped source uses one, so `project.yml` has no `NS…UsageDescription` keys and the guard passes. Nothing to add until a camera, location, contacts or similar API lands.
+- Russia-reachable sign-in: `CumulusID.firstReachable` probes the earlier issuers and falls back to the last. Every product's `Product.json` lists `ru.id.cumuluscloud.app`. The rule is tested in `InfinitumKitTests.swift` (lines 426 to 455).
+- Working tree: icon PNG churn only, as before. `project.yml` has no diff after `xcodegen generate`.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK, 0 skipped.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `xcodegen generate --spec project.yml`: `project.yml` unchanged.
+- `xcodebuild` iOS Simulator Debug, `CODE_SIGNING_ALLOWED=NO`, one scheme at a time: BUILD SUCCEEDED for all 8 apps (Scalvs, Metatron, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN).
+
+### Not verified
+- The Release macOS build and the launch check on a built `.app` (`scripts/check-macos-launch.sh`). Not run this round, as before.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. No item is unblocked for code work in this repo.
+
+### Next step
+- Unchanged: William supplies the URLs, the icon sets (Fabric, FirmWallet, Firmament), the HRVST gate decision, and the `_ =` decision. A person runs `scripts/check-macos-launch.sh` on a Release `.app`.
+
 ## IOSNONMIL round 6 (2026-12-04 11:58 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
