@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 32 (2026-12-04 13:08 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. The xcodegen blocker from rounds 15 to 31 is gone: `xcodegen` 2.49.0 is installed at `~/.local/bin/xcodegen`.
+
+### Verified
+- `xcodegen generate`: wrote `Infinitum.xcodeproj` (git-ignored). No tracked file changed, so `project.yml` matches the generator.
+- `xcodebuild -scheme <app> -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build` (Debug): BUILD SUCCEEDED for all 8 app schemes: Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN.
+- `swift test --package-path Packages/InfinitumKit`: `Executed 146 tests, with 0 failures (0 unexpected)`.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- Release macOS build of Metatron (`-destination 'generic/platform=macOS' -configuration Release CODE_SIGNING_ALLOWED=NO`): BUILD SUCCEEDED.
+- Not run: the other macOS Release builds, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`. The launch check needs William's approval (round 31).
+- Architect Safari extension target (`ArchitectSafari`) was not built on its own. It is not a scheme.
+
+### Found
+- No unblocked code item. The open items are the same as round 31: product URLs and icon art, the HRVST consent gate, the `_ =` line at `ProductAnalytics.swift:48`, the new-app Cumulus ID client ids in `scripts/generate.py`, and the infinitum-nexus `provider=` hint and deletion route.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+- Shell note: `plugin:github:github` still fails to connect (bad Authorization header). Not needed.
+
+### Next step
+- Run `otool -l` on the built Metatron Release binary for LC_RPATH, then the Release macOS builds for the other apps. `scripts/check-macos-launch.sh` waits on William's approval.
+- William decides the blocked items. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 31 (2026-12-04 13:07 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
