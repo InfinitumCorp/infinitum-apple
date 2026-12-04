@@ -21,7 +21,7 @@ struct ContentView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
-                        NavigationLink(destination: Text("Settings Placeholder")) {
+                        NavigationLink(destination: SettingsView(model: model)) {
                             Image(systemName: "gear")
                         }
                     }

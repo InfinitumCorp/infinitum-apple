@@ -12,3 +12,4 @@
 - 2026-12-04 18:10 - Round 11: Scaffolded FabriC++, Firmament, and VEIL apps, implemented ContentView with Cumulus ID auth, and verified build.
 - 2026-12-04 19:55 - Round 13: Implemented SettingsView with sign-out and account deletion functionality in FirmWallet app and integrated it into ContentView. Regenerated project and verified build.
 - 2026-12-04 19:40 - Round 14: Implemented SettingsView with sign-out and delete account functionality in VEIL app and integrated it into ContentView. Regenerated project and verified build.
+- 2026-12-04 19:50 - Round 15: Implemented SettingsView with sign-out and delete account functionality in ARCHITECT app and integrated it into ContentView. Regenerated project and verified build.
