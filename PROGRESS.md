@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 82 (2026-12-04 14:41 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 81: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS. Each needs William's value or decision, so none was invented.
+- Scope rule re-checked: a grep of `Apps/` for `MIL`, `ODIN`, `DAEMON`, `AETHER`, `ARGUS MIL`, `E(O)N` and `military` finds no files.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted, not mine to revert.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests in 12.847s`, `OK (skipped=6)`.
+
+### Not verified
+- `swift test`, `node --test`, `xcodegen generate`, the Simulator and Release builds, `otool -l` and `scripts/check-macos-launch.sh` were not rerun this round. No Swift, `project.yml` or Info.plist source changed since round 77, where all 8 Simulator schemes were green.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+- Shell note: `git -C ... status` and a `cat` plus `cd` chain were refused as needing approval. Plain `git status --short` and single `python3` and `date` commands ran.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- William decides the blocked items, or supplies the client ids so the new targets can be scaffolded. Rounds 36 to 82 have produced no code item. Recommend stopping the overnight loop until he replies, since each round now only repeats this list. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 81 (2026-12-04 14:39 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
