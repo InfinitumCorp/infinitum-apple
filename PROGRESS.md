@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 74 (2026-12-04 14:29 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 73: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS. Each needs William's value or decision.
+- The `_ =` line in `ProductAnalytics.swift:50` discards the return value of `amplitude.track`. It is not a store or launch blocker, so it is not a reason to change code this round.
+- Brief rules re-checked against source this round, all matching:
+  - No app-local passcode, PIN or password in `Apps/` or `Packages/` (grep empty).
+  - The Amplitude key comes from the build (`AMPLITUDE_API_KEY` / `AmplitudeAPIKey`), not a literal in source.
+  - Protected APIs in use are covered by `scripts/test_purpose_strings.py`, which checks each `NS...UsageDescription` key against `project.yml`.
+  - "Sign in with Cumulus ID" and "Create a Cumulus ID" appear in the same flow (`Screens.swift:53,57`, `AuthWebView.swift:14`).
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Verified
+- `python3 -I scripts/test_sign_in_rules.py`: `Ran 7 tests`, `OK`.
+
+### Not verified
+- `python3 -I -m unittest discover -s scripts`, `swift test`, `node --test`, `xcodegen generate`, the Simulator and Release builds were not rerun this round. No Swift, `project.yml` or Info.plist source changed since round 71, where they were green.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- William decides the blocked items. This loop has now run 38 rounds without a code item, so stop the overnight loop until William replies. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 73 (2026-12-04 14:27 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
