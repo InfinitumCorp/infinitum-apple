@@ -124,7 +124,7 @@ public struct ProductWebView: PlatformViewRepresentable {
         }
         #endif
 
-        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let url = navigationAction.request.url else { return .cancel }
             // The web app's own Cumulus ID buttons: sign in, create, or sign out natively.
             if let route = model.cid.route(url) {
@@ -144,21 +144,21 @@ public struct ProductWebView: PlatformViewRepresentable {
             return .cancel
         }
 
-        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
             controller.sync()
         }
 
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             controller.loadError = nil
             controller.sync()
             if let url = webView.url { model.analytics.pageView(url) }
         }
 
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
             controller.sync()
         }
 
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             controller.sync()
             let ns = error as NSError
             if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled { return }
@@ -168,23 +168,23 @@ public struct ProductWebView: PlatformViewRepresentable {
             controller.loadError = "Can't reach \(host). \(error.localizedDescription)"
         }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
             webView.reload()
         }
 
         // target=_blank and window.open
-        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if let url = navigationAction.request.url {
                 if model.product.keepsInApp(url) { webView.load(navigationAction.request) } else { AppModel.openExternally(url) }
             }
             return nil
         }
 
-        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
             await Panels.alert(message, title: model.product.name)
         }
 
-        func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
             await Panels.confirm(message, title: model.product.name)
         }
     }
