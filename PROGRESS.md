@@ -2,6 +2,36 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 63 (2026-12-04 14:11 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Flaky-test investigation, no product code changed.
+
+### Found
+- One intermittent Python failure. In the first `python3 -I -m unittest discover -s scripts -p "test_*.py"` run of this round the suite reported `FAILED (failures=1, skipped=6)`, but the failing test name was cut off by `tail`. That run was concurrent with `swift test` and `node --test`, so load may be the trigger.
+- Not reproduced in 7 further full runs (3 plain, 3 with `-v`, 1 more plain). Each run shows `Ran 103 tests ... OK (skipped=6)`. Failure rate is about 1 in 8. The same kind of intermittent Python failure was noted in round 62 for the Swift side.
+- Root cause unknown. Timing assertions in `scripts/test_launch_check.py` are the leading suspects, since the others are deterministic file or regex checks: `test_loader_error_returns_without_waiting_for_the_window` (`elapsed < 15`) and `test_app_that_stays_up_passes` (`elapsed < 20`). Both run `scripts/check-macos-launch.sh` with real `sleep` and `kill`. Not changed: loosening a threshold would hide the flake, not fix it.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+- Shell note: `cd X && cmd`, `for ... & done; wait`, `$?` echo chains and shell variables were refused as needing approval. Single plain commands ran.
+
+### Verified
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 8 full runs, 7 green (`Ran 103 tests`, `OK (skipped=6)`), 1 unnamed failure as above.
+- `python3 -I -m unittest discover -s scripts -p "test_launch_check.py" -v`: 7 of 7 pass.
+
+### Not verified
+- `xcodegen generate` and the Simulator and macOS builds were not rerun. No source changed this round.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool -l` on the built Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- If the Python flake returns, rerun with output saved to a file and grep `^FAIL:` to get the test name. Then fix the timing assumption in that test, or make the threshold relative to the window.
+- Otherwise the open list is William's decisions, as before.
+
 ## IOSNONMIL round 62 (2026-12-04 14:07 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. The brief asked for round 62, so this is the round number used. Verification round, no product code changed.
