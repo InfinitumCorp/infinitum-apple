@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 64 (2026-12-04 14:13 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Investigation round, no product code changed. It follows up the round 63 flake.
+
+### Found
+- No unblocked product code item. The open list is the same as round 63: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line at `ProductAnalytics.swift:50`, and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS. Each needs William's value or decision.
+- Flake follow-up (round 63 leading suspect): `scripts/test_launch_check.py` is the only Python test that uses timing. Its thresholds have wide margins: `elapsed < 15` against a 30 s window, and `elapsed < 20` against a 2 s window. Round 63 reported `failures=1`, which is an assertion failure, not an import error. The name was not captured.
+- Other Python guards use only file and regex checks (`rglob`, `glob`, no mtime or clock reads), so they do not depend on timing or on the icon PNG churn.
+- No threshold was changed. Loosening one without a reproduction would hide the cause, not fix it.
+
+### Verified
+- Reproduction attempt: 24 runs of `scripts/test_launch_check.py -v`, four at a time, to add load. All 24 passed. Runs were from a throwaway runner under `/tmp`, outside the repo, and nothing was committed from it.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests in 11.457s`, `OK (skipped=6)`.
+
+### Not verified
+- The failing test name from round 63 is still unknown. About 40 runs now show no failure (round 63 saw 1 in 8). If it returns, save the output to a file and grep `^FAIL:`.
+- `xcodegen generate`, the Simulator and Release builds, `swift test`, `node --test`, `otool -l` and `scripts/check-macos-launch.sh` were not rerun. No Swift, `project.yml` or Info.plist source changed this round.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool -l` on the built Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- William decides the blocked items. If the Python flake returns, capture the `FAIL:` name and fix that test's assumption. Otherwise there is nothing for the overnight loop to do until William replies.
+
 ## IOSNONMIL round 63 (2026-12-04 14:11 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Flaky-test investigation, no product code changed.
