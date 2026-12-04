@@ -54,7 +54,12 @@ public enum MetatronCommandSuite {
         return items.filter { item in
             guard item.mode == mode else { return false }
             guard !needle.isEmpty else { return true }
-            return item.title.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            return fold(item.title).range(of: fold(needle), options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
+    }
+
+    /// Drops straight and curly apostrophes, so "todays" finds "Today's schedule".
+    static func fold(_ text: String) -> String {
+        text.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "\u{2019}", with: "")
     }
 }
