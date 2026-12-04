@@ -4,6 +4,34 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 15 (2026-12-04 12:24 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Done
+- Ran `xcodegen generate` (2.49.0, at `~/.local/bin/xcodegen`). It wrote `Infinitum.xcodeproj` and `Generated/`, and both are git-ignored, so the tree did not change.
+- Ran the iOS Simulator build (`generic/platform=iOS Simulator`, `CODE_SIGNING_ALLOWED=NO`) for all 8 schemes, one at a time: Scalvs, Metatron, Architect (with ArchitectSafari), Fabric, FirmWallet, Firmament, Veil, VeilVPN. All 8: BUILD SUCCEEDED. This closes the "Simulator builds not rerun" gap that rounds 6 to 14 recorded.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass.
+
+### Not verified
+- Release macOS build, `otool -l` on a built `.app`, and `scripts/check-macos-launch.sh`. Not run this round.
+- Simulator builds did not print warnings to this log, so AppIcon warnings were not checked. The icon PNG churn is still uncommitted.
+
+### Found, not changed
+- Adding the brief's new apps (Cumulus://Cloud, +SPCTR, {GNOSIS}, ei·det·ic, [HRVST], Nøde) needs a Cumulus ID client id and a product home URL for each one. `scripts/generate.py` PRODUCTS reads both. The builder does not invent client ids or URLs, so these stay blocked on William and infinitum-nexus (`id-clients.ts`).
+
+### Blocked (unchanged)
+- William: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST gate, the `_ =` line in `ProductAnalytics.swift`.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- Run the Release macOS build and `scripts/check-macos-launch.sh` on a built `.app`, with approval.
+- Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 14 (2026-12-04 12:17 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
