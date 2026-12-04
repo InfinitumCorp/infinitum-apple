@@ -53,3 +53,37 @@ public struct SpotlightEntry: Equatable, Sendable {
         contentURL = product.home
     }
 }
+
+/// Advertises the current product page to the user's other devices (Handoff). Holds one
+/// NSUserActivity and invalidates it whenever the page may not leave the device.
+@MainActor
+public final class ContinuityActivity {
+    private let product: ProductConfig
+    private var activity: NSUserActivity?
+
+    public init(product: ProductConfig) {
+        self.product = product
+    }
+
+    /// Offers `url` for Handoff when Continuity allows it, otherwise withdraws any offer.
+    public func update(url: URL?) {
+        guard let url, let shareable = Continuity.shareableURL(url, product: product) else {
+            invalidate()
+            return
+        }
+        let current = activity ?? NSUserActivity(activityType: Continuity.activityType(for: product))
+        current.title = product.name
+        current.webpageURL = shareable
+        current.isEligibleForHandoff = true
+        current.isEligibleForSearch = false
+        current.isEligibleForPublicIndexing = false
+        activity = current
+        current.becomeCurrent()
+    }
+
+    /// Withdraws the Handoff offer, e.g. when the view goes away or the page is private.
+    public func invalidate() {
+        activity?.invalidate()
+        activity = nil
+    }
+}

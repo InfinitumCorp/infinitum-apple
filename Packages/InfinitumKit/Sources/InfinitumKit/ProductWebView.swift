@@ -17,6 +17,8 @@ public final class WebController: ObservableObject {
     /// Set when the page (and every mirror) could not be reached.
     @Published public var loadError: String?
     weak var webView: WKWebView?
+    /// Handoff offer for the current page. Set when the product web view is made.
+    var continuity: ContinuityActivity?
 
     public init() {}
 
@@ -86,6 +88,7 @@ struct ProductWebView: PlatformViewRepresentable {
         web.setValue(false, forKey: "drawsBackground")
         #endif
         controller.webView = web
+        controller.continuity = ContinuityActivity(product: product)
         context.coordinator.loadedHome = model.home
         controller.load(Handoff.startURL(product: product, home: model.home, session: session))
         return web
@@ -144,6 +147,7 @@ struct ProductWebView: PlatformViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             controller.loadError = nil
             controller.sync()
+            controller.continuity?.update(url: webView.url)
             if let url = webView.url { model.analytics.pageView(url) }
         }
 
