@@ -4,6 +4,29 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 13 (2026-12-04 12:15 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, as before. Branch is `feat/ios-nonmil-2026-12-04`.
+- No unblocked code item. Every open brief item needs William (product URLs, icon art, HRVST gate, the `_ =` line), infinitum-nexus (Cumulus ID `provider=` hint and delete route), or a launch check that needs approval to run a built `.app`.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` from the repo root (Pillow visible): 102 tests, OK.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures (`Executed 146 tests, with 0 failures`).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `xcodegen generate`, the Simulator and Release builds, and the launch check were not rerun. No app, `project.yml` or Swift product source changed this round.
+- The `python3 -I` run was not repeated; round 6 chose the non-`-I` run as the reference.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. Nothing else is unblocked for code work in this repo.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run.
+
 ## IOSNONMIL round 12 (2026-12-04 12:14 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
