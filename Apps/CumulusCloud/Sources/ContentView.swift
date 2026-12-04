@@ -2,38 +2,48 @@ import SwiftUI
 import InfinitumKit
 
 struct ContentView: View {
-    @State private var session: CumulusSession?
-    private let product = ProductConfig.bundled()
-    private let cumulusID: CumulusID
+    @StateObject private var model: AppModel
+    @StateObject private var controller = WebController()
 
     init() {
-        cumulusID = CumulusID(product: ProductConfig.bundled())
+        _model = StateObject(wrappedValue: AppModel(product: ProductConfig.bundled()))
     }
 
     var body: some View {
-        VStack {
-            if let session = session {
-                Text("Signed in as \(session.displayName ?? "User")")
-                Button("Sign out") {
-                    self.session = nil
+        if let session = model.session {
+            ZStack(alignment: .top) {
+                ProductWebView(model: model, session: session, controller: controller)
+                if let error = controller.loadError {
+                    Text(error).padding().background(Color.red.opacity(0.8)).foregroundColor(.white).cornerRadius(10).padding(.top)
                 }
-            } else {
+            }
+        } else {
+            VStack {
                 Image(systemName: "cloud.fill")
                     .resizable()
                     .frame(width: 50, height: 50)
                     .foregroundColor(.blue)
                 Text("Cumulus Cloud")
                     .font(.largeTitle)
+                
                 Button("Sign in with Cumulus ID") {
-                    // TODO(William): Implement real auth flow
-                    // For now, mock a session to test UI state change
-                    self.session = CumulusSession(token: "mock-token", profileJSON: "{\"name\": \"User\"}", until: Date().addingTimeInterval(3600))
+                    model.signIn(create: false)
                 }
                 .padding()
                 .background(Color.blue)
                 .foregroundColor(.white)
                 .cornerRadius(10)
+                
+                Button("Create a Cumulus ID") {
+                    model.signIn(create: true)
+                }
+                .padding()
+                
+                if let note = model.note {
+                    Text(note).foregroundColor(.red).padding()
+                }
             }
+            .onOpenURL { url in model.handleCallback(url) }
         }
     }
 }
