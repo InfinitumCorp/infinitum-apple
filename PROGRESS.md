@@ -2,6 +2,41 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 84 (2026-12-04 14:47 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- `xcodegen` is now installed (`~/.local/bin/xcodegen`, 2.49.0). That was the blocker for rounds 62 to 83, so the xcodegen-dependent checks ran for the first time since round 61.
+- `xcodegen generate` leaves `project.yml` unchanged. `Infinitum.xcodeproj/` and `build/` are gitignored, so nothing generated is staged.
+
+### Verified
+- `xcodegen generate`: project created. It prints "No base settings found" and similar notes, which are xcodegen's own messages and did not stop generation.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests`, `OK (skipped=6)`.
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures`.
+- Node suites from CI (`Extensions/Architect/tests/*.test.mjs`, the 7 files listed in `apple.yml`): 82 of 82 pass.
+- iOS Simulator Debug build (`xcodebuild ... build -quiet`, the CI settings): all 8 schemes built (Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN). No `error:` lines were printed. Warnings only: the `ld` `AmplitudeSwift.o` address warning and "Traditional headermap style". The exit codes were not captured, so the result is read from the output.
+- macOS Release build, ad-hoc signed (CI settings): all 8 schemes built, same result. The Architect build rewrote `ArchitectSafari.appex/.../manifest.json`, which CI checks.
+- Two `error: ... failed with exit code 0 but produced no further output` lines appeared in the first macOS Metatron build (InfinitumKit SwiftCompile). They come from Xcode and did not stop the build. Metatron.app is present, but its bundle timestamp is from an earlier build, so the freshness of that artifact is not confirmed.
+
+### Not verified
+- `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh`: both need approval in this session (`otool` and running the binary were refused), so neither was run. CI runs both on every app. They remain the open check before a store submission.
+- The Release macOS build of the bundles was not re-run in full for CI's `otool` step, so the LC_RPATH line is still only pinned statically by `scripts/test_project_yml.py`.
+- `plugin:github:github` MCP server still fails (bad Authorization header). Not needed.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Not mine to revert.
+- `ProductAnalytics.swift` line 50 `_ = amplitude.track(...)` still yields a Swift warning ("redundant"). It is in committed code and is William's call, so it was not changed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` warning in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval needed: run `otool -l` and `scripts/check-macos-launch.sh` on the `build/Build/Products/Release/*.app` binaries.
+
+### Next step
+- Approve the `otool` and launch check on the Release apps, which are now built. This is the last CI step not yet run here.
+- William decides the blocked items. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 83 (2026-12-04 14:42 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
