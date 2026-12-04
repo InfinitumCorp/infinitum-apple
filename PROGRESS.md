@@ -2,6 +2,25 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 21 (2026-12-04 12:34 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures (`Executed 146 tests, with 0 failures (0 unexpected)`).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): 102 tests, OK (6 skipped).
+- Brief rules re-checked by grep: the Amplitude key is read from `AMPLITUDE_API_KEY` in CI (`.github/workflows/apple.yml`), not hard-coded in Swift. No ATT, AdMob or `NSUserTrackingUsageDescription` in the tree, so no consent gate applies here. Camera, location, contacts and similar APIs are covered by `scripts/test_purpose_strings.py`.
+
+### Found, not changed
+- No unblocked code item. Every open brief item is listed under "Blocked" in round 17: William (product URLs, icon art, the HRVST gate, the `_ =` line in `ProductAnalytics.swift`), infinitum-nexus (Cumulus ID `provider=` hint and delete route), and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- `SUMMARY-ios-nonmil-2026-12-04.md` is still not written. The brief asks for it in the final hours.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, and the `_ =` hunk in `ProductAnalytics.swift`. Both are William's call.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
 ## IOSNONMIL round 20 (2026-12-04 12:32 MSK, branch feat/ios-nonmil-2026-12-04)
