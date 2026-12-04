@@ -4,6 +4,36 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 4 (2026-12-04 11:50 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
+
+### Done
+- Closed round 3's open item: the six iOS Simulator schemes that round 3 did not rebuild now pass on the current source (see Verified).
+
+### Verified
+- `xcodegen generate` runs. `project.yml` has no diff afterward.
+- `xcodebuild -scheme <app> -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build`: BUILD SUCCEEDED for all 8 apps (Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `swift test` in `Packages/InfinitumKit`: 146 tests, 0 failures.
+- Sign-in copy matches the brief: "Sign in with Cumulus ID" and "Create a Cumulus ID" in the same flow (`Screens.swift`, `AuthWebView.swift`).
+
+### Not verified
+- The Release macOS build and the launch check on a built `.app` (`scripts/check-macos-launch.sh`). The harness refuses to run built binaries without approval, so that stays open.
+- The `xcodebuild` runs were done one scheme at a time. A shell loop over the schemes was refused by the harness, so it was not retried.
+
+### Blocked (unchanged)
+- Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus).
+- Per-product `privacyURL` and `accountDeletionURL`, HRVST consent gate (store rule 5), and the Fabric, FirmWallet and Firmament icon sets (William).
+- New apps from the brief (Cumulus://Cloud, Spectre, GNOSIS, ei·det·ic, HRVST, Nøde) need product URLs, client IDs and icon art that only William can supply. Not scaffolded.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. William's call.
+- The `_ =` on `amplitude.track` (`ProductAnalytics.swift:48`) is still in the source and in the tree with no diff. Removing it is William's call, as before.
+
+### Next step
+- William: the URLs, the icon sets, the HRVST gate, and approval to run `scripts/check-macos-launch.sh` on a Release `.app`.
+
 ## IOSNONMIL round 3 (2026-12-04 11:45 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.
