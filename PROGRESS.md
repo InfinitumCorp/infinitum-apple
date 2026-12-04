@@ -2,6 +2,34 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 25 (2026-12-04 12:39 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. Re-checked `~/10h-qwen-free/STORE-LAUNCH-RULES.md` section 1 against the tree:
+  - Sign-in copy names Cumulus ID, Google and Apple (`Screens.swift:49`, `options.html`, `options.js`). Guarded by `scripts/test_sign_in_rules.py`.
+  - Direct "Continue with Google" and "Sign in with Apple" buttons are still absent. They need the Cumulus ID `provider=` hint in infinitum-nexus, which is outside this clone. Apple 4.8 follows from that.
+- Section 2 (in-app Delete account) and section 3 (privacy link) stay hidden until `accountDeletionURL` and `privacyURL` are set. Those values are William's, so none were invented.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` (45 files). Left uncommitted.
+- `SUMMARY-ios-nonmil-2026-12-04.md` is still not written. The brief asks for it in the final hours; this run is about 1h20m into the window.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures (`Executed 146 tests, with 0 failures (0 unexpected)`).
+- `python3 -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- Simulator and Release builds, and the launch check on a built `.app`. Not rerun this round. No Swift, project or Info.plist source changed in this round.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate (store rule 5), the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `scripts/check-macos-launch.sh` on a built Release `.app`.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 24 (2026-12-04 12:38 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
