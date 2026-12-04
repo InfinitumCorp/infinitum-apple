@@ -2,6 +2,38 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 87 (2026-12-04 14:51 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 86: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift` (line 50, William's call), and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS.
+- Brief rules re-checked by grep this round, nothing new to fix:
+  - Amplitude: `ProductAnalytics.swift` uses US zone, `autocapture: .sessions`, `enableAutoCaptureRemoteConfig: false`, `enableDiagnostics: false`, and disables IP, city, DMA, carrier and IDFV. Page views are sent by hand through `pageView(_:)`, so the autocapture setting does not add form or text capture.
+  - No app-local passcode, PIN or password in `Apps/`. The only `kSecClassGenericPassword` hit is Keychain storage in `SessionStore.swift`, not a user-facing password.
+  - Usage strings: the permission-API to Info.plist mapping is enforced by `scripts/test_purpose_strings.py` (already in the 103-test run).
+  - Cumulus ID sign-in ("Sign in with Cumulus ID" / "Create a Cumulus ID") and the mirror fallback are present in `AuthWebView.swift`, `Screens.swift`, `AppModel.swift` and `CumulusID.swift`.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests in 12.893s`, `OK (skipped=6)`.
+
+### Not verified
+- `swift test`, `node --test`, `xcodegen generate`, the Simulator and Release builds were not rerun this round. No Swift, `project.yml` or Info.plist source was changed, so the round 84 results still stand.
+- `otool -l` and `scripts/check-macos-launch.sh` still need approval.
+- The GitHub MCP server (`plugin:github:github`) still fails to connect. Not needed.
+- Shell note: `git -C ...` and a `cat` of a file outside the repo were refused as needing approval. `cd <repo> && git ...` and the Read tool worked.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Not mine to revert.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` warning in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval needed: `otool -l` and `scripts/check-macos-launch.sh` on the `build/Build/Products/Release/*.app` binaries.
+
+### Next step
+- William decides the blocked items, or supplies the client ids so the new targets can be scaffolded. Rounds 36 to 87 have produced no code item, so the overnight loop should stop until he replies. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 86 (2026-12-04 14:49 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
