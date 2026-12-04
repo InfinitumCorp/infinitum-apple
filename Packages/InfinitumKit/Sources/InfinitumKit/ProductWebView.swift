@@ -42,21 +42,28 @@ public final class WebController: ObservableObject {
 }
 
 /// The product web app, signed in with the native Cumulus ID session.
-struct ProductWebView: PlatformViewRepresentable {
+public struct ProductWebView: PlatformViewRepresentable {
     @ObservedObject var model: AppModel
     let session: CumulusSession
     let controller: WebController
 
-    func makeCoordinator() -> Coordinator {
+    /// Public so each app target can embed the product web view. Access level only; no behavior change.
+    public init(model: AppModel, session: CumulusSession, controller: WebController) {
+        self._model = ObservedObject(wrappedValue: model)
+        self.session = session
+        self.controller = controller
+    }
+
+    public func makeCoordinator() -> Coordinator {
         Coordinator(model: model, controller: controller)
     }
 
     #if os(iOS)
-    func makeUIView(context: Context) -> WKWebView { make(context) }
-    func updateUIView(_ view: WKWebView, context: Context) { update(view, context) }
+    public func makeUIView(context: Context) -> WKWebView { make(context) }
+    public func updateUIView(_ view: WKWebView, context: Context) { update(view, context) }
     #else
-    func makeNSView(context: Context) -> WKWebView { make(context) }
-    func updateNSView(_ view: WKWebView, context: Context) { update(view, context) }
+    public func makeNSView(context: Context) -> WKWebView { make(context) }
+    public func updateNSView(_ view: WKWebView, context: Context) { update(view, context) }
     #endif
 
     private func make(_ context: Context) -> WKWebView {
@@ -100,7 +107,7 @@ struct ProductWebView: PlatformViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    public final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         let model: AppModel
         let controller: WebController
         var loadedHome: URL?
