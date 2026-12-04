@@ -1,0 +1,18 @@
+{
+  "id": "gnosis",
+  "name": "{GNOSIS}™",
+  "tagline": "Exposure-intelligence dashboard for tracking data exposure and identity metrics.",
+  "clientId": "gnosis-ios",
+  "home": "https://gnosis.infinitumcorporation.ai",
+  "mirrors": [],
+  "issuers": [
+    "https://id.cumuluscloud.app",
+    "https://ru.id.cumuluscloud.app"
+  ],
+  "inAppHosts": [
+    "www.gnosis.infinitumcorporation.ai"
+  ],
+  "signIn": "embedded",
+  "analytics": true,
+  "handoffFragment": false
+}

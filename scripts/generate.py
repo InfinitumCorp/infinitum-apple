@@ -65,6 +65,10 @@ PRODUCTS = [
          tagline="Intelligent CRM for the Infinitum ecosystem.",
          clientId="spectre-ios", home="https://spectre.infinitumcorporation.ai", inAppHosts=["www.spectre.infinitumcorporation.ai"],
          analytics=True, category="public.app-category.business"),
+    dict(target="Gnosis", id="gnosis", name="{GNOSIS}™",
+         tagline="Exposure-intelligence dashboard for tracking data exposure and identity metrics.",
+         clientId="gnosis-ios", home="https://gnosis.infinitumcorporation.ai", inAppHosts=["www.gnosis.infinitumcorporation.ai"],
+         analytics=True, category="public.app-category.utilities", mark="GNS"),
 ]
 
 INK = (0x11, 0x18, 0x20)
