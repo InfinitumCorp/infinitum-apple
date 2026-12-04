@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 60 (2026-12-04 14:03 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is the same as round 59: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` on `amplitude.track` at `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift:50`, and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS. Each needs William's value or decision. Scaffolding a new target without its client id would ship a sign-in that cannot work.
+- HEAD is still `a45fb75` (round 59). The working tree shows only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted, not mine to revert.
+- The 8h window is about 2h50m in at 14:03 MSK, so `SUMMARY-ios-nonmil-2026-12-04.md` is not due yet.
+- Shell note: `git log`, `git status` and `TZ=Europe/Moscow date` were refused as needing approval on the first attempt, then ran as plain commands from the repo root. `git -C` and `cat` chains were not used.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests`, `OK (skipped=6)`.
+
+### Not verified
+- `swift test`, `node --test`, `xcodegen generate`, the Simulator and Release builds, `otool -l` and `scripts/check-macos-launch.sh` were not rerun this round. No Swift, `project.yml` or Info.plist source changed since round 40, so the last results still stand: 147 Swift tests, 82 Architect tests, all 8 Simulator schemes green.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool -l` on the built Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- William decides the blocked items. Verification rounds have not changed the open list since round 40, so the overnight loop should stop until William replies. Then run the Release launch check and write `SUMMARY-ios-nonmil-2026-12-04.md`.
+
 ## IOSNONMIL round 59 (2026-12-04 14:02 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
