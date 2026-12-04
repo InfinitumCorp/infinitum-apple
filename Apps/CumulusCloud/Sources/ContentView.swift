@@ -11,10 +11,20 @@ struct ContentView: View {
 
     var body: some View {
         if let session = model.session {
-            ZStack(alignment: .top) {
-                ProductWebView(model: model, session: session, controller: controller)
-                if let error = controller.loadError {
-                    Text(error).padding().background(Color.red.opacity(0.8)).foregroundColor(.white).cornerRadius(10).padding(.top)
+            NavigationView {
+                ZStack(alignment: .top) {
+                    ProductWebView(model: model, session: session, controller: controller)
+                    
+                    if let error = controller.loadError {
+                        Text(error).padding().background(Color.red.opacity(0.8)).foregroundColor(.white).cornerRadius(10).padding(.top)
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        NavigationLink(destination: SettingsView(model: model)) {
+                            Image(systemName: "gear")
+                        }
+                    }
                 }
             }
         } else {
