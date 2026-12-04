@@ -41,7 +41,7 @@ final class AppModelSignInNetworkTests: XCTestCase {
     /// `signIn` and `handleCallback` run in a Task, so wait until the model has moved on.
     @MainActor
     private func waitUntil(_ done: () -> Bool) async {
-        for _ in 0..<200 where !done() {
+        for _ in 0..<1000 where !done() {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
     }

@@ -4,6 +4,64 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 11 (2026-12-04 12:12 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One increment: commit the round 10 test hardening, which was still uncommitted in the working tree, after re-running the suites. No product code changed.
+
+### Found
+- Round 10's four `waitUntil` edits and this PROGRESS entry were uncommitted, so the branch did not hold the last verified test change.
+- The `swift test` run this round named no failing test: 146 of 146 passed, with no `failed` line. The flake did not return.
+
+### Done
+- Committed the four test files (`AppModelCallbackNetworkTests`, `AppModelSignInNetworkTests`, `AppModelSystemSignInTests`, `AppModelSystemStartTests`) with `waitUntil` at 1000 polls. Round 10's PROGRESS entry is committed with them.
+- Icon PNG churn and the `_ =` line in `ProductAnalytics.swift` were left out of the commit, as before.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures, one run.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `xcodegen generate`, the Simulator and Release builds, and the launch check were not rerun. No app, `project.yml` or Swift product source changed this round.
+- `StubURLProtocol` static state is unchanged. Round 10 said to change it only if the flake returns, and it did not.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. Nothing else is unblocked for code work in this repo.
+
+### Next step
+- If "Some test targets reported failures" returns, save the full `swift test` output to a file and read the failing test's name. If it is a `StubURLProtocol` test, make the stub's handler per-instance.
+- A person runs `scripts/check-macos-launch.sh` on a Release `.app`, and William decides the blocked items above.
+
+## IOSNONMIL round 10 (2026-12-04 12:12 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One increment: test-only hardening of the async sign-in tests against the flake that round 62 first noted.
+
+### Found
+- The round 62 note "Some test targets reported failures" came back on the first `swift test` run this round, against `InfinitumKitTests`. The output was cut to its tail, so no failing test was named. Four later runs before the change were clean (146 of 146, or no `failed` line).
+- Two suspects, neither confirmed:
+  - The four `waitUntil` helpers poll a model that updates inside a Task. Each polls at most 200 times, 10 ms apart, so 2 seconds in total. A slow run can exceed that.
+  - `StubURLProtocol` (`CumulusIDNetworkTests.swift`) keeps its handler and captured requests in static state, shared by every test. `reset()` runs in `tearDown`, so a late request from one test can land in the next.
+
+### Done
+- `waitUntil` raised from 200 to 1000 polls (2 s to 10 s) in `AppModelCallbackNetworkTests`, `AppModelSignInNetworkTests`, `AppModelSystemSignInTests` and `AppModelSystemStartTests`. Each loop stops as soon as its condition holds, so passing runs are not slower. No product code changed.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures, in three runs after the change.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK. Run at the start of the round; this change does not touch Python.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass. Run at the start of the round.
+
+### Not verified
+- Whether the wait budget was the cause. Three clean runs after the change do not prove it. The flake was seen once in five runs before the change.
+- Simulator and Release builds were not rerun. No app, `project.yml` or product source changed.
+- `StubURLProtocol` static state was not changed. It is the next suspect if the flake returns.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. Nothing else is unblocked for code work in this repo.
+
+### Next step
+- If "Some test targets reported failures" returns, save the full `swift test` output to a file and read the failing test's name. If the name is a `StubURLProtocol` test, make the stub's handler per-instance instead of static.
+- A person runs `scripts/check-macos-launch.sh` on a Release `.app`, and William decides the blocked items above.
+
 ## IOSNONMIL round 9 (2026-12-04 12:08 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change. `xcodegen` is now installed (`~/.local/bin/xcodegen`), which clears the install blocker from rounds 62 to 67.
