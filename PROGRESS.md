@@ -4,6 +4,37 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 2 (2026-12-04 11:25 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.
+
+### Done
+- `scripts/test_analytics_privacy.py` (8 tests): pins the brief's Amplitude rules in CI. No Swift source under `Packages/` or `Apps/` reads an advertising ID (ASIdentifierManager, AdSupport, ATT), location (CoreLocation), IDFA, or a user/device id. `ProductAnalytics.swift` keeps every SDK switch that exists in Amplitude-Swift 1.20.0 off (US region, sessions-only autocapture, remote config and diagnostics off, IP, city, DMA, carrier, IDFV). No Amplitude key literal appears in source, and `project.yml` keeps `AMPLITUDE_API_KEY` empty.
+- The SDK 1.20.0 `TrackingOptions` has no switch for lat-lng or advertising IDs, and the sources never read them. The guard keeps that true; the brief's "off" for those is met by absence, not by a setting.
+- `.github/workflows/apple.yml`: added the step "Analytics privacy rule tests". `scripts/test_ci_covers_guards.py` requires every guard to run in CI.
+
+### Verified
+- `swift test` in `Packages/InfinitumKit`: 146 tests, 0 failures.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 100 tests, OK (6 skipped). Includes the new guard.
+- `xcodegen generate` (2.49.0): `project.yml` unchanged, no tree diff from generation.
+- `xcodebuild` iOS Simulator Debug, `CODE_SIGNING_ALLOWED=NO`, all 8 app schemes: no `error:` lines and no `BUILD FAILED`. The `-quiet` flag prints no `BUILD SUCCEEDED` line, so this is by absence of errors.
+- The only compiler warning is the known `_ =` on `amplitude.track` in `ProductAnalytics.swift`, William's call.
+
+### Not verified
+- The Release macOS build and the launch check on a built `.app`. Not run this round (the launch check needs approval to run built binaries).
+
+### Blocked (unchanged)
+- Cumulus ID `provider=` hint and account-deletion route (infinitum-nexus).
+- Per-product `privacyURL` and `accountDeletionURL`, HRVST consent gate (store rule 5), and the Fabric, FirmWallet and Firmament icon sets (William).
+- New apps from the brief (Cumulus://Cloud, Spectre, GNOSIS, ei·det·ic, HRVST, Nøde) need product URLs, client IDs and icon art that only William can supply. Not scaffolded this round.
+
+### Working tree
+- Clean after this round's commit. The `_ =` line in `ProductAnalytics.swift` is still in the source and still William's call. No icon churn this round.
+
+### Next step
+- Run `scripts/check-macos-launch.sh` on a Release `.app` with approval.
+- William: decide the `_ =` line, the icon sets, the per-product URLs and the HRVST gate.
+
 ## IOSNONMIL round 1 (2026-12-04 11:19 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.

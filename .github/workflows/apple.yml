@@ -97,6 +97,9 @@ jobs:
       - name: Amplitude package pin tests
         run: python3 scripts/test_package_pins.py
 
+      - name: Analytics privacy rule tests
+        run: python3 scripts/test_analytics_privacy.py
+
       - name: CI coverage tests (every guard runs here)
         run: python3 scripts/test_ci_covers_guards.py
 
