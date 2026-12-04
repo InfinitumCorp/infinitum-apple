@@ -16,3 +16,4 @@ xcuserdata/
 *.cer
 *.p8
 .DS_Store
+__pycache__/
