@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 77 (2026-12-04 14:34 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. This is the first round since 2026-12-03 where `xcodegen` is on the Mac (`/Users/infinitumcorporation/.local/bin/xcodegen`), so the generate and simulator checks that were blocked for rounds 62 to 76 were run.
+
+### Verified
+- `xcodegen generate`: project written to `Infinitum.xcodeproj`. No tracked file changed (the generated project is git-ignored).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests`, `OK (skipped=6)`.
+- `swift test --package-path Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+- `xcodebuild -scheme <app> -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build`: exit 0 for all 8 schemes: Architect, Fabric, Firmament, FirmWallet, Metatron, Scalvs, Veil, VeilVPN.
+
+### Not verified
+- Release macOS build, `otool -l` for LC_RPATH, and `scripts/check-macos-launch.sh` were not run this round.
+- `node --test Extensions/Architect/tests/*.test.mjs` was not rerun this round.
+- The GitHub MCP server (`plugin:github:github`) failed to connect. Not needed.
+- Shell note: compound commands and `cat` on the brief were gated. Single plain commands ran.
+
+### Found
+- No unblocked code item. The list is unchanged from round 76: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py`. Each needs William's value or decision.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Blocked (unchanged)
+- William: product URLs, icon art, HRVST consent gate, the `_ =` line, new-app client ids.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- Run the Release macOS build with `CODE_SIGNING_ALLOWED=NO`, then `otool -l` on the binary and `scripts/check-macos-launch.sh`, in a later round. Then write `SUMMARY-ios-nonmil-2026-12-04.md`.
+
 ## IOSNONMIL round 76 (2026-12-04 14:32 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. Round 75's entry was still uncommitted in the working tree, so this commit includes it.
