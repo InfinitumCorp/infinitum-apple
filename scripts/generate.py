@@ -246,6 +246,7 @@ def project_yml() -> str:
     ]
     for p in PRODUCTS:
         t = p["target"]
+        activity = f"app.infinitum.{p['id']}.browse"
         lines += [
             f"  {t}:",
             "    type: application",
@@ -267,6 +268,9 @@ def project_yml() -> str:
             "        AmplitudeAPIKey: $(AMPLITUDE_API_KEY)",
             "        UILaunchScreen: {}",
             "        ITSAppUsesNonExemptEncryption: false",
+            # Handoff to other devices (Packages/InfinitumKit Continuity.swift). iOS and macOS need
+            # the type declared here before the app can advertise it.
+            f"        NSUserActivityTypes: [{yaml_str(activity)}]",
         ]
         if p.get("callbackScheme"):
             lines += [

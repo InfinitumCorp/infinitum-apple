@@ -82,6 +82,9 @@ jobs:
       - name: Generator line endings and drift tests
         run: python3 scripts/test_generate_newlines.py
 
+      - name: Handoff activity type tests
+        run: python3 scripts/test_continuity_activity.py
+
       - name: Private API tests
         run: python3 scripts/test_private_apis.py
 
