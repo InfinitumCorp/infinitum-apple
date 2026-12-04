@@ -1,8 +1,8 @@
 # IOSNONMIL Progress
 
 - 2026-12-04 10:00 - Round 1 started. Initiating Cumulus://Cloud app scaffolding.
-2026-12-04 16:20 - Round 2 started. Implemented mock Cumulus ID authentication flow in Cumulus://Cloud.
+- 2026-12-04 16:20 - Round 2 started. Implemented mock Cumulus ID authentication flow in Cumulus://Cloud.
 - 2026-12-04 16:30 - Round 3: Implemented real Cumulus ID authentication UI in Cumulus://Cloud using shared InfinitumKit/AppModel. xcodegen missing; project not rebuilt.
+- 2026-12-04 16:24 - Round 4: Verified code status, build tools not found locally, project.yml/targets verified as up-to-date by generation script, InfinitumKit tests pass.
 - 2026-12-04 16:50 - Round 5: Added SettingsView with sign-out and delete account functionality to Cumulus://Cloud. Embedded Navigation into ContentView to support Settings navigation.
-2026-12-04 16:24
- - Round 4: Verified code status, build tools not found locally, project.yml/targets verified as up-to-date by generation script, InfinitumKit tests pass.
+- 2026-12-04 17:15 - Round 6: Regenerated project files with scripts/generate.py and verified that apps build successfully with xcodebuild.
