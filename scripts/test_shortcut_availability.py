@@ -28,7 +28,7 @@ class ShortcutAvailabilityTests(unittest.TestCase):
     def test_the_intent_uses_opens_intent_only_at_ios18_macos15(self) -> None:
         self.assertIn("OpenURLIntent", self.text)
         self.assertIn("OpensIntent", self.text)
-        for decl in ("public struct OpenProductIntent", "public enum OpenProductError"):
+        for decl in ("public struct OpenProductIntent", "public struct OpenPrivacyPolicyIntent", "public enum OpenProductError"):
             ann = annotation_above(self.text, decl)
             self.assertIn("iOS 18.0", ann, f"{decl} must be annotated iOS 18.0 (got {ann!r})")
             self.assertIn("macOS 15.0", ann, f"{decl} must be annotated macOS 15.0 (got {ann!r})")
