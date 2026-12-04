@@ -4,6 +4,29 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 17 (2026-12-04 12:27 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, as before. Branch `feat/ios-nonmil-2026-12-04`.
+- No unblocked code item. The brief's open items still need William (product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST gate, the `_ =` line in `ProductAnalytics.swift`) or infinitum-nexus (Cumulus ID `provider=` hint and delete route).
+- `SUMMARY-ios-nonmil-2026-12-04.md` is not written. The brief asks for it in the final hours, and this run is about an hour in, so it waits.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root, Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `swift test --package-path Packages/InfinitumKit`: every suite passed, including `AppModelCallbackNetworkTests`, `AppModelSignInNetworkTests`, `AppModelSystemStartTests`, `CumulusIDNetworkTests` and `SignInProvidersTests`. The run ended with "All tests" passed and no failure lines.
+
+### Not verified
+- Simulator and Release builds, and the launch check on a built `.app`. Not rerun this round. No Swift, project or Info.plist source changed.
+
+### Blocked (unchanged)
+- Everything in round 16's Blocked list.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 16 (2026-12-04 12:26 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
