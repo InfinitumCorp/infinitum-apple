@@ -4,6 +4,31 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 16 (2026-12-04 12:26 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Checked
+- Brief rules against the code, one by one:
+  - Sign-in copy: "Sign in with Cumulus ID" and "Create a Cumulus ID" in the same flow (`Screens.swift:57`, `AuthWebView.swift:14`). No app-local passcode or password.
+  - Amplitude: `ProductAnalytics.configuration` sets US region, `autocapture: .sessions`, remote config off, diagnostics off. `trackingOptions()` disables IP, city, DMA, carrier and IDFV. The SDK (`TrackingOptions.swift`) exposes no switch for advertising IDs or lat/lng, so there is nothing more to turn off in code. Page views carry domain and path only.
+- Brief priority items 1 to 3 (Metatron, Scalvs, Architect) are existing apps. Their native shell is the shared `InfinitumKit` wrapper. The Metatron home/business/personal dashboard lives on the product site (`mttrn.app`), so no native change is in scope.
+- Items 4 to 12 are new apps. They need a Cumulus ID client id and a product home URL per app (`scripts/generate.py` PRODUCTS), and the brief says to wait for William's inputs. Nothing scaffolded.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root, Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+
+### Not verified
+- Simulator and Release builds, and the launch check on a built `.app`. Not rerun this round. No Swift, project or Info.plist source changed.
+
+### Blocked (unchanged)
+- Everything in the round 15 Blocked list: William (product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST gate, the `_ =` line in `ProductAnalytics.swift`), infinitum-nexus (Cumulus ID `provider=` hint and delete route), and the harness refusal of a built `.app` run.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 15 (2026-12-04 12:24 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
