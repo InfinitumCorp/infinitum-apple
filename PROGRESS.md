@@ -4,6 +4,31 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 5 (2026-12-04 11:57 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
+
+### Checked
+- No unblocked code item fits one round. Every open item in "Blocked" below needs William (URLs, icon art, HRVST gate, the `_ =` line), infinitum-nexus (Cumulus ID `provider=` hint and delete route), or an approval the harness has refused (running a built `.app`). Nothing was scaffolded for the new apps, per the brief's rule to wait for William's inputs.
+- Privacy manifests: all 8 apps declare `NSPrivacyTracking` false with no tracking domains. Scalvs declares Device ID and Analytics for Amplitude, which matches the SDK's device id.
+
+### Verified
+- `xcodegen generate --spec project.yml`: `project.yml` has no diff afterward. It printed "No ... settings found" lines, the same as earlier rounds' generator output.
+- `xcodebuild` iOS Simulator Debug, `CODE_SIGNING_ALLOWED=NO`, one scheme at a time: BUILD SUCCEEDED for all 8 apps (Scalvs, Metatron, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 0 failures.
+
+### Not verified
+- The Release macOS build and the launch check on a built `.app` (`scripts/check-macos-launch.sh`). Not run this round, as before.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` (includes the Fabric, FirmWallet and Firmament placeholders from round 87). William's call.
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift`: the `_ =` on `amplitude.track`. William's call.
+
+### Next step
+- Unchanged: William supplies the URLs, the icon sets, and the HRVST gate decision. A person runs `scripts/check-macos-launch.sh` on a Release `.app`.
+
 ## IOSNONMIL round 4 (2026-12-04 11:50 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
