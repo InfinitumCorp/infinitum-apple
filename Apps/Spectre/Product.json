@@ -1,0 +1,18 @@
+{
+  "id": "spectre",
+  "name": "+SPCTR™",
+  "tagline": "Intelligent CRM for the Infinitum ecosystem.",
+  "clientId": "spectre-ios",
+  "home": "https://spectre.infinitumcorporation.ai",
+  "mirrors": [],
+  "issuers": [
+    "https://id.cumuluscloud.app",
+    "https://ru.id.cumuluscloud.app"
+  ],
+  "inAppHosts": [
+    "www.spectre.infinitumcorporation.ai"
+  ],
+  "signIn": "embedded",
+  "analytics": true,
+  "handoffFragment": false
+}

@@ -61,6 +61,10 @@ PRODUCTS = [
          tagline="Storage, compute, and identity for the Infinitum ecosystem.",
          clientId="cumulus-ios", home="https://cumuluscloud.app", inAppHosts=["www.cumuluscloud.app"],
          analytics=True, category="public.app-category.utilities"),
+    dict(target="Spectre", id="spectre", name="+SPCTR™",
+         tagline="Intelligent CRM for the Infinitum ecosystem.",
+         clientId="spectre-ios", home="https://spectre.infinitumcorporation.ai", inAppHosts=["www.spectre.infinitumcorporation.ai"],
+         analytics=True, category="public.app-category.business"),
 ]
 
 INK = (0x11, 0x18, 0x20)
