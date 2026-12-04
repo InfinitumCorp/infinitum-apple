@@ -11,7 +11,16 @@ struct ContentView: View {
 
     var body: some View {
         if let session = model.session {
-            WebView(url: URL(string: "https://veil.infinitumcorporation.ai")!)
+            NavigationView {
+                WebView(url: URL(string: "https://veil.infinitumcorporation.ai")!)
+                    .toolbar {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            NavigationLink(destination: SettingsView(model: model)) {
+                                Image(systemName: "gear")
+                            }
+                        }
+                    }
+            }
         } else {
             VStack {
                 Image(systemName: "eye.slash")
