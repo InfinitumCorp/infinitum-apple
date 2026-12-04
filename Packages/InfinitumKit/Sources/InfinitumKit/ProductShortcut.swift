@@ -29,7 +29,7 @@ public enum ProductShortcut {
 #if canImport(AppIntents)
 /// "Open <product>" as an App Intent. It opens the product home page in the default browser,
 /// so it works signed out. It shows up in the Shortcuts app once the app is installed.
-@available(iOS 17.0, macOS 14.0, *)
+@available(iOS 17.0, macOS 15.0, *)
 public struct OpenProductIntent: AppIntent {
     public static var title: LocalizedStringResource = "Open Product"
     public static var description = IntentDescription(
@@ -50,7 +50,7 @@ public struct OpenProductIntent: AppIntent {
 }
 
 /// The reason the shortcut could not open a page. Shown by Shortcuts instead of a silent failure.
-@available(iOS 17.0, macOS 14.0, *)
+@available(iOS 17.0, macOS 15.0, *)
 public enum OpenProductError: Error, CustomLocalizedStringResourceConvertible {
     case noHomePage
 
