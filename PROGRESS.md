@@ -2,6 +2,31 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 72 (2026-12-04 14:27 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 71: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift:50`, and the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS. Each needs William's value or decision.
+- Brief rules checked against the source this round, all matching:
+  - Amplitude is pinned to `exact: "1.20.0"` in `Packages/InfinitumKit/Package.swift`.
+  - `analytics` is `true` for Architect, Fabric, FirmWallet, Firmament, Metatron and Scalvs, and `false` for Veil and VeilVPN (`Apps/*/Product.json`). HRVST has no product yet.
+  - `ProductAnalytics.configuration` sets US region, sessions-only autocapture, remote config off, diagnostics off, IP, city, DMA, carrier and IDFV off, and COPPA control on (advertising id off). `ProductAnalyticsConfigTests.swift` asserts each switch.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Verified
+- Source and config checks above only. No build or test was rerun, because no Swift, `project.yml` or Info.plist source has changed since round 71, where the suites were green.
+
+### Not verified
+- The Release macOS build, `otool -l` on the Release binary, and `scripts/check-macos-launch.sh` still need William's approval, as before.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- William decides the blocked items. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours. Rounds 36 to 72 have produced no code item, so the overnight loop should pause until William replies.
+
 ## IOSNONMIL round 71 (2026-12-04 14:24 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. xcodegen is now on this Mac (`/Users/infinitumcorporation/.local/bin/xcodegen`), so the simulator builds that rounds 62 to 66 could not reach were run this round.
