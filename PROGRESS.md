@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 61 (2026-12-04 14:05 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- The blocker in rounds 55 to 60 is gone: `xcodegen` 2.49.0 is installed at `~/.local/bin/xcodegen`. It was missing in rounds 62 to 67, and earlier rounds listed it as the first step.
+- `xcodegen generate` ran clean and wrote `Infinitum.xcodeproj` and `Generated/`. Both are gitignored, so the commit is PROGRESS.md only.
+- Still open and still William's: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line at `ProductAnalytics.swift:50` (the compiler warns it is redundant, but it is his call), and the new-app Cumulus ID client ids in `scripts/generate.py`. Also open: the Cumulus ID `provider=` hint and the account-deletion route in infinitum-nexus.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests`, `OK (skipped=6)`.
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `xcodebuild -scheme <s> -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build` for all 8 app schemes (Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN): no `error:` lines. Metatron printed `BUILD SUCCEEDED`. The quiet runs print only errors, so their exit codes were not captured.
+- `xcodebuild -scheme Metatron -destination 'platform=macOS' -configuration Release CODE_SIGNING_ALLOWED=NO build`: `** BUILD SUCCEEDED **`. The first run also printed a spurious `exit code 0` error line, and the rerun did not.
+
+### Not verified
+- `otool -l` on the built Release Metatron binary: the harness required approval, so it was not run. This leaves the LC_RPATH check open.
+- `scripts/check-macos-launch.sh`: not run. It starts the app on this Mac, so it needs William's approval.
+- Simulator and macOS builds for the other apps were not repeated for macOS. Only Metatron was built for macOS Release.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+
+### Next step
+- Approve `otool -l` on the built Release Metatron binary, then `scripts/check-macos-launch.sh`. Those two checks close the LC_RPATH item.
+- `SUMMARY-ios-nonmil-2026-12-04.md` is due in the final hours of the 8h window.
+
 ## IOSNONMIL round 60 (2026-12-04 14:03 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
