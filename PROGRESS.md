@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 33 (2026-12-04 13:11 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open items are unchanged from round 32: product URLs and icon art (William), the HRVST consent gate (William), the `_ =` line at `ProductAnalytics.swift:48` (William's call), the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS (William), and the infinitum-nexus `provider=` hint and deletion route. Scaffolding a target without its client id would ship a sign-in that cannot work, so none was added.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+- Shell note: in this session the harness asked for approval on plain `ls`, `otool` and `cd && ...` calls, and refused the `ls` of the parent workspace. `git status` and the test runners ran.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `swift test --package-path Packages/InfinitumKit`: `Executed 146 tests, with 0 failures (0 unexpected)`.
+
+### Not verified
+- `otool -l` on `build/dd-macos/Build/Products/Release/Metatron.app/Contents/MacOS/Metatron` (LC_RPATH, round 32's next step). The harness requires approval for `otool`, so it was not run.
+- `xcodegen generate`, the Simulator builds and the Release macOS builds were not rerun. No Swift, `project.yml` or Info.plist source changed since round 15.
+- `scripts/check-macos-launch.sh` was not run. It needs William's approval.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool` on the built Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- William decides the blocked items. Once approval exists, run `otool -l` on the Release Metatron binary for LC_RPATH, then the launch check. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 32 (2026-12-04 13:08 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. The xcodegen blocker from rounds 15 to 31 is gone: `xcodegen` 2.49.0 is installed at `~/.local/bin/xcodegen`.
