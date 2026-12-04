@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 41 (2026-12-04 13:28 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item that fits one round. The open items are unchanged from round 40: product URLs (`privacyURL`, `accountDeletionURL`) and icon art (William), the HRVST consent gate (William), the `_ =` line on `amplitude.track` in `ProductAnalytics.swift` (William's call), the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS (William), and the infinitum-nexus `provider=` hint and deletion route. Scaffolding a target without its client id would ship a sign-in that cannot work, so none was added.
+- Analytics config re-read against the brief: US region, `autocapture: .sessions`, remote config and diagnostics off, IP, city, DMA, carrier and IDFV off, `enableCoppaControl` on. VEIL has `analytics=False` and no key reaches its Info.plist. Both are covered by existing tests, so there was nothing to add.
+- Sign-in copy ("Sign in with Cumulus ID" and "Create a Cumulus ID") is present in `Screens.swift` and `AuthWebView.swift`. The mirror and issuer fallbacks are in `ProductConfig.swift`.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 103 tests, OK (6 skipped).
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `xcodegen generate` and the Simulator builds were not rerun. No Swift, `project.yml` or Info.plist source changed in this round.
+- The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` were not run. They still need approval.
+- `SUMMARY-ios-nonmil-2026-12-04.md` does not exist yet. It is due in the final hours.
+
+### Blocked (unchanged)
+- William: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- William decides the blocked items. Then run the Release launch check, and write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 40 (2026-12-04 13:26 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One code increment: the lat-lng guard.
