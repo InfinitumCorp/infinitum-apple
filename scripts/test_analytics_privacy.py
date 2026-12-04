@@ -111,6 +111,21 @@ class AnalyticsPrivacyTests(unittest.TestCase):
         self.assertIsNotNone(match, "project.yml must declare AMPLITUDE_API_KEY")
         self.assertEqual(match.group(1), "", "the committed default must be empty (analytics off)")
 
+    def test_veil_targets_get_no_amplitude_key(self) -> None:
+        # Brief: "HRVST and VEIL get no Amplitude". The key must not reach their Info.plist.
+        text = PROJECT_YML.read_text(encoding="utf-8")
+        for target in ("Veil", "VeilVPN"):
+            block = re.search(rf"^  {target}:\n(.*?)(?=^  \S|\Z)", text, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(block, f"project.yml must declare target {target}")
+            self.assertNotIn("AmplitudeAPIKey", block.group(1), f"{target} must not get an Amplitude key")
+
+    def test_commercial_targets_keep_the_key(self) -> None:
+        text = PROJECT_YML.read_text(encoding="utf-8")
+        for target in ("Scalvs", "Metatron", "Architect", "Fabric", "FirmWallet", "Firmament"):
+            block = re.search(rf"^  {target}:\n(.*?)(?=^  \S|\Z)", text, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(block, f"project.yml must declare target {target}")
+            self.assertIn("AmplitudeAPIKey: $(AMPLITUDE_API_KEY)", block.group(1), f"{target} lost its key")
+
     def test_checker_flags_a_bad_source(self) -> None:
         bad = 'import AdSupport\nlet id = ASIdentifierManager.shared().advertisingIdentifier\n'
         self.assertIn("AdSupport", forbidden_hits(bad))

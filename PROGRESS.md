@@ -4,6 +4,27 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 3 (2026-12-04 11:45 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.
+
+### Done
+- Brief rule "HRVST and VEIL get no Amplitude" was only enforced at runtime (`analytics: false` in `Apps/Veil*/Product.json`). The generator still wrote `AmplitudeAPIKey: $(AMPLITUDE_API_KEY)` into the Info.plist of Veil and VeilVPN. `scripts/generate.py` now writes that key only for products with `analytics=True`. `project.yml` changed by exactly the two removed Veil lines.
+- `scripts/test_analytics_privacy.py`: two new tests. `test_veil_targets_get_no_amplitude_key` fails if Veil or VeilVPN gets the key. `test_commercial_targets_keep_the_key` fails if one of the six analytics apps loses it.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped).
+- `swift test` in `Packages/InfinitumKit`: 146 tests, 0 failures.
+- `xcodegen generate`, then `xcodebuild` iOS Simulator Debug, `CODE_SIGNING_ALLOWED=NO`, scheme Veil and scheme VeilVPN: BUILD SUCCEEDED. Those builds ran with `Generated/Veil-Info.plist` and `Generated/VeilVPN-Info.plist` free of `AmplitudeAPIKey`. The six commercial plists still have it (checked by grep on `Generated/`).
+- The only compiler warning is still the known `_ =` on `amplitude.track` in `ProductAnalytics.swift`, William's call.
+
+### Not verified
+- The other six iOS Simulator schemes and the Release macOS builds were not rebuilt this round. The change only touches Veil's Info.plist, and the Swift sources are unchanged.
+- The launch check on a built `.app` (needs approval, as before).
+
+### Next step
+- William: decide the `_ =` line, the icon sets, the per-product URLs and the HRVST gate.
+
 ## IOSNONMIL round 2 (2026-12-04 11:25 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.

@@ -258,7 +258,12 @@ def project_yml() -> str:
             f"      path: Generated/{t}-Info.plist",
             "      properties:",
             f"        CFBundleDisplayName: {yaml_str(p['name'])}",
-            "        AmplitudeAPIKey: $(AMPLITUDE_API_KEY)",
+        ]
+        # Only commercial products with analytics get the key. VEIL (analytics=False) gets no
+        # AmplitudeAPIKey at all, so AppModel reads nil and no Amplitude SDK is started.
+        if p["analytics"]:
+            lines += ["        AmplitudeAPIKey: $(AMPLITUDE_API_KEY)"]
+        lines += [
             "        UILaunchScreen: {}",
             "        ITSAppUsesNonExemptEncryption: false",
         ]

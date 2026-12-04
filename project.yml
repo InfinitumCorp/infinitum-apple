@@ -267,7 +267,6 @@ targets:
       path: Generated/Veil-Info.plist
       properties:
         CFBundleDisplayName: "VEIL</>™"
-        AmplitudeAPIKey: $(AMPLITUDE_API_KEY)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
     settings:
@@ -299,7 +298,6 @@ targets:
       path: Generated/VeilVPN-Info.plist
       properties:
         CFBundleDisplayName: "VEIL</>™ VPN"
-        AmplitudeAPIKey: $(AMPLITUDE_API_KEY)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
     settings:
