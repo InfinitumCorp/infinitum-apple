@@ -138,6 +138,11 @@ struct ProductScreen: View {
             Menu {
                 if let who = session.displayName { Text("Signed in as \(who)") }
                 Button("Open in Browser") { AppModel.openExternally(web.webView?.url ?? model.home) }
+                // Share the public page (or the home page when this one is private). Same privacy
+                // rules as Handoff: see Continuity.shareLink.
+                ShareLink(item: Continuity.shareLink(current: web.webView?.url, product: model.product)) {
+                    Text("Share Page")
+                }
                 #if os(macOS)
                 if let ext = model.product.safariExtension {
                     Button("Turn On the Safari Extension…") { SafariExtension.showSettings(ext) }

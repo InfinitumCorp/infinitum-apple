@@ -66,4 +66,25 @@ final class ContinuityTests: XCTestCase {
         XCTAssertEqual(entry.contentURL, URL(string: "https://scalvs.app"))
         XCTAssertEqual(entry.keywords, ["Infinitum", "SCALVS.ai", "scalvs"])
     }
+
+    func testShareLinkIsTheCurrentPageWhenItIsPublic() {
+        let url = URL(string: "https://scalvs.app/agents?session=abc")!
+        XCTAssertEqual(Continuity.shareLink(current: url, product: product), URL(string: "https://scalvs.app/agents"))
+    }
+
+    func testShareLinkFallsBackToTheHomePageForAPrivatePage() {
+        let account = URL(string: "https://scalvs.app/account/billing")!
+        XCTAssertEqual(Continuity.shareLink(current: account, product: product), URL(string: "https://scalvs.app"))
+    }
+
+    func testShareLinkFallsBackToTheHomePageWhenThereIsNoPage() {
+        XCTAssertEqual(Continuity.shareLink(current: nil, product: product), URL(string: "https://scalvs.app"))
+    }
+
+    func testShareLinkNeverCarriesCredentials() {
+        let url = URL(string: "https://user:secret@scalvs.app/agents")!
+        let link = Continuity.shareLink(current: url, product: product)
+        XCTAssertNil(link.user)
+        XCTAssertNil(link.password)
+    }
 }

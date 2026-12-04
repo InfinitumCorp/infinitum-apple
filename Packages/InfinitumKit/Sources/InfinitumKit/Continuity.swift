@@ -32,6 +32,13 @@ public enum Continuity {
         parts.fragment = nil
         return parts.url
     }
+
+    /// The link the "Share Page" action sends. It is the current page when that page may leave
+    /// the device, otherwise the product's public home page. Sharing never exposes a private page.
+    public static func shareLink(current: URL?, product: ProductConfig) -> URL {
+        if let current, let shareable = shareableURL(current, product: product) { return shareable }
+        return shareableURL(product.home, product: product) ?? product.home
+    }
 }
 
 /// The Spotlight entry for a product: its name, tagline and home page. Only public product
