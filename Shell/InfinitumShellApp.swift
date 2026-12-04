@@ -9,6 +9,7 @@ struct InfinitumShellApp: App {
     var body: some Scene {
         WindowGroup(model.product.name) {
             RootView(model: model)
+                .onAppear { SpotlightIndexer.index(product: model.product) }
         }
         #if os(macOS)
         .defaultSize(width: 1280, height: 820)
