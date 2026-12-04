@@ -8,7 +8,7 @@ struct SettingsView: View {
         Form {
             Section(header: Text("Account")) {
                 if let session = model.session {
-                    Text("Signed in as: \(session.email)")
+                    Text("Signed in with Cumulus ID")
                     Button("Sign out", role: .destructive) {
                         model.signOut()
                     }
