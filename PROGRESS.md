@@ -4,6 +4,34 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 9 (2026-12-04 12:08 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change. `xcodegen` is now installed (`~/.local/bin/xcodegen`), which clears the install blocker from rounds 62 to 67.
+
+### Checked
+- Amplitude settings against the brief, using the resolved SDK 1.20.0 source: `ProductAnalytics.swift` sets `autocapture: .sessions`, remote config and diagnostics off, US zone, and turns off IP, city, DMA, carrier and IDFV. The SDK has no advertising-ID or lat/lng collection to switch off, so there is nothing more to disable. No code change.
+
+### Done
+- `xcodegen generate --spec project.yml`: the project regenerated. No tracked source changed; the only diff is the icon PNG churn.
+- `xcodebuild` Release, macOS, `CODE_SIGNING_ALLOWED=NO`, scheme Metatron: BUILD SUCCEEDED. The build output is under `build/`, which is gitignored.
+- `xcodebuild` Debug, iOS Simulator, scheme Metatron: BUILD SUCCEEDED.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `otool -l` on the Release Metatron binary, and the launch check `scripts/check-macos-launch.sh`. Both were denied as needing approval in this session, so they were not retried. They are the only open checks from round 6.
+- The other 7 apps' Simulator builds were not rerun this round. Only Metatron was rebuilt after regeneration. Round 7 had all 8 passing with no source change since round 5.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list: the URLs, the icon sets (Fabric, FirmWallet, Firmament), the HRVST gate decision, the `_ =` decision in `ProductAnalytics.swift`, and the Cumulus ID `provider=` hint and deletion route in infinitum-nexus.
+
+### Next step
+- A person, or a session where launch and `otool` are approved, runs `otool -l build/dd-macos/Build/Products/Release/Metatron.app/Contents/MacOS/Metatron | grep -A2 LC_RPATH` and `scripts/check-macos-launch.sh` on that binary.
+- William decides the blocked items above.
+
 ## IOSNONMIL round 8 (2026-12-04 12:03 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
