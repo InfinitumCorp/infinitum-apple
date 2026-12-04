@@ -4,5 +4,6 @@ One line per user-visible change, newest first. Each line has a test or guard be
 
 ## Unreleased
 
+- Shortcuts: "Open <product>" opens the app's public home page from the Shortcuts app and Siri, signed out. It never opens a page with credentials or a private path. (`ProductShortcut`, `OpenProductIntent`, `ProductShortcutTests`)
 - Spotlight: every Infinitum app adds its public name, tagline and home page to the device search index, so searching an app's name finds it. No account data or private pages are indexed. (`SpotlightIndexer`, `SpotlightIndexerTests`)
 - Handoff: the product page you are reading can be opened on your other Apple devices. Sign-in, account, settings and API pages, and any query or fragment, stay on this device. (`ContinuityActivity`, `ContinuityTests`, `scripts/test_continuity_activity.py`)
