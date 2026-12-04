@@ -4,6 +4,32 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 12 (2026-12-04 12:14 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, as before. Round 11's test commit is in `HEAD`.
+- No passcode, PIN or password UI or logic in `Apps/` or `Packages/`. The one hit in `Packages/` is the Keychain query constant `kSecClassGenericPassword` in `SessionStore.swift`, which stores the session token, not a user password. Brief rule "no app-local passcode" holds.
+
+### Checked
+- Brief rules against the code and the guards from rounds 1 to 11: Cumulus ID sign-in with the create path, Amplitude settings, Veil and VeilVPN with no Amplitude key, Pillow-gated guards in CI. No gap found.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures, one run (`Executed 146 tests, with 0 failures`).
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK, 0 skipped.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `xcodegen generate`, the Simulator and Release builds, and the launch check were not rerun. No app, `project.yml` or Swift product source changed this round.
+- The `python3 -I` run (Pillow hidden) was not repeated; round 6 chose the non-`-I` run as the reference.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. Nothing else is unblocked for code work in this repo.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`.
+
 ## IOSNONMIL round 11 (2026-12-04 12:12 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One increment: commit the round 10 test hardening, which was still uncommitted in the working tree, after re-running the suites. No product code changed.
