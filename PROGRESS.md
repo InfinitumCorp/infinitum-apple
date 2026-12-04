@@ -2,6 +2,60 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 28 (2026-12-04 12:54 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item that can ship safely this round. Checked the brief's open code items against the tree:
+  - Metatron's home / business / personal dashboard: `Apps/Metatron/Product.json` is a web wrapper (`signIn: embedded`, `inAppHosts: www.mttrn.app`). The dashboard is served by mttrn.app, not this repo.
+  - Brief items 4 to 12 (Cumulus://Cloud, Spectre, GNOSIS, ei·det·ic, HRVST, Nøde, and the new Firmament and FirmWallet targets) need new `PRODUCTS` entries in `scripts/generate.py`. Each needs a Cumulus ID client id, which the store rules say is William's to supply, and must not be invented. Scaffolding them now would ship a target that cannot sign in.
+  - `ProductAnalytics.swift`: the Amplitude settings match the brief (US region, autocapture `.sessions` only, remote config off, diagnostics off, IP, city, DMA, carrier and IDFV tracking off, public key from config). The `_ =` line at `ProductAnalytics.swift:48` is the one William decides. `AmplitudeSwift` has two `track` overloads: one returns `Amplitude`, the other returns `Void` (`Amplitude.swift:243` and `:680`). The line compiles and the tests pass.
+  - Sign-in screen: "Sign in with Cumulus ID" and "Create a Cumulus ID" are both present (`Screens.swift:53,57`), as the store rules require. Delete account and the privacy link stay hidden until their URLs are set (`Screens.swift:148,154,157`).
+- Working tree: `git status` ran as a plain command this round. The icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` is still uncommitted, as in rounds 25 to 27. Left uncommitted.
+- Shell note: a single Bash command that chained `cd` with `;` or `&&` and `cat` was refused by the harness. Plain commands worked.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 102 tests, OK.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures (`Executed 146 tests, with 0 failures (0 unexpected)`).
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- `xcodegen generate` and the iOS Simulator and Release builds were not rerun. No Swift, `project.yml` or Info.plist source changed in this round or round 27, so the round 15 build results still describe the tree.
+- The GitHub MCP server (`plugin:github:github`) failed to connect this round. It was not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate (store rule 5), the `_ =` line in `ProductAnalytics.swift`, and the client ids for the new apps in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `scripts/check-macos-launch.sh` on a built Release `.app`.
+
+### Next step
+- William decides the blocked items. Once the new-app client ids arrive, the next builder round can scaffold the first new target (suggested: Cumulus://Cloud, brief item 4) through `scripts/generate.py`. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
+## IOSNONMIL round 27 (2026-12-04 12:52 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. Re-read `~/10h-qwen-free/STORE-LAUNCH-RULES.md` sections 0 to 5 and checked the two rules most likely to hide a store blocker:
+  - Section 0 (Cognito): a repo-wide search outside `PROGRESS*.md` finds Cognito only in the guard `scripts/test_no_cognito.py` (run in CI), in `SignInProvidersTests.swift` (asserts it is never offered), and in `AppModelProvidersTests.swift` (a server list stub that is filtered out). No env key, SDK or sign-in path.
+  - Section 3 (required-reason APIs): the Swift sources (excluding tests) have no `UserDefaults`, file-timestamp, boot-time or disk-space calls. The only hit is a comment in `SessionStore.swift`. The empty `NSPrivacyAccessedAPITypes` lists match the code. `scripts/test_required_reason_apis.py` guards this.
+- Still blocked on William or infinitum-nexus, as in round 26: product URLs, icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, the Cumulus ID `provider=` hint and the account-deletion route.
+- Working tree: `git status` needs approval in this harness, so it was not rerun. Rounds 25 and 26 recorded only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Verified
+- The repo-wide Cognito and required-reason searches above, run this round.
+
+### Not verified
+- The test suites (`swift test`, `unittest`, `node --test`) and the Simulator and Release builds were not rerun this round. No code changed, so the round 26 results still describe the tree.
+- The GitHub MCP server (`plugin:github:github`) failed to connect this round. It was not needed.
+
+### Blocked (unchanged)
+- Everything in round 26's Blocked list.
+
+### Next step
+- Unchanged: William decides the blocked items. A person runs `scripts/check-macos-launch.sh` on a Release `.app`, or approves that run. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 26 (2026-12-04 12:43 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
