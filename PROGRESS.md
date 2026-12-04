@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 3 (2026-12-04 15:20 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is the same as rounds 1 and 2: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS, and the `ru.<product>` mirror question. Each needs William's value or decision.
+- The brief's Amplitude rules were re-checked against source. `ProductAnalytics.swift` sets US region, `autocapture: .sessions`, remote config off, diagnostics off, COPPA control on, and disables IP, city, DMA, carrier and IDFV tracking. The key comes from `AmplitudeAPIKey` in Info.plist and is never hard-coded. `scripts/generate.py` gives `analytics=False` to VEIL and VeilVPN, and the key is written only for products with analytics on.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, left uncommitted.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (repo root): `Ran 103 tests in 14.936s`, `OK (skipped=6)`.
+- `swift test --package-path Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected) in 0.419 seconds`.
+
+### Not verified
+- `xcodegen generate` and the Simulator and macOS builds were not rerun this round. No Swift, `project.yml` or Info.plist source changed since round 2.
+- `node --test Extensions/Architect/tests/*.test.mjs` was not run this round.
+- `otool -l` and `scripts/check-macos-launch.sh` were not run.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app client ids in `scripts/generate.py` PRODUCTS, and whether the other apps need a `ru.<product>` mirror.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- The loop has repeated the same blocked list for about 60 rounds, so it should stop until William replies with the values above. A builder-sized item is not open without them.
+- Housekeeping, not done here: this file is over 256 KB, which is past the single-read limit. Move rounds 62 to 95 into an archive file. That also needs `scripts/test_no_cognito.py` updated, because several of those rounds mention Cognito in prose.
+
 ## IOSNONMIL round 2 (2026-12-04 15:18 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
