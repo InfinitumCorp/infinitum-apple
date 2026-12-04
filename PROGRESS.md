@@ -4,6 +4,27 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 1 (2026-12-04 11:19 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`.
+
+### Done
+- Committed `Packages/InfinitumKit/Tests/InfinitumKitTests/ProductAnalyticsConfigTests.swift`. It was left untracked on this branch. Its 8 tests check the Amplitude rules (US region, sessions-only autocapture, remote config and diagnostics off, IP/city/DMA/carrier/IDFV off, no key means no SDK, page view keeps domain and path only, non-web schemes dropped). No source change was needed; it matches `ProductAnalytics.swift`.
+
+### Verified
+- `xcodegen generate` (2.49.0, `~/.local/bin/xcodegen`) runs. It is no longer blocked. `Infinitum.xcodeproj` and `Generated/` are gitignored.
+- `swift test` in `Packages/InfinitumKit`: 146 tests, 0 failures (includes the 8 new analytics tests).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 92 tests, OK (6 skipped).
+- `xcodebuild` iOS Simulator Debug, `CODE_SIGNING_ALLOWED=NO`: BUILD SUCCEEDED for all 8 app schemes (Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN).
+
+### Not verified
+- The Release macOS build and the launch check on a built `.app` (`scripts/check-macos-launch.sh`). Not run this round.
+- The Cumulus ID, deletion route, and `privacyURL` items, which sit in other repos or wait on William (see Blocked below).
+
+### Next step
+- Run the Release macOS build for all 8 apps and `scripts/check-macos-launch.sh` on one built `.app`.
+- Still open for William: the `_ =` line in `ProductAnalytics.swift` and the HRVST consent gate.
+
 ## Current state (after round 64)
 
 - **Store rules** (`~/10h-qwen-free/STORE-LAUNCH-RULES.md`), covered by guards in `scripts/`:
