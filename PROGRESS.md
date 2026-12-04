@@ -2,6 +2,30 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 31 (2026-12-04 13:07 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open items are the same as round 30: product URLs and icon art (William), the HRVST consent gate (William), the `_ =` on `amplitude.track` at `ProductAnalytics.swift:48` (William's call), the new-app client ids in `scripts/generate.py` PRODUCTS (William), and the `provider=` hint and deletion route in infinitum-nexus. Scaffolding a target without its client id would ship a sign-in that cannot work, so none was added.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` (45 files). Left uncommitted.
+
+### Verified
+- `swift test --package-path Packages/InfinitumKit`: `Executed 146 tests, with 0 failures (0 unexpected)`.
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (repo root): 102 tests, OK.
+
+### Not verified
+- `node --test Extensions/Architect/tests/*.test.mjs` was not rerun this round. Last run: 82 tests, 82 pass (round 30).
+- `xcodegen generate` and the Simulator and Release builds were not rerun. No Swift, `project.yml` or Info.plist source changed since round 15.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `scripts/check-macos-launch.sh` on a built Release `.app`.
+
+### Next step
+- Unchanged: William decides the blocked items. Once the Cumulus://Cloud client id arrives, the next builder round can scaffold brief item 4 through `scripts/generate.py`. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 30 (2026-12-04 12:57 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
