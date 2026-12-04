@@ -93,9 +93,15 @@ def master_icon(p: dict) -> Image.Image:
     return im
 
 
-def write_json(path: Path, data) -> None:
+def write_text(path: Path, text: str) -> None:
+    """Writes text with LF line endings on every OS. Text mode on Windows writes CRLF, and the
+    committed files are LF, so a Windows run would dirty every generated file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
+
+
+def write_json(path: Path, data) -> None:
+    write_text(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def privacy_manifest(p: dict) -> bytes:
@@ -343,7 +349,7 @@ def main() -> int:
         if p.get("safari"):
             (ROOT / "Extensions" / p["safari"] / "PrivacyInfo.xcprivacy").write_bytes(safari_privacy_manifest())
         app_icon(p, app / "Assets.xcassets")
-    (ROOT / "project.yml").write_text(project_yml(), encoding="utf-8")
+    write_text(ROOT / "project.yml", project_yml())
     print(f"Wrote {len(PRODUCTS)} apps and project.yml")
     return 0
 

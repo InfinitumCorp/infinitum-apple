@@ -8,6 +8,7 @@ stays up. Each fake lives in its own temporary directory, outside the repo.
 import os
 import stat
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -34,6 +35,9 @@ def run_check(binary: Path, seconds: str = "3") -> subprocess.CompletedProcess:
     )
 
 
+# check-macos-launch.sh is a macOS script and these fakes are bash scripts. Windows has no Git
+# Bash on the bash in PATH (WSL's bash cannot read a Windows path), so the class runs on macOS CI only.
+@unittest.skipIf(sys.platform == "win32", "check-macos-launch.sh is macOS-only; covered by macOS CI")
 class LaunchCheckTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="launch-check-test-")

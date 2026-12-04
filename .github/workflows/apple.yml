@@ -79,6 +79,9 @@ jobs:
       - name: Generator keeps app icon art tests
         run: python3 scripts/test_icon_art_kept.py
 
+      - name: Generator line endings and drift tests
+        run: python3 scripts/test_generate_newlines.py
+
       - name: Private API tests
         run: python3 scripts/test_private_apis.py
 
