@@ -2,6 +2,38 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 95 (2026-12-04 15:10 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. The blocker that held rounds 62 to 94 is gone: `xcodegen` 2.49.0 is now installed at `~/.local/bin/xcodegen`.
+
+### Found
+- `xcodegen` was missing in every round from 62 to 94 and is present now, so the `project.yml` and build checks are no longer blocked by the tool.
+- The open list is otherwise unchanged: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS, and the `ru.<product>` mirror question. Each needs William's value or decision.
+
+### Changed
+- None to product code. `python3 scripts/generate.py` and `xcodegen generate` both ran, and neither changed a tracked file beyond the icon PNG churn already in the tree.
+
+### Verified
+- `python3 scripts/generate.py`: wrote 8 apps and `project.yml`. Warnings only: no `Branding/Fabric.png`, `FirmWallet.png` or `Firmament.png`, so the existing icons are kept.
+- `xcodegen generate`: `Created project at .../Infinitum.xcodeproj`. No errors.
+- `xcodebuild -scheme Metatron -destination 'generic/platform=macOS' -configuration Release CODE_SIGNING_ALLOWED=NO build -quiet`: no `error:` lines. Only known warnings: the `ld` `AmplitudeSwift.o` address ambiguity, "Traditional headermap style", and "not stripping binary because it is signed" for the Amplitude framework.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests in 13.200s`, `OK (skipped=6)`.
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected) in 0.364 seconds`.
+
+### Not verified
+- `otool -l` on the Release `Metatron.app` binary and `scripts/check-macos-launch.sh`. Both were refused: the DerivedData products folder is outside the session's allowed directory, and `otool` needed approval. The LC_RPATH check is still open.
+- The Release macOS build of the other 8 schemes and the iOS Simulator builds for each app were not rerun this round. Round 93 had Metatron on Simulator green.
+- Shell note: compound commands joined with `;`, `|` or `&&` and a `>` redirect to `/tmp` were refused as needing approval. Single plain commands ran.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app client ids in `scripts/generate.py` PRODUCTS, and whether the other apps need a `ru.<product>` mirror.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval needed: `otool -l` and `scripts/check-macos-launch.sh` on the Release `.app` binaries.
+
+### Next step
+- Approve `otool -l` and `scripts/check-macos-launch.sh` for the Release `Metatron.app`, then rerun the Release build for the other schemes so every app has a green macOS build.
+- William decides the blocked items, or supplies the client ids so the new targets can be scaffolded. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 94 (2026-12-04 15:08 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
