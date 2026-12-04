@@ -2,6 +2,35 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 40 (2026-12-04 13:26 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One code increment: the lat-lng guard.
+
+### Done
+- `scripts/test_analytics_privacy.py`: `FORBIDDEN_SWIFT` now bans Amplitude's `locationLat` and `locationLng` event fields. The brief keeps lat-lng off. The SDK only sends it when a caller passes it, and nothing in `Apps/`, `Packages/` or `Extensions/` uses either name (checked, excluding `.build`). Before, a later edit could have sent lat-lng and no guard would have caught it.
+- New checker test `test_checker_flags_a_lat_lng_field`. The guard now has 103 tests in total, one more than round 39.
+- Lat-lng is not a `TrackingOptions` switch in Amplitude-Swift 1.20.0 (checked `TrackingOptions.swift` and `Events/EventOptions.swift`). The `ProductAnalytics` docstring and the guard docstring already say it stays off by never being read.
+
+### Verified
+- `xcodegen generate` (2.49.0 at `~/.local/bin/xcodegen`): generated cleanly.
+- `xcodebuild -scheme <app> -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build`: `BUILD SUCCEEDED` for all 8 app schemes (Metatron, Scalvs, Architect, Fabric, Firmament, FirmWallet, Veil, VeilVPN). This closes the round 39 gap, where only Metatron was rebuilt after the shared-package COPPA change.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 103 tests, OK (6 skipped).
+- `swift test --package-path Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+
+### Not verified
+- The Release macOS build, `otool -l` and `scripts/check-macos-launch.sh` were not run. They still need approval.
+- `SUMMARY-ios-nonmil-2026-12-04.md` does not exist yet. It is due in the final hours.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+- Shell note: the harness refused a shell `for` loop over `$app` and a background `bash` script with approval. The eight builds were run one per call.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool -l` on the built Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- William decides the blocked items. Then run the Release launch check, and write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 39 (2026-12-04 13:25 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One code increment: the brief's advertising-ID rule was not fully met.

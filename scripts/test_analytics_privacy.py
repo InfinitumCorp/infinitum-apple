@@ -42,6 +42,9 @@ FORBIDDEN_SWIFT = [
     "setUserId",
     "setDeviceId",
     "identify(",
+    # Amplitude's lat-lng event fields. The brief keeps lat-lng off, and the SDK only sends it when a caller passes it.
+    "locationLat",
+    "locationLng",
 ]
 
 # Switches that exist in Amplitude-Swift 1.20.0 and must stay in their private (off) position.
@@ -131,6 +134,11 @@ class AnalyticsPrivacyTests(unittest.TestCase):
         bad = 'import AdSupport\nlet id = ASIdentifierManager.shared().advertisingIdentifier\n'
         self.assertIn("AdSupport", forbidden_hits(bad))
         self.assertIn("advertisingIdentifier", forbidden_hits(bad))
+
+    def test_checker_flags_a_lat_lng_field(self) -> None:
+        bad = "amplitude.track(eventType: \"x\", eventOptions: EventOptions(locationLat: 1.0, locationLng: 2.0))"
+        self.assertIn("locationLat", forbidden_hits(bad))
+        self.assertIn("locationLng", forbidden_hits(bad))
 
     def test_checker_flags_a_removed_switch(self) -> None:
         self.assertIn(".disableTrackCity()", missing_switches("Configuration(serverZone: .US)"))
