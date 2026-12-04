@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 67 (2026-12-04 14:19 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. This round checked the store rules sections the earlier rounds did not cover in one place:
+  - Section 1 (sign-in): the copy "Use your Cumulus ID, Google or Apple account" and the buttons "Sign in with Cumulus ID" and "Create a Cumulus ID" are in `Screens.swift` and `AuthWebView.swift`. No Google or Apple button is hard-coded. Direct buttons still wait on the `provider=` hint in infinitum-nexus, which is outside this clone.
+  - Section 3 (privacy): a `PrivacyInfo.xcprivacy` exists for all 8 app targets and for `Extensions/Architect`. `scripts/test_privacy_manifest.py` and `scripts/test_required_reason_apis.py` guard them.
+  - Section 5 (HRVST): still William's decision. No HRVST code was changed.
+- Source TODO and FIXME scan, now including `Packages/` and `Extensions/`: no hits. The only `fatalError` calls are in `ProductConfig.swift:112,117`. They guard a missing or invalid `Product.json` in the bundle, so they are intended.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: `Ran 103 tests in 13.174s`, `OK (skipped=6)`.
+
+### Not verified
+- `swift test`, `node --test`, `xcodegen generate`, the Simulator and Release builds, `otool -l` and `scripts/check-macos-launch.sh` were not rerun. No Swift, `project.yml` or Info.plist source changed since round 40.
+- The GitHub MCP server (`plugin:github:github`) failed to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval to run `otool -l` on the Release `.app` and `scripts/check-macos-launch.sh`.
+
+### Next step
+- William decides the blocked items. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours. The loop has produced no code item since round 40.
+
 ## IOSNONMIL round 66 (2026-12-04 14:17 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. The first build run since xcodegen was installed (round 61) that did not stop at the xcodegen gate.
