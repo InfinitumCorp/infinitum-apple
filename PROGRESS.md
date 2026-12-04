@@ -2,6 +2,29 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 1 (2026-12-04 15:17 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. Grep of `Apps/` and `Packages/` finds no TODO, FIXME or placeholder. The one open code note from earlier rounds, the bare `_ =` line in `ProductAnalytics.swift`, is gone: `track` is called as a plain statement at line 50.
+- The open list is unchanged: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS, and the `ru.<product>` mirror question. Each needs William's value or decision.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, left uncommitted.
+
+### Verified
+- `xcodebuild -scheme <app> -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build -quiet` for Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil and VeilVPN. Each finished with no `error:` lines. Only the known warnings: the `ld` `AmplitudeSwift.o` address ambiguity and "Traditional headermap style". Metatron was green on Simulator in round 93. So all 8 app schemes now have a green iOS Simulator build. Exit codes were not captured, so this is read from the output.
+
+### Not verified
+- The Release macOS builds of the other schemes, `otool -l` and `scripts/check-macos-launch.sh` were not run this round. The last two still need approval.
+- Tests were not rerun this round. Round 95 ran `scripts/` (103 tests, OK) and `swift test` (147 tests, 0 failures), and no source changed since.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app client ids in `scripts/generate.py` PRODUCTS, and whether the other apps need a `ru.<product>` mirror.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- The overnight loop has produced no code item for about 60 rounds because every open item needs William's value. Suggest stopping the loop until he replies. Write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 95 (2026-12-04 15:10 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed. The blocker that held rounds 62 to 94 is gone: `xcodegen` 2.49.0 is now installed at `~/.local/bin/xcodegen`.
