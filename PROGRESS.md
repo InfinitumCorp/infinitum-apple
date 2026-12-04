@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 90 (2026-12-04 14:55 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Found
+- No unblocked code item. The open list is unchanged from round 89: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app Cumulus ID client ids in `scripts/generate.py` PRODUCTS, and the `ru.<product>` mirror question. Each needs William's value or decision, so none was invented.
+- The new-app targets (Cumulus://Cloud, +SPCTR, {GNOSIS}, ei·det·ic, [HRVST], Nøde) are still not scaffolded. Scaffolding needs their client ids and product URLs.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Left uncommitted, not mine to revert.
+
+### Verified
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"` (run from the repo root): `Ran 103 tests in 10.867s`, `OK (skipped=6)`.
+- `swift test` in `Packages/InfinitumKit`: `Executed 147 tests, with 0 failures (0 unexpected)`.
+
+### Not verified
+- `xcodegen generate`, `node --test` and the Simulator and Release builds were not rerun this round. No `project.yml`, app or Info.plist source changed since round 84.
+- `otool -l` and `scripts/check-macos-launch.sh` still need approval.
+- Shell note: a compound `cat` of a file outside the repo was refused. The brief was read with the Read tool, as in earlier rounds.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the new-app client ids in `scripts/generate.py` PRODUCTS, and whether the other apps need a `ru.<product>` mirror.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval needed: `otool -l` and `scripts/check-macos-launch.sh` on the `build/Build/Products/Release/*.app` binaries.
+
+### Next step
+- William decides the blocked items, or supplies the client ids so the new targets can be scaffolded. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 89 (2026-12-04 14:53 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
