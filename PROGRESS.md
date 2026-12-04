@@ -4,6 +4,30 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 8 (2026-12-04 12:03 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
+
+### Checked
+- Brief's native scope against the code. METATRON's home, business and personal views are part of the web app at `Product.json` `home` (`https://mttrn.app`). The shell has no native dashboard, and building one would change the existing UI, which the brief forbids. Not a code item here.
+- Source scan for `TODO`, `FIXME`, `unimplemented`, `coming soon` and `not implemented` in `Apps/`, `Packages/` and `Extensions/`: no hits.
+- Working tree: only the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`, as before.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (Pillow visible): 102 tests, OK.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+
+### Not verified
+- The iOS Simulator and Release macOS builds were not rerun this round. No Swift, project or Info.plist source changed since round 5, where all 8 Simulator builds passed.
+- The launch check on a built `.app` (`scripts/check-macos-launch.sh`). Not run, as before.
+
+### Blocked (unchanged)
+- Everything in round 6's Blocked list. William supplies the URLs, the icon sets (Fabric, FirmWallet, Firmament), the HRVST gate decision, and the `_ =` decision. infinitum-nexus supplies the Cumulus ID `provider=` hint and the delete route.
+
+### Next step
+- Unchanged: a person runs `scripts/check-macos-launch.sh` on a Release `.app`, and William decides the blocked items above.
+
 ## IOSNONMIL round 7 (2026-12-04 12:01 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
