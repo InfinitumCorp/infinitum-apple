@@ -2,6 +2,32 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 54 (2026-12-04 13:55 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
+
+### Changed since round 53
+- `xcodegen` is now installed (`~/.local/bin/xcodegen`, v2.49.0). The "xcodegen not installed" blocker from rounds 62 to 66 no longer applies. The `otool -l` and launch-check items are still open, see below.
+
+### Verified
+- `python3 scripts/generate.py` wrote 8 apps and `project.yml` with no diff. `xcodegen generate` created `Infinitum.xcodeproj` (not tracked, not in git status).
+- `xcodegen generate` warns that `Branding/Fabric.png`, `Branding/FirmWallet.png` and `Branding/Firmament.png` are missing. It keeps the existing icons, so the build is not affected. The art is William's.
+- iOS Simulator Debug builds (`generic/platform=iOS Simulator`, `CODE_SIGNING_ALLOWED=NO`): all 8 app schemes `BUILD SUCCEEDED` (Metatron, Scalvs, Architect, Fabric, FirmWallet, Firmament, Veil, VeilVPN).
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 103 tests, OK (6 skipped).
+- `swift test --package-path Packages/InfinitumKit`: 147 tests, 0 failures.
+
+### Not verified
+- The Release macOS build, `otool -l` on the built `.app`, and `scripts/check-macos-launch.sh` were not run. The brief asks for approval first.
+- `SUMMARY-ios-nonmil-2026-12-04.md` does not exist yet. It is due in the final hours.
+- `plugin:github:github` failed to connect (bad Authorization header). Not needed.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, the `_ =` line in `ProductAnalytics.swift`, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+
+### Next step
+- William decides the blocked items. Then run the Release macOS build and the launch check, and write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 53 (2026-12-04 13:53 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.
