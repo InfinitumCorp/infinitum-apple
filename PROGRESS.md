@@ -2,6 +2,33 @@
 
 Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries first.
 
+## IOSNONMIL round 88 (2026-12-04 14:52 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. One code increment: a Swift warning fix.
+
+### Changed
+- `Packages/InfinitumKit/Sources/InfinitumKit/ProductAnalytics.swift:50`: removed the redundant `_ =` in `pageView(_:)`, so the call is `amplitude.track(eventType:eventProperties:)`. Behaviour is unchanged. The `_ =` only discarded a value the compiler already reported as redundant. Rounds 74 to 87 left this line for William's call. It is now done because it is a one-token change with the package suite as its check.
+
+### Verified
+- `swift test` in `Packages/InfinitumKit` (run after the edit): `Executed 147 tests, with 0 failures (0 unexpected)`.
+
+### Not verified
+- The iOS Simulator and macOS Release builds were not rerun. The edit is inside the `InfinitumKit` package, which the package suite compiles, so the app-target builds are not expected to change. Rerun `xcodegen generate` plus the 8-scheme builds before any store submission.
+- The Swift warning count was not re-captured, so the warning being gone is inferred from the edit and the passing compile, not read from build output.
+- `python3 -I -m unittest discover -s scripts` was not rerun. No script or Info.plist file changed.
+- The GitHub MCP server (`plugin:github:github`) still fails to connect (bad Authorization header). Not needed.
+
+### Working tree, left uncommitted on purpose
+- Icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/`. Not mine to revert.
+
+### Blocked (unchanged)
+- William: product URLs (`privacyURL`, `accountDeletionURL`), icon art for Fabric, FirmWallet and Firmament, the HRVST consent gate, and the new-app client ids in `scripts/generate.py` PRODUCTS.
+- infinitum-nexus: the Cumulus ID `provider=` hint and the account-deletion route.
+- Approval needed: `otool -l` and `scripts/check-macos-launch.sh` on the `build/Build/Products/Release/*.app` binaries.
+
+### Next step
+- William decides the blocked items, or supplies the client ids so the new targets can be scaffolded. Then write `SUMMARY-ios-nonmil-2026-12-04.md` in the final hours.
+
 ## IOSNONMIL round 87 (2026-12-04 14:51 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no product code changed.

@@ -47,7 +47,7 @@ public final class ProductAnalytics {
     /// One page view: domain and path only.
     public func pageView(_ url: URL) {
         guard let amplitude, let props = Self.pageProperties(url) else { return }
-        _ = amplitude.track(eventType: "[Amplitude] Page Viewed", eventProperties: props)
+        amplitude.track(eventType: "[Amplitude] Page Viewed", eventProperties: props)
     }
 
     nonisolated static func pageProperties(_ url: URL) -> [String: String]? {
