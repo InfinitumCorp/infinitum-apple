@@ -4,6 +4,28 @@ Overnight build log for branch `feat/apple-build-2026-12-03`. Newest entries fir
 
 The full log through round 61 (about 295 KB) is kept unchanged in `PROGRESS-archive-rounds-1-61.md`. This file holds the current state only.
 
+## IOSNONMIL round 6 (2026-12-04 11:58 MSK, branch feat/ios-nonmil-2026-12-04)
+
+Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
+
+### Checked
+- Working tree: the only changes are the icon PNG churn under `Apps/*/Assets.xcassets/AppIcon.appiconset/` (45 files). No source, `project.yml` or CI file is modified.
+- No unblocked code item fits one round. The Blocked list is unchanged: William (URLs, icon art, HRVST gate, the `_ =` line), infinitum-nexus (Cumulus ID `provider=` hint and delete route), and the harness refusal of a built `.app` run.
+- The `_ =` on `amplitude.track` (`ProductAnalytics.swift:48`) is committed, not a working-tree diff. Removing it is still William's call.
+
+### Verified
+- `python3 -m unittest discover -s scripts -p "test_*.py"` (without `-I`, so Pillow is visible): 102 tests, OK, 0 skipped. Round 5 ran it under `-I`, which skipped the 6 Pillow-gated icon and privacy-manifest tests. Those now run and pass locally.
+- `python3 -I -m unittest discover -s scripts -p "test_*.py"`: 102 tests, OK (6 skipped), as in round 5.
+- `swift test --package-path Packages/InfinitumKit`: 146 tests, 0 failures.
+- `node --test Extensions/Architect/tests/*.test.mjs`: 82 tests, 82 pass, 0 failures.
+
+### Not verified
+- The iOS Simulator and Release macOS builds were not rerun this round. No Swift, project or Info.plist source changed since round 5, where all 8 Simulator builds passed.
+- The launch check on a built `.app` (`scripts/check-macos-launch.sh`). Not run, as before.
+
+### Next step
+- Unchanged: William supplies the URLs, the icon sets (Fabric, FirmWallet, Firmament `Branding/` art, or approval to restore from `HEAD`), and the HRVST gate decision. A person runs `scripts/check-macos-launch.sh` on a Release `.app`.
+
 ## IOSNONMIL round 5 (2026-12-04 11:57 MSK, branch feat/ios-nonmil-2026-12-04)
 
 Overnight builder run (Haiku only). Brief: `~/10h-qwen-free/BRIEF-ios-nonmil-8h.md`. Verification round, no source change.
