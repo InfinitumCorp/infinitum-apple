@@ -13,11 +13,18 @@ let package = Package(
     dependencies: [
         // Official SDK, pinned (standing rule: Amplitude-Swift 1.20.0).
         .package(url: "https://github.com/amplitude/Amplitude-Swift.git", exact: "1.20.0"),
+        // inf512-v1 at-rest crypto, vendored from InfinitumCorp/infinitum-crypto (see
+        // third_party/UPSTREAM.md). Local package so the frozen sources never drift.
+        .package(path: "../Inf5"),
     ],
     targets: [
         .target(
             name: "InfinitumKit",
-            dependencies: [.product(name: "AmplitudeSwift", package: "Amplitude-Swift")]
+            dependencies: [
+                .product(name: "AmplitudeSwift", package: "Amplitude-Swift"),
+                // inf512-v1 (512-bit key material) reference, vendored byte-identical.
+                .product(name: "Inf5", package: "Inf5"),
+            ]
         ),
         .testTarget(name: "InfinitumKitTests", dependencies: ["InfinitumKit"]),
     ]
