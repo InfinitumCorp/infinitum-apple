@@ -23,15 +23,19 @@ public enum Inf5Xts {
         // CommonCrypto's no-padding Update holds back sub-block tails; the ciphertext-stealing
         // last block comes out of Final. Final never expands output, so data.count + 16 covers it.
         var out = Data(count: data.count + 16); var moved = 0, finished = 0
-        let r: CCCryptorStatus = out.withUnsafeMutableBytes { o in data.withUnsafeBytes { i in
-            guard CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved) == kCCSuccess,
-                  o.baseAddress!.advanced(by: moved)
-                      .withMemoryRebound(to: UInt8.self, capacity: max(o.count - moved, 0), {
-                          CCCryptorFinal(c, $0, o.count - moved, &finished)
-                      }) == kCCSuccess else { return CCCryptorStatus(kCCUnspecifiedError) }
-            return kCCSuccess
-        } }
-        guard r == kCCSuccess, moved + finished == data.count else { throw Inf5Error.badKey }
+        let updated: CCCryptorStatus = out.withUnsafeMutableBytes { o in
+            data.withUnsafeBytes { i in
+                CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved)
+            }
+        }
+        guard updated == kCCSuccess else { throw Inf5Error.badKey }
+        let finishedStatus: CCCryptorStatus = out.withUnsafeMutableBytes { o in
+            o.baseAddress!.advanced(by: moved)
+                .withMemoryRebound(to: UInt8.self, capacity: max(o.count - moved, 0)) {
+                    CCCryptorFinal(c, $0, o.count - moved, &finished)
+                }
+        }
+        guard finishedStatus == kCCSuccess, moved + finished == data.count else { throw Inf5Error.badKey }
         return out.prefix(data.count)
     }
 
