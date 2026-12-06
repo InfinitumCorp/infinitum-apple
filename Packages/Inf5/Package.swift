@@ -6,6 +6,6 @@ let package = Package(
     products: [.library(name: "Inf5", targets: ["Inf5"])],
     targets: [
         .target(name: "Inf5"),
-        .testTarget(name: "Inf5Tests", dependencies: ["Inf5"]),
+        .testTarget(name: "Inf5Tests", dependencies: ["Inf5"], exclude: ["inf512-v1.json"]),
     ]
 )
