@@ -13,12 +13,15 @@
   which consumes the frozen vectors. Envelope bytes are frozen; never edit the vendored sources.
 - Two local files that are NOT vendored (see their headers):
   - `Packages/Inf5/Sources/Inf5/CCModeShim.swift` — restores `kCCModeXTS`, which newer Apple SDKs
-    no longer export to Swift.
+    no longer export to Swift, and declares the SPI one-shot block APIs via their exported
+    symbols (some SDK revisions do not ship CommonCryptorSPI.h to Swift).
   - `Packages/Inf5/Sources/Inf5/Xts.swift` — one fix over upstream (`Xts.swift` upstream commit
-    `ebaac9a6`): CommonCrypto's no-padding `CCCryptorUpdate` holds back sub-block tails and the
-    ciphertext-stealing last block only comes out of `CCCryptorFinal`; upstream called Update
-    alone and required `moved == data.count`, so every plaintext whose length is not a multiple
-    of 16 threw `badKey`. Upstream never executed its Swift on a device (its SECURITY doc says
-    so); CI here runs the shared vectors on macOS, caught it, and the local copy is corrected.
-    Envelope bytes are unchanged — the frozen vectors still pass byte-for-byte. Reported
-    upstream for the next reference commit.
+    `ebaac9a6`): CommonCrypto's XTS mode has no incremental path at all — in Apple's published
+    corecrypto bridge the XTS mode descriptor leaves `mode_encrypt`/`mode_decrypt` NULL, so
+    `CCCryptorUpdate` on an XTS cryptor returns `kCCParamError` for any input. The only working
+    entry points are the one-shot tweaked APIs `CCCryptorEncryptDataBlock` /
+    `CCCryptorDecryptDataBlock` (exactly what Apple's own XTS regression tests call). Upstream
+    drove `CCCryptorUpdate` instead; upstream never executed its Swift on a device (its SECURITY
+    doc says so), CI here runs the shared vectors on macOS, caught it, and the local copy is
+    corrected. Envelope bytes are unchanged — the frozen vectors still pass byte-for-byte.
+    Reported upstream for the next reference commit.

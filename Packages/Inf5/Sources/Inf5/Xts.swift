@@ -20,23 +20,20 @@ public enum Inf5Xts {
                 a.baseAddress, 32, b.baseAddress, 32, 0, CCModeOptions(0), &ref) } } }
         guard st == kCCSuccess, let c = ref else { throw Inf5Error.badKey }
         defer { CCCryptorRelease(c) }
-        // CommonCrypto's no-padding Update holds back sub-block tails; the ciphertext-stealing
-        // last block comes out of Final. Final never expands output, so data.count + 16 covers it.
-        var out = Data(count: data.count + 16); var moved = 0, finished = 0
-        let updated: CCCryptorStatus = out.withUnsafeMutableBytes { o in
-            data.withUnsafeBytes { i in
-                CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved)
-            }
-        }
-        guard updated == kCCSuccess else { throw Inf5Error.badKey }
-        let finishedStatus: CCCryptorStatus = out.withUnsafeMutableBytes { o in
-            o.baseAddress!.advanced(by: moved)
-                .withMemoryRebound(to: UInt8.self, capacity: max(o.count - moved, 0)) {
-                    CCCryptorFinal(c, $0, o.count - moved, &finished)
+        // XTS has no incremental path in CommonCrypto (mode_encrypt is NULL for XTS in
+        // corecrypto's bridge), so the one-shot tweaked block APIs are the only correct call.
+        // They re-apply the tweak per call and perform the ciphertext-stealing tail themselves.
+        var out = Data(count: data.count)
+        let status = out.withUnsafeMutableBytes { o in
+            tweak.withUnsafeBytes { t in data.withUnsafeBytes { i -> CCCryptorStatus in
+                if encrypt {
+                    return Inf5CCEncryptDataBlock(c, t.baseAddress, i.baseAddress, data.count, o.baseAddress)
                 }
+                return Inf5CCDecryptDataBlock(c, t.baseAddress, i.baseAddress, data.count, o.baseAddress)
+            } }
         }
-        guard finishedStatus == kCCSuccess, moved + finished == data.count else { throw Inf5Error.badKey }
-        return out.prefix(data.count)
+        guard status == kCCSuccess else { throw Inf5Error.badKey }
+        return out
     }
 
     public static func seal(master: Data, info: String, plaintext: Data, tweak: Data, salt: Data? = nil) throws -> Data {
