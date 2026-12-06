@@ -20,11 +20,19 @@ public enum Inf5Xts {
                 a.baseAddress, 32, b.baseAddress, 32, 0, CCModeOptions(0), &ref) } } }
         guard st == kCCSuccess, let c = ref else { throw Inf5Error.badKey }
         defer { CCCryptorRelease(c) }
-        var out = Data(count: data.count); var moved = 0
-        let r = out.withUnsafeMutableBytes { o in data.withUnsafeBytes { i in
-            CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved) } }
-        guard r == kCCSuccess, moved == data.count else { throw Inf5Error.badKey }
-        return out
+        // CommonCrypto's no-padding Update holds back sub-block tails; the ciphertext-stealing
+        // last block comes out of Final. Final never expands output, so data.count + 16 covers it.
+        var out = Data(count: data.count + 16); var moved = 0, finished = 0
+        let r: CCCryptorStatus = out.withUnsafeMutableBytes { o in data.withUnsafeBytes { i in
+            guard CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved) == kCCSuccess,
+                  o.baseAddress!.advanced(by: moved)
+                      .withMemoryRebound(to: UInt8.self, capacity: o.count - moved, {
+                          CCCryptorFinal(c, $0.baseAddress, o.count - moved, &finished)
+                      }) == kCCSuccess else { return CCCryptorStatus(kCCUnspecifiedError) }
+            return kCCSuccess
+        } }
+        guard r == kCCSuccess, moved + finished == data.count else { throw Inf5Error.badKey }
+        return out.prefix(data.count)
     }
 
     public static func seal(master: Data, info: String, plaintext: Data, tweak: Data, salt: Data? = nil) throws -> Data {

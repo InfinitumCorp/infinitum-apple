@@ -66,5 +66,7 @@ Behavior without a configured keystore is unchanged from the pre-inf512 build.
 - Keys in a compromised running process, data before encryption / after decryption.
 - XTS (+HMAC) is vendored and vector-tested (`Inf5Xts`) but unused here: no file/volume/local-DB
   surface exists in this shell yet. It is available for any that appear (≥16-byte payloads,
-  16-byte tweak bound from sector/id).
+  16-byte tweak bound from sector/id). One local fix over the upstream Swift reference was needed
+  (CommonCrypto holds sub-block tails for `CCCryptorFinal`; see `third_party/UPSTREAM.md`) — the
+  envelope bytes are unchanged and the frozen vectors pass byte-for-byte on CI macOS.
 - Not FIPS validated. Swift was compiled/tested only on CI macOS runners, not locally.
