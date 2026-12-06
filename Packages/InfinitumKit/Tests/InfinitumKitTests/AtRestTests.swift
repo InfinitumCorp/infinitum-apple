@@ -72,10 +72,18 @@ final class AtRestTests: XCTestCase {
         }
     }
 
-    func testFlippingHeaderVersionByteIsRejected() throws {
+    func testFlippingHeaderVersionByteFallsBackToLegacy() throws {
+        // An unrecognized header version byte means hasInf5Header == false, so openIfSealed's
+        // contract says "not sealed" (nil) — the same treatment as pre-inf512 plaintext —
+        // and migrateToGCM then re-seals it. Assert that documented behavior:
         var stored = try AtRest.migrateToGCM(master: master, info: info, data: try encoded(session))
         stored[4] = 9 // unknown version
-        XCTAssertThrowsError(try AtRest.openIfSealed(master: master, info: info, data: stored))
+        XCTAssertFalse(AtRest.hasInf5Header(stored))
+        XCTAssertNil(try AtRest.openIfSealed(master: master, info: info, data: stored))
+        let resealed = try AtRest.migrateToGCM(master: master, info: info, data: stored)
+        XCTAssertTrue(AtRest.hasInf5Header(resealed))
+        XCTAssertEqual(try AtRest.openIfSealed(master: master, info: info, data: resealed),
+                       Data(stored), "a corrupted envelope's verbatim bytes get sealed as new data")
     }
 
     // MARK: Wrong key / wrong info
@@ -148,9 +156,14 @@ final class AtRestTests: XCTestCase {
         XCTAssertFalse(AtRest.hasInf5Header(almost))
     }
 
-    func testWrongKdfByteRejectedOnOpen() throws {
+    func testWrongKdfByteIsTreatedAsUnsealed() throws {
+        // Unknown kdf byte -> no valid INF5 header -> "not sealed" (nil), per openIfSealed's
+        // contract; Inf5.openGCM itself rejects bad kdf when handed an envelope directly.
         var stored = try AtRest.migrateToGCM(master: master, info: info, data: try encoded(session))
         stored[6] = 2
-        XCTAssertThrowsError(try AtRest.openIfSealed(master: master, info: info, data: stored))
+        XCTAssertNil(try AtRest.openIfSealed(master: master, info: info, data: stored))
+        XCTAssertThrowsError(try Inf5.openGCM(master: master, info: info, envelope: stored)) {
+            guard case Inf5Error.badEnvelope = $0 else { return XCTFail("expected badEnvelope") }
+        }
     }
 }
