@@ -26,8 +26,8 @@ public enum Inf5Xts {
         let r: CCCryptorStatus = out.withUnsafeMutableBytes { o in data.withUnsafeBytes { i in
             guard CCCryptorUpdate(c, i.baseAddress, data.count, o.baseAddress, o.count, &moved) == kCCSuccess,
                   o.baseAddress!.advanced(by: moved)
-                      .withMemoryRebound(to: UInt8.self, capacity: o.count - moved, {
-                          CCCryptorFinal(c, $0.baseAddress, o.count - moved, &finished)
+                      .withMemoryRebound(to: UInt8.self, capacity: max(o.count - moved, 0), {
+                          CCCryptorFinal(c, $0, o.count - moved, &finished)
                       }) == kCCSuccess else { return CCCryptorStatus(kCCUnspecifiedError) }
             return kCCSuccess
         } }
