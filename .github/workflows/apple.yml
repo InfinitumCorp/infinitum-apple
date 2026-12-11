@@ -37,8 +37,13 @@ jobs:
         with:
           path: |
             Packages/InfinitumKit/.build
+            Packages/Inf5/.build
             build/SourcePackages
-          key: spm-${{ runner.os }}-${{ hashFiles('Packages/InfinitumKit/Package.swift', 'Packages/InfinitumKit/Package.resolved') }}
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/InfinitumKit/Package.swift', 'Packages/InfinitumKit/Package.resolved', 'Packages/Inf5/Package.swift') }}
+
+      - name: Inf5 tests (inf512-v1 vectors)
+        working-directory: Packages/Inf5
+        run: swift test
 
       - name: InfinitumKit tests
         working-directory: Packages/InfinitumKit

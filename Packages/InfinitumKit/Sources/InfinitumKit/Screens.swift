@@ -23,7 +23,7 @@ public struct RootView: View {
             }
         }
         .background(Theme.paper)
-        .preferredColorScheme(.light)
+        .tint(Theme.ink)
         .sheet(item: $model.embeddedAuth) { request in
             AuthSheet(model: model, request: request)
         }
@@ -42,14 +42,15 @@ struct SignInScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(model.product.name)
-                    .font(Theme.font(30, weight: .medium))
+                    .font(Theme.font(30))
+                    .tracking(Theme.headingTracking(30))
                     .foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(model.product.tagline)
                     .font(Theme.font(15))
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 8)
-                Rectangle().fill(Theme.hairline).frame(height: 1).padding(.vertical, 28)
+                Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 28)
                 Text("Sign in with your Cumulus ID. No Cumulus ID yet? Create one here and you come straight back signed in.")
                     .font(Theme.font(15))
                     .foregroundStyle(Theme.ink)
@@ -126,7 +127,8 @@ struct ProductScreen: View {
                 .keyboardShortcut("]", modifiers: .command)
             Spacer()
             Text(model.product.name)
-                .font(Theme.font(15, weight: .medium))
+                .font(Theme.font(15))
+                .tracking(Theme.headingTracking(15))
                 .lineLimit(1)
             Spacer()
             Button { web.reload() } label: { Image(systemName: "arrow.clockwise") }
@@ -162,12 +164,12 @@ struct ProductScreen: View {
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 16)
         .frame(height: 44)
-        .background(Theme.paper)
+        .background(Theme.paper.opacity(0.96))
     }
 
     private func offline(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Can't connect").font(Theme.font(22, weight: .medium)).foregroundStyle(Theme.ink)
+            Text("Can't connect").font(Theme.font(22)).tracking(Theme.headingTracking(22)).foregroundStyle(Theme.ink)
             Text(message).font(Theme.font(15)).foregroundStyle(Theme.muted)
             Button("Try again") {
                 model.resetOrigin()
