@@ -23,7 +23,7 @@ struct AuthSheet: View {
             }
             .padding(.horizontal, 16)
             .frame(height: 48)
-            Rectangle().fill(Theme.hairline).frame(height: 1)
+            Rectangle().fill(Theme.line).frame(height: 1)
             AuthWebView(model: model, request: request)
         }
         .background(Theme.paper)

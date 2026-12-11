@@ -10,6 +10,32 @@ final class InfinitumKitTests: XCTestCase {
         analytics: true
     )
 
+    func testMonochromeTokensAndRadii() {
+        // Accent is ink. These are the light-mode source hexes behind Theme.accent.
+        let light: [UInt32] = [
+            Palette.paper, Palette.ink, Palette.ink2, Palette.muted, Palette.line,
+            Palette.hairline, Palette.subtle, Palette.accentSoft, Palette.fail,
+        ]
+        let forbidden: [UInt32] = [0x2454DD, 0x5B3FD1, 0x1F9D55, 0x0F8A6A, 0xD1342F, 0xB42318, 0xB3261E]
+        XCTAssertEqual(Palette.ink, 0x111820)
+        XCTAssertEqual(Palette.paper, 0xFFFFFF)
+        XCTAssertEqual(Palette.ink2, 0x232C36)
+        XCTAssertEqual(Palette.muted, 0x52606B)
+        XCTAssertEqual(Palette.line, 0xD6DCE1)
+        XCTAssertEqual(Palette.hairline, 0xEBEFF2)
+        XCTAssertEqual(Palette.subtle, 0xF4F6F8)
+        XCTAssertEqual(Palette.accentSoft, 0xE9ECEF)
+        XCTAssertEqual(Palette.inkDark, 0xE7EDF2)
+        XCTAssertEqual(Palette.paperDark, 0x0E1114)
+        XCTAssertTrue(light.allSatisfy { !forbidden.contains($0) })
+        XCTAssertEqual(Theme.Radius.xs, 6)
+        XCTAssertEqual(Theme.Radius.sm, 8)
+        XCTAssertEqual(Theme.Radius.md, 12)
+        XCTAssertEqual(Theme.Radius.lg, 16)
+        XCTAssertEqual(Theme.Radius.xl, 24)
+        XCTAssertEqual(Theme.Radius.pill, 999)
+    }
+
     func testPKCEMatchesRFC7636AppendixB() {
         let pkce = PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
         XCTAssertEqual(pkce.challenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
