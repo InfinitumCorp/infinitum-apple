@@ -111,6 +111,44 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(scalvs.keepsInApp(URL(string: "mailto:a@b.c")!))
     }
 
+    func testSignInIsRequiredUnlessOptional() {
+        XCTAssertTrue(scalvs.requiresSignIn)
+        var veil = scalvs
+        veil.signInOptional = true
+        XCTAssertFalse(veil.requiresSignIn)
+    }
+
+    func testBrowserKeepsEveryWebPageInApp() {
+        var veil = scalvs
+        veil.browser = true
+        XCTAssertTrue(veil.keepsInApp(URL(string: "https://www.google.com/search?q=tor")!))
+        XCTAssertTrue(veil.keepsInApp(URL(string: "http://example.com/")!))
+        XCTAssertFalse(veil.keepsInApp(URL(string: "mailto:a@b.c")!))
+        XCTAssertFalse(veil.keepsInApp(URL(string: "tel:+15555550100")!))
+        XCTAssertFalse(scalvs.keepsInApp(URL(string: "https://www.google.com/search?q=tor")!))
+    }
+
+    func testVeilOpensStraightIntoTheBrowser() throws {
+        // VEIL has no sign-in screen: it loads its start page, and Google's results stay in VEIL.
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../../Apps/Veil/Product.json").standardizedFileURL
+        let veil = try ProductConfig.decode(Data(contentsOf: file))
+        XCTAssertFalse(veil.requiresSignIn)
+        XCTAssertEqual(veil.browser, true)
+        XCTAssertEqual(veil.home.absoluteString, "https://infinitumveil.app/start/")
+        XCTAssertTrue(veil.keepsInApp(URL(string: "https://www.google.com/search?q=veil")!))
+        XCTAssertFalse(veil.analytics)
+    }
+
+    func testOtherProductsKeepTheSignInScreen() throws {
+        let apps = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
+        for name in ["Scalvs", "Metatron", "Architect", "Fabric", "FirmWallet", "Firmament", "VeilVPN"] {
+            let p = try ProductConfig.decode(Data(contentsOf: apps.appendingPathComponent("\(name)/Product.json")))
+            XCTAssertTrue(p.requiresSignIn, name)
+            XCTAssertNotEqual(p.browser, true, name)
+        }
+    }
+
     func testSessionScriptIsScopedAndEscaped() {
         let s = CumulusSession(token: "t</script>", profileJSON: #"{"email":"a@b.c"}"#, until: Date(timeIntervalSince1970: 2))
         let script = Handoff.sessionScript(product: scalvs, session: s)
