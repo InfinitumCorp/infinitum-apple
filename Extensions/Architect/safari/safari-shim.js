@@ -49,27 +49,61 @@ if (chrome.storage && !chrome.storage.session) {
   chrome.storage.session = chrome.storage.local;
 }
 
+/** True only for Cumulus ID's return page itself carrying a code or an error, not for look-alike addresses. */
+export function isReturnAddress(address) {
+  let at;
+  try {
+    at = new URL(address);
+  } catch {
+    return false;
+  }
+  const want = new URL(RETURN);
+  if (at.origin !== want.origin || at.username || at.password) return false;
+  if (at.pathname !== want.pathname && at.pathname !== `${want.pathname}/`) return false;
+  return Boolean(at.searchParams.get("code") || at.searchParams.get("error"));
+}
+
+/** Cancels the sign-in still waiting for its tab, if any. Only one may be open at a time. */
+let cancelPending = null;
+
 /** Opens Cumulus ID in a tab and resolves with the return address once the code arrives. */
 function authInTab(url) {
+  if (cancelPending) cancelPending();
   return new Promise((resolve, reject) => {
+    let tabId = null;
+    let settled = false;
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      if (cancelPending === cancel) cancelPending = null;
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+      fn(value);
+    };
+    const closeTab = () => {
+      if (tabId !== null) quiet(() => chrome.tabs.remove(tabId));
+    };
+    const cancel = () => {
+      done(reject, new Error("Sign-in was cancelled."));
+      closeTab();
+    };
+    const onUpdated = (id, info, t) => {
+      if (id !== tabId) return;
+      const at = info.url || (t && t.url) || "";
+      if (!isReturnAddress(at)) return;
+      // Settle before closing: closing fires onRemoved, which would read as a cancel.
+      done(resolve, at);
+      closeTab();
+    };
+    const onRemoved = (id) => {
+      if (id === tabId) done(reject, new Error("Sign-in was cancelled."));
+    };
+    cancelPending = cancel;
     chrome.tabs.create({ url }, (tab) => {
-      if (!tab) return reject(new Error("Sign-in could not open a tab."));
-      const done = (fn, value) => {
-        chrome.tabs.onUpdated.removeListener(onUpdated);
-        chrome.tabs.onRemoved.removeListener(onRemoved);
-        fn(value);
-      };
-      const onUpdated = (id, info, t) => {
-        if (id !== tab.id) return;
-        const at = info.url || (t && t.url) || "";
-        if (at.startsWith(RETURN) && /[?&](code|error)=/.test(at)) {
-          quiet(() => chrome.tabs.remove(id));
-          done(resolve, at);
-        }
-      };
-      const onRemoved = (id) => {
-        if (id === tab.id) done(reject, new Error("Sign-in was cancelled."));
-      };
+      if (!tab) return done(reject, new Error("Sign-in could not open a tab."));
+      tabId = tab.id;
+      // Replaced by a newer sign-in before this tab existed: close it.
+      if (settled) return closeTab();
       chrome.tabs.onUpdated.addListener(onUpdated);
       chrome.tabs.onRemoved.addListener(onRemoved);
     });
