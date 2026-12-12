@@ -43,6 +43,33 @@ export async function readResponse(res) {
   throw new ApiError("http", message, res.status);
 }
 
+/**
+ * A start URL must be a well-formed http(s) URL with a host and no embedded user name or
+ * password (those would be forwarded to the run). Malformed input becomes an ApiError,
+ * never a raw TypeError.
+ */
+export function parseStartUrl(url) {
+  if (!/^https?:\/\//i.test(url)) throw new ApiError("http", "The start URL must begin with http:// or https://.");
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new ApiError("http", "The start URL is not a valid web address.");
+  }
+  if (!parsed.hostname) throw new ApiError("http", "The start URL is not a valid web address.");
+  if (parsed.username || parsed.password) {
+    throw new ApiError("http", "Remove the user name or password from the start URL.");
+  }
+  return parsed;
+}
+
+/** Clamp a list size to a whole number between 1 and 100 (default 20). */
+export function listLimit(limit) {
+  const n = Math.trunc(Number(limit));
+  if (!Number.isFinite(n) || n < 1) return 20;
+  return Math.min(n, 100);
+}
+
 /** Validate and shape the body for POST /v1/runs. */
 export function runRequest({ goal, autonomy, startUrl, review, sameSite } = {}) {
   const g = String(goal ?? "").trim();
@@ -53,10 +80,10 @@ export function runRequest({ goal, autonomy, startUrl, review, sameSite } = {}) 
   };
   const url = String(startUrl ?? "").trim();
   if (url) {
-    if (!/^https?:\/\//i.test(url)) throw new ApiError("http", "The start URL must begin with http:// or https://.");
+    const parsed = parseStartUrl(url);
     body.startUrl = url;
     // "Stay on this site": the run may only reach the start URL's host (and its subdomains).
-    if (sameSite) body.hosts = { allow: [new URL(url).hostname] };
+    if (sameSite) body.hosts = { allow: [parsed.hostname] };
   } else if (sameSite) {
     throw new ApiError("http", "Add a start URL to keep the run on one site.");
   }
@@ -99,7 +126,7 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
   };
   return {
     health: () => call("/healthz"),
-    runs: (limit = 20) => call(`/v1/runs?limit=${limit}`),
+    runs: (limit = 20) => call(`/v1/runs?limit=${listLimit(limit)}`),
     run: (id) => call(`/v1/runs/${encodeURIComponent(id)}`),
     start: (draft) => call("/v1/runs", { method: "POST", body: runRequest(draft) }),
     perform: (id) => call(`/v1/runs/${encodeURIComponent(id)}/perform`, { method: "POST", body: { by: "chrome-extension" } }),

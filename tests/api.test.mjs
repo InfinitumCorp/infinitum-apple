@@ -1,0 +1,127 @@
+// :\ARCHITECT\ API client (api.js), run against a fake fetch (no network).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  ApiError,
+  createClient,
+  draftFrom,
+  listLimit,
+  planWaiting,
+  readResponse,
+  runLabel,
+  runRequest,
+} from "../Extensions/Architect/Resources/src/api.js";
+
+const json = (status, body) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  type: "basic",
+  headers: new Headers({ "content-type": "application/json" }),
+  json: async () => body,
+});
+const html = (status) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  type: "basic",
+  headers: new Headers({ "content-type": "text/html" }),
+  json: async () => ({}),
+});
+const kindOf = (kind) => (error) => error instanceof ApiError && error.kind === kind;
+
+test("readResponse: redirects and Access login pages mean sign in", async () => {
+  await assert.rejects(readResponse({ type: "opaqueredirect", status: 0, headers: new Headers() }), kindOf("signin"));
+  await assert.rejects(readResponse({ type: "basic", status: 302, headers: new Headers() }), kindOf("signin"));
+  await assert.rejects(readResponse(html(200)), kindOf("signin"));
+  await assert.rejects(readResponse(html(403)), kindOf("signin"));
+  await assert.rejects(readResponse(html(500)), kindOf("http"));
+});
+
+test("readResponse: JSON success, 401, 503 and other errors", async () => {
+  assert.deepEqual(await readResponse(json(200, { ok: true })), { ok: true });
+  await assert.rejects(readResponse(json(401, { error: "nope" })), kindOf("token"));
+  await assert.rejects(readResponse(json(503, { error: "busy" })), (e) => kindOf("server")(e) && e.message === "busy");
+  await assert.rejects(readResponse(json(422, { error: { nested: 1 } })), (e) => e.status === 422 && e.message === "Request failed (422).");
+});
+
+test("runRequest: shapes the body and defaults autonomy", () => {
+  assert.deepEqual(runRequest({ goal: "  book a table  " }), { goal: "book a table", autonomy: "accompaniment" });
+  const body = runRequest({ goal: "g", autonomy: "autopilot", review: "request_review", startUrl: "https://shop.example/a", sameSite: true });
+  assert.deepEqual(body, {
+    goal: "g",
+    autonomy: "autopilot",
+    review: "request_review",
+    startUrl: "https://shop.example/a",
+    hosts: { allow: ["shop.example"] },
+  });
+  assert.equal(runRequest({ goal: "g", autonomy: "root", review: "skip" }).autonomy, "accompaniment");
+  assert.equal(runRequest({ goal: "g", review: "skip" }).review, undefined);
+  assert.equal(runRequest({ goal: "x".repeat(9000) }).goal.length, 8000);
+});
+
+test("runRequest: rejects bad input with ApiError, never a raw TypeError", () => {
+  assert.throws(() => runRequest({ goal: "   " }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", startUrl: "javascript:alert(1)" }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", startUrl: "ftp://x" }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", startUrl: "http://", sameSite: true }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", startUrl: "https://[bad" }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", startUrl: "https://user:pw@shop.example/" }), kindOf("http"));
+  assert.throws(() => runRequest({ goal: "g", sameSite: true }), kindOf("http"));
+});
+
+test("listLimit clamps to 1..100", () => {
+  assert.equal(listLimit(5), 5);
+  assert.equal(listLimit(1000), 100);
+  assert.equal(listLimit(0), 20);
+  assert.equal(listLimit(-3), 20);
+  assert.equal(listLimit("7&admin=1"), 20);
+  assert.equal(listLimit(undefined), 20);
+  assert.equal(listLimit(3.9), 3);
+});
+
+test("createClient: sends the Bearer, never follows redirects, encodes ids", async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    return json(200, { ok: true });
+  };
+  const client = createClient({ base: "https://rchtch.example///", token: "tok", fetchImpl });
+  await client.runs("5&x=1");
+  await client.run("a/../b");
+  await client.start({ goal: "g" });
+  assert.equal(calls[0].url, "https://rchtch.example/v1/runs?limit=20");
+  assert.equal(calls[1].url, "https://rchtch.example/v1/runs/a%2F..%2Fb");
+  for (const { init } of calls) {
+    assert.equal(init.redirect, "manual");
+    assert.equal(init.headers.authorization, "Bearer tok");
+  }
+  assert.equal(calls[2].init.method, "POST");
+  assert.deepEqual(JSON.parse(calls[2].init.body), { goal: "g", autonomy: "accompaniment" });
+});
+
+test("createClient: no token means no authorization header; network failures are ApiError", async () => {
+  let seen;
+  const client = createClient({ fetchImpl: async (url, init) => ((seen = init), json(200, {})) });
+  await client.health();
+  assert.equal(seen.headers.authorization, undefined);
+  const offline = createClient({ fetchImpl: async () => { throw new TypeError("Failed to fetch"); } });
+  await assert.rejects(offline.health(), kindOf("network"));
+  assert.throws(() => offline.comment("r1", "  "), kindOf("http"));
+});
+
+test("draftFrom, planWaiting and runLabel", () => {
+  const d = draftFrom({ selection: "buy this", pageUrl: "https://a.example/", pageTitle: "A" });
+  assert.match(d.goal, /^buy this\n\n\(Selected on "A" https:\/\/a\.example\/\)$/);
+  assert.equal(d.startUrl, "https://a.example/");
+  assert.equal(draftFrom({ pageTitle: "T" }).goal, 'Work on this page: "T".');
+  assert.equal(draftFrom().goal, "Work on this page.");
+  assert.ok(draftFrom({ selection: "x".repeat(9000), pageUrl: "https://a.example/" }).goal.length <= 8000);
+
+  assert.equal(planWaiting({ status: "composed", planReview: { required: true } }), true);
+  assert.equal(planWaiting({ status: "composed", planReview: { required: true, approvedAt: "t" } }), false);
+  assert.equal(planWaiting(null), false);
+
+  assert.equal(runLabel({ score: { goal: "short" } }), "short");
+  assert.equal(runLabel({}), "(no goal)");
+  assert.equal(runLabel({ score: { goal: "y".repeat(200) } }).length, 90);
+});
