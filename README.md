@@ -59,6 +59,8 @@ python3 scripts/port_architect_extension.py ../architect
 python3 scripts/generate.py
 ```
 
+The extension's JavaScript can be checked on any machine with Node 20+, no Xcode needed: `npm ci && npm run build && npm test`. Edit the Safari-only files in `Extensions/Architect/safari/` and copy them to `Resources/src/`; the build check fails if they differ.
+
 CI (`.github/workflows/apple.yml`, macOS runner, free because the repo is public) runs the InfinitumKit tests and builds every app for macOS and the iOS Simulator. The macOS apps are ad-hoc signed and uploaded as the `infinitum-macos-apps` artifact. To run one, unzip it, then Control-click the app and choose **Open**. For the Safari extension, turn on Safari → Develop → **Allow Unsigned Extensions**.
 
 ## Not done yet (needs the Apple Developer account)
