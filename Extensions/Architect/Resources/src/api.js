@@ -91,14 +91,34 @@ export function runRequest({ goal, autonomy, startUrl, review, sameSite } = {}) 
   return body;
 }
 
+/**
+ * The page address a context-menu draft may carry: a plain http(s) URL with no user name or
+ * password, without its #fragment. Anything else (file:, chrome:, javascript:, data:, a URL with
+ * credentials or junk) becomes "", so a draft never pre-fills a start URL the run should not use
+ * or leaks a password into the goal text.
+ */
+export function draftUrl(pageUrl) {
+  const url = String(pageUrl ?? "").trim();
+  if (!url || url.length > 2048) return "";
+  try {
+    const parsed = parseStartUrl(url);
+    parsed.hash = "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
 /** Goal text for the context-menu actions. */
 export function draftFrom({ selection, pageUrl, pageTitle } = {}) {
+  const url = draftUrl(pageUrl);
+  const title = String(pageTitle ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
   const text = String(selection ?? "").trim();
   if (text) {
-    const source = pageUrl ? `\n\n(Selected on ${pageTitle ? `"${pageTitle}" ` : ""}${pageUrl})` : "";
-    return { goal: text.slice(0, MAX_GOAL - source.length) + source, startUrl: pageUrl || "" };
+    const source = url ? `\n\n(Selected on ${title ? `"${title}" ` : ""}${url})` : "";
+    return { goal: text.slice(0, MAX_GOAL - source.length) + source, startUrl: url };
   }
-  return { goal: pageTitle ? `Work on this page: "${pageTitle}".` : "Work on this page.", startUrl: pageUrl || "" };
+  return { goal: title ? `Work on this page: "${title}".` : "Work on this page.", startUrl: url };
 }
 
 /** A small client; `fetchImpl` is injectable for tests. */
