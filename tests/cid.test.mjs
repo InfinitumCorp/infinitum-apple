@@ -1,0 +1,141 @@
+// Cumulus ID sign-in (cid.js), run against a fake chrome.* and a fake fetch (no browser, no network).
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { beforeEach, test } from "node:test";
+
+const REDIRECT = "https://ext-id.chromiumapp.org/cid";
+const store = {};
+let answer = () => `${REDIRECT}?error=access_denied`;
+let lastAuthorize = null;
+
+globalThis.chrome = {
+  identity: {
+    getRedirectURL: (path) => `https://ext-id.chromiumapp.org/${path}`,
+    launchWebAuthFlow: async ({ url }) => {
+      lastAuthorize = new URL(url);
+      return answer(lastAuthorize);
+    },
+  },
+  storage: {
+    local: {
+      get: async (key) => ({ [key]: store[key] }),
+      set: async (values) => void Object.assign(store, values),
+      remove: async (key) => void delete store[key],
+    },
+  },
+};
+
+const cid = await import("../Extensions/Architect/Resources/src/cid.js");
+
+const calls = [];
+const fakeFetch = (status, body) => async (url, init) => {
+  calls.push({ url: String(url), init });
+  return { ok: status >= 200 && status < 300, status, json: async () => body };
+};
+const echoState = (code) => (u) => `${REDIRECT}?code=${code}&state=${u.searchParams.get("state")}`;
+
+beforeEach(() => {
+  for (const key of Object.keys(store)) delete store[key];
+  calls.length = 0;
+  lastAuthorize = null;
+});
+
+test("issuer override must be a plain https origin", async () => {
+  assert.equal(cid.issuerOrigin("https://id.mirror.example/"), "https://id.mirror.example");
+  assert.equal(cid.issuerOrigin("  https://id.mirror.example/some/path?x=1 "), "https://id.mirror.example");
+  for (const bad of ["", "   ", "http://id.mirror.example", "https://user:pw@id.mirror.example", "javascript:alert(1)", "https://", "not a url", null, 42]) {
+    assert.equal(cid.issuerOrigin(bad), "", String(bad));
+  }
+  assert.equal(await cid.issuer(), cid.CID_ISSUER);
+  store.cidIssuer = "https://evil:secret@id.mirror.example";
+  assert.equal(await cid.issuer(), cid.CID_ISSUER);
+  store.cidIssuer = "https://id.mirror.example/";
+  assert.equal(await cid.issuer(), "https://id.mirror.example");
+});
+
+test("signs in with PKCE S256 and stores the session", async () => {
+  answer = echoState("one-time");
+  const s = await cid.signIn({ fetchImpl: fakeFetch(200, { access_token: "tok", expires_in: 60, profile: { email: "a@b.c" } }) });
+  const q = lastAuthorize.searchParams;
+  assert.equal(lastAuthorize.origin + lastAuthorize.pathname, `${cid.CID_ISSUER}/api/id/authorize`);
+  assert.equal(q.get("client_id"), cid.CID_CLIENT);
+  assert.equal(q.get("redirect_uri"), REDIRECT);
+  assert.equal(q.get("code_challenge_method"), "S256");
+  assert.ok(q.get("state").length >= 16);
+  assert.equal(q.get("prompt"), null);
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, `${cid.CID_ISSUER}/api/id/token`);
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.code, "one-time");
+  assert.equal(body.redirect_uri, REDIRECT);
+  const challenge = createHash("sha256").update(body.code_verifier).digest("base64url");
+  assert.equal(q.get("code_challenge"), challenge);
+
+  assert.equal(s.token, "tok");
+  assert.equal(cid.who(s), "a@b.c");
+  assert.deepEqual(await cid.session(), s);
+});
+
+test("create asks Cumulus ID for its create page", async () => {
+  answer = echoState("c");
+  await cid.signIn({ create: true, fetchImpl: fakeFetch(200, { access_token: "t" }) });
+  assert.equal(lastAuthorize.searchParams.get("prompt"), "create");
+});
+
+test("each sign-in uses a fresh state and verifier", async () => {
+  answer = echoState("x");
+  await cid.signIn({ fetchImpl: fakeFetch(200, { access_token: "t" }) });
+  const first = [lastAuthorize.searchParams.get("state"), JSON.parse(calls[0].init.body).code_verifier];
+  await cid.signIn({ fetchImpl: fakeFetch(200, { access_token: "t" }) });
+  const second = [lastAuthorize.searchParams.get("state"), JSON.parse(calls[1].init.body).code_verifier];
+  assert.notEqual(first[0], second[0]);
+  assert.notEqual(first[1], second[1]);
+});
+
+for (const [name, make] of [
+  ["a mismatched state", () => `${REDIRECT}?code=abc&state=forged`],
+  ["a missing state", () => `${REDIRECT}?code=abc`],
+  ["an empty state", () => `${REDIRECT}?code=abc&state=`],
+]) {
+  test(`rejects ${name} without trading the code`, async () => {
+    answer = make;
+    await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, { access_token: "t" }) }), /didn't match/);
+    assert.equal(calls.length, 0);
+    assert.equal(await cid.session(), null);
+  });
+}
+
+test("an error= return maps to a fixed message, never the raw text", async () => {
+  answer = (u) => `${REDIRECT}?error=access_denied&state=${u.searchParams.get("state")}`;
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, {}) }), { message: "Sign-in was cancelled." });
+  answer = (u) => `${REDIRECT}?error=${encodeURIComponent("Call +1-555 to unlock your account")}&state=${u.searchParams.get("state")}`;
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, {}) }), { message: "Sign-in didn't finish. Please try again." });
+  answer = (u) => `${REDIRECT}?state=${u.searchParams.get("state")}`;
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, {}) }), { message: "Sign-in was cancelled." });
+  assert.equal(calls.length, 0);
+});
+
+test("a failed token exchange stores nothing", async () => {
+  answer = echoState("abc");
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: "invalid_grant" }) }), /invalid_grant/);
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, {}) }), /answered 200/);
+  assert.equal(await cid.session(), null);
+});
+
+test("expired sessions are dropped; sign-out clears and revokes", async () => {
+  store.cid = { token: "old", until: Date.now() + 1000 };
+  assert.equal(await cid.session(), null);
+  assert.equal(store.cid, undefined);
+
+  store.cid = { token: "live", until: Date.now() + 3_600_000 };
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.equal(store.cid, undefined);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, `${cid.CID_ISSUER}/api/id/signout`);
+  assert.equal(calls[0].init.headers.authorization, "Bearer live");
+
+  calls.length = 0;
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.equal(calls.length, 0);
+});
