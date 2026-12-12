@@ -24,5 +24,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   });
   // open() must run inside the click's user gesture, before any await.
   if (tab?.windowId !== undefined) chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
-  chrome.storage.session.set({ draft: { ...draft, at: Date.now() } });
+  Promise.resolve(chrome.storage.session.set({ draft: { ...draft, at: Date.now() } })).catch(() => {
+    // Storage unavailable: the panel just opens without a draft.
+  });
 });
