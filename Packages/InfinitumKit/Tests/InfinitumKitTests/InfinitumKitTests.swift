@@ -122,6 +122,39 @@ final class InfinitumKitTests: XCTestCase {
         }
     }
 
+    func testTokenParsingRefusesUnsafeValues() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        func parse(_ body: String, status: Int = 200) throws -> CumulusSession {
+            try CumulusID.parseToken(Data(body.utf8), status: status, now: now)
+        }
+        // A token that could break the Authorization header is not a session.
+        for bad in ["\"\"", #""a b""#, #""a\r\nx-evil: 1""#, #""t\u00f6k""#, "7", "\"\(String(repeating: "a", count: 4097))\""] {
+            XCTAssertThrowsError(try parse("{\"access_token\":\(bad)}")) { error in
+                XCTAssertEqual(error as? CumulusIDError, .server("Cumulus ID answered 200."))
+            }
+        }
+        // The server's own text is never shown.
+        XCTAssertThrowsError(try parse(#"{"error":"Call this number now"}"#, status: 400)) { error in
+            XCTAssertEqual(error as? CumulusIDError, .server("Cumulus ID answered 400."))
+        }
+        // Only an object is kept as the profile.
+        XCTAssertEqual(try parse(#"{"access_token":"tok","profile":["a@b.c"]}"#).profileJSON, "{}")
+    }
+
+    func testTokenLifetime() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        func seconds(_ expiresIn: String) throws -> TimeInterval {
+            let body = "{\"access_token\":\"tok\",\"expires_in\":\(expiresIn)}"
+            return try CumulusID.parseToken(Data(body.utf8), status: 200, now: now).until.timeIntervalSince(now)
+        }
+        XCTAssertEqual(try seconds("120"), 120)
+        XCTAssertEqual(try seconds(#""120""#), 120)
+        for bad in ["0", "-5", "true", "null", #""soon""#, #""inf""#] {
+            XCTAssertEqual(try seconds(bad), 3600, bad)
+        }
+        XCTAssertEqual(try seconds("1000000000000"), 30 * 24 * 3600)
+    }
+
     func testKeepsInApp() {
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://scalvs.app/x")!))
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://RU.scalvs.app/")!))
