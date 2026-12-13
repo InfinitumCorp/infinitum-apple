@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
+import { approvalView, createNotice, createRefresher, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -10,7 +10,6 @@ const el = (tag, props = {}, ...children) => {
 };
 
 let client = createClient();
-let timer = 0;
 
 async function loadClient() {
   const token = (await session())?.token || "";
@@ -18,7 +17,7 @@ async function loadClient() {
   return token;
 }
 
-function showNotice(err) {
+function drawNotice(err) {
   const box = $("notice");
   box.replaceChildren();
   box.hidden = !err;
@@ -35,9 +34,10 @@ function showNotice(err) {
       try {
         await cidSignIn({ create });
         await loadClient();
+        notice.set(null);
         await refresh();
       } catch (e) {
-        showNotice(new ApiError("http", e.message || String(e)));
+        notice.set(new ApiError("http", e.message || String(e)));
       }
     };
     box.append(el("p", { className: "row" },
@@ -46,6 +46,9 @@ function showNotice(err) {
   }
 }
 
+const notice = createNotice(drawNotice);
+const apiError = (err) => (err instanceof ApiError ? err : new ApiError("http", String(err?.message || err)));
+
 function signIn() {
   chrome.tabs.create({ url: DEFAULT_BASE + "/" });
 }
@@ -53,10 +56,10 @@ function signIn() {
 function guard(fn) {
   return async (...args) => {
     try {
-      showNotice(null);
+      notice.set(null);
       return await fn(...args);
     } catch (err) {
-      showNotice(err instanceof ApiError ? err : new ApiError("http", String(err?.message || err)));
+      notice.set(apiError(err));
     }
   };
 }
@@ -68,15 +71,20 @@ const action = (key, fn) => {
   return () => once(key, run);
 };
 
-const refresh = guard(async () => {
-  const plan = refreshPlan(...(await Promise.all([client.runs(15), client.approvals()])));
-  // Keep a half-written comment: skip redrawing the list while one of its inputs has focus.
-  const typing = document.activeElement?.tagName === "INPUT" && $("runs").contains(document.activeElement);
-  if (!typing) renderRuns(plan.runs);
-  renderApprovals(plan.approvals);
-  clearTimeout(timer);
-  $("approvals-section").hidden = !plan.showApprovals;
-  if (plan.poll) timer = setTimeout(refresh, 3000);
+// Keep a half-written comment or note: skip redrawing a list while one of its inputs has focus.
+const typingIn = (id) => document.activeElement?.tagName === "INPUT" && $(id).contains(document.activeElement);
+
+const refresh = createRefresher({
+  load: () => Promise.all([client.runs(15), client.approvals()]),
+  render: (lists) => {
+    const plan = refreshPlan(...lists);
+    notice.refreshed();
+    if (!typingIn("runs")) renderRuns(plan.runs);
+    if (!typingIn("approvals")) renderApprovals(plan.approvals);
+    $("approvals-section").hidden = !plan.showApprovals;
+    return plan.poll;
+  },
+  fail: (err) => notice.refreshFailed(apiError(err)),
 });
 
 function renderRuns(runs) {
@@ -171,7 +179,10 @@ $("use-tab").addEventListener("click", async () => {
   const url = tabStartUrl(tab?.url);
   if (url) $("start-url").value = url;
 });
-$("refresh").addEventListener("click", () => refresh());
+$("refresh").addEventListener("click", () => {
+  notice.set(null);
+  refresh();
+});
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes.draft?.newValue) applyDraft(changes.draft.newValue);

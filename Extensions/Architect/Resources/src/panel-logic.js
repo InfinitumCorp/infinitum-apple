@@ -42,6 +42,64 @@ export function singleFlight() {
   };
 }
 
+const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "token";
+
+/**
+ * The panel's refresh loop. Only the newest request may draw, so a slow older answer can't bring back
+ * a button that was already used; an overtaken call resolves when the newer one does. `render` returns
+ * true to keep polling. A failed poll is retried, waiting longer each time, unless sign-in is needed.
+ */
+export function createRefresher({ load, render, fail, delayMs = 3000, maxDelayMs = 30_000, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  let latest = 0;
+  let current;
+  let timer;
+  let polling = false;
+  let failures = 0;
+  const attempt = async (turn) => {
+    try {
+      const data = await load();
+      if (turn !== latest) return current;
+      polling = render(data) === true;
+      failures = 0;
+      if (polling) timer = setTimer(refresh, delayMs);
+    } catch (error) {
+      if (turn !== latest) return current;
+      fail(error);
+      if (polling && !needsSignIn(error)) timer = setTimer(refresh, Math.min(delayMs * 2 ** failures++, maxDelayMs));
+    }
+  };
+  function refresh() {
+    clearTimer(timer);
+    current = attempt(++latest);
+    return current;
+  }
+  return refresh;
+}
+
+/**
+ * Who owns the notice box. A successful poll clears only what a failed poll wrote, so the error from
+ * something the person did stays up. Only a sign-in request from a poll may replace it.
+ */
+export function createNotice(show) {
+  let owner = null;
+  return {
+    set(error) {
+      owner = error ? "action" : null;
+      show(error);
+    },
+    refreshFailed(error) {
+      if (owner === "action" && !needsSignIn(error)) return;
+      owner = "refresh";
+      show(error);
+    },
+    refreshed() {
+      if (owner !== "refresh") return;
+      owner = null;
+      show(null);
+    },
+  };
+}
+
 /** Lists from the API may be anything when a server misbehaves; treat non-arrays as empty. */
 export const asList = (value) => (Array.isArray(value) ? value.filter((x) => x && typeof x === "object") : []);
 
