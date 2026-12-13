@@ -8,6 +8,9 @@ export const CID_ISSUER = "https://id.cumuluscloud.app";
 // second is the mirror reachable from Russia without a VPN). The manifest must allow each one.
 export const CID_ISSUERS = [CID_ISSUER, "https://ru.id.cumuluscloud.app"];
 const PROBE_MS = 5000;
+// The same limits as the apps (CumulusID.swift).
+const TOKEN_MS = 20_000;
+const SIGNOUT_MS = 10_000;
 export const CID_CLIENT = "architect";
 const KEY = "cid";
 
@@ -131,7 +134,7 @@ export function tokenError(data, status) {
  * Signs in (or, with create, opens Cumulus ID's "create" page first) and returns the session.
  * findIssuer picks the server; pass reachableIssuer to fall back to the mirror.
  */
-export async function signIn({ create = false, fetchImpl = globalThis.fetch, findIssuer = issuer } = {}) {
+export async function signIn({ create = false, fetchImpl = globalThis.fetch, findIssuer = issuer, timeoutMs = TOKEN_MS } = {}) {
   const base = await findIssuer();
   const verifier = random(48);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
@@ -154,6 +157,10 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch, fin
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({ code, code_verifier: verifier, client_id: CID_CLIENT, redirect_uri: redirect }),
+    signal: AbortSignal.timeout(timeoutMs),
+  }).catch((error) => {
+    if (error?.name === "TimeoutError") throw new Error("Cumulus ID took too long to answer. Please try again.");
+    throw error;
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data || typeof data !== "object" || !validToken(data.access_token)) throw new Error(tokenError(data, res.status));
@@ -162,13 +169,14 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch, fin
   return s;
 }
 
-export async function signOut({ fetchImpl = globalThis.fetch } = {}) {
+export async function signOut({ fetchImpl = globalThis.fetch, timeoutMs = SIGNOUT_MS } = {}) {
   const s = await session();
   await chrome.storage.local.remove(KEY);
   if (!s) return;
   // Revoke where the session came from, but only send the token to a known or chosen issuer.
   const base = CID_ISSUERS.includes(s.issuer) ? s.issuer : await issuer();
-  await fetchImpl(new URL("/api/id/signout", base), { method: "POST", headers: { authorization: `Bearer ${s.token}` } }).catch(() => {});
+  const request = { method: "POST", headers: { authorization: `Bearer ${s.token}` }, signal: AbortSignal.timeout(timeoutMs) };
+  await fetchImpl(new URL("/api/id/signout", base), request).catch(() => {});
 }
 
 /** The account shown for a session: the profile email or user name when it is a non-empty string. */
