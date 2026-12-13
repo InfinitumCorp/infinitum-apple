@@ -129,7 +129,13 @@ struct ProductWebView: PlatformViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let url = navigationAction.request.url else { return .cancel }
             // The web app's own Cumulus ID buttons: sign in, create, or sign out natively.
-            if let route = model.cid.route(url) {
+            // From anywhere else the address is an ordinary link.
+            if let route = model.cid.route(url), model.cid.honoursRoute(
+                sourceScheme: navigationAction.sourceFrame.securityOrigin.`protocol`,
+                sourceHost: navigationAction.sourceFrame.securityOrigin.host,
+                targetIsMain: navigationAction.targetFrame?.isMainFrame ?? true,
+                nothingLoaded: webView.backForwardList.currentItem == nil
+            ) {
                 switch route {
                 case .authorize(let create): model.signIn(create: create)
                 case .end: model.signOut()

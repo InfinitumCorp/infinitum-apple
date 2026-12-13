@@ -90,6 +90,24 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertNil(cid.route(URL(string: "https://scalvs.app/api/id/authorize")!))
     }
 
+    func testOnlyOwnPagesMayUseIssuerRoutes() {
+        var browser = scalvs
+        browser.browser = true
+        let cid = CumulusID(product: browser)
+        func honours(_ scheme: String, _ host: String, main: Bool = true, fresh: Bool = false) -> Bool {
+            cid.honoursRoute(sourceScheme: scheme, sourceHost: host, targetIsMain: main, nothingLoaded: fresh)
+        }
+        XCTAssertTrue(honours("https", "scalvs.app"))
+        XCTAssertTrue(honours("https", "RU.scalvs.app"))
+        XCTAssertFalse(honours("https", "evil.example"))
+        XCTAssertFalse(honours("https", "id.cumuluscloud.app"))
+        XCTAssertFalse(honours("http", "scalvs.app"))
+        XCTAssertFalse(honours("https", "scalvs.app", main: false))
+        // The app's own first load has no source origin; a later page without one is not trusted.
+        XCTAssertTrue(honours("", "", fresh: true))
+        XCTAssertFalse(honours("", ""))
+    }
+
     func testTokenParsing() throws {
         let now = Date(timeIntervalSince1970: 1_000)
         let body = #"{"access_token":"tok","expires_in":120,"profile":{"email":"a@b.c","cid":"1"}}"#
