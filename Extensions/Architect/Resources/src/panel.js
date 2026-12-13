@@ -1,6 +1,6 @@
-import { ApiError, DEFAULT_BASE, FINAL, createClient, planWaiting, runLabel } from "./api.js";
+import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { modeFields, modeName, nextMode, refreshPlan, tabStartUrl } from "./panel-logic.js";
+import { modeFields, modeName, nextMode, refreshPlan, runView, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -77,21 +77,22 @@ function renderRuns(runs) {
   list.replaceChildren();
   if (!runs.length) return list.append(el("li", { className: "empty", textContent: "No runs yet." }));
   for (const run of runs) {
+    const view = runView(run);
     const open = el("a", { href: `${DEFAULT_BASE}/`, title: `Run ${run.id}: open the Podium`, target: "_blank", rel: "noopener", textContent: runLabel(run) });
     const meta = el("div", { className: "row small" },
-      el("span", { className: `status ${planWaiting(run) ? "awaiting_approval" : run.status}`, textContent: planWaiting(run) ? "plan review" : run.status.replace(/_/g, " ") }),
-      el("span", { className: "muted", textContent: new Date(run.updatedAt || run.createdAt).toLocaleString() }));
+      el("span", { className: `status ${view.statusClass}`, textContent: view.statusText }),
+      el("span", { className: "muted", textContent: view.when }));
     const item = el("li", {}, open, meta);
-    if (run.error) item.append(el("div", { className: "small status failed", textContent: run.error }));
-    if (run.verdict?.summary) item.append(el("div", { className: "small muted", textContent: run.verdict.summary }));
-    if (planWaiting(run)) {
-      item.append(el("ol", { className: "small" }, ...(run.score?.steps || []).map((s) => el("li", { textContent: s.title }))));
+    if (view.error) item.append(el("div", { className: "small status failed", textContent: view.error }));
+    if (view.summary) item.append(el("div", { className: "small muted", textContent: view.summary }));
+    if (view.waiting) {
+      item.append(el("ol", { className: "small" }, ...view.steps.map((title) => el("li", { textContent: title }))));
       item.append(el("button", { className: "btn primary", type: "button", textContent: "Approve plan", onclick: guard(async () => { await client.perform(run.id); await refresh(); }) }));
     }
-    if (!FINAL.has(run.status) && run.status !== "composed") {
+    if (view.cancellable) {
       item.append(el("button", { className: "btn", type: "button", textContent: "Cancel", onclick: guard(async () => { await client.cancel(run.id); await refresh(); }) }));
     }
-    if (!FINAL.has(run.status)) {
+    if (view.commentable) {
       // Comments reach a performing run on its next turn, without stopping it.
       const box = el("input", { className: "input", placeholder: "Comment for Architect" });
       const send = guard(async () => { await client.comment(run.id, box.value); box.value = ""; await refresh(); });

@@ -77,3 +77,63 @@ test("Use this tab keeps only credential-free http(s) addresses without the frag
     assert.equal(tabStartUrl(bad), "", String(bad).slice(0, 40));
   }
 });
+
+import { runView, runWhen, statusToken } from "../Extensions/Architect/Resources/src/panel-logic.js";
+import { runLabel } from "../Extensions/Architect/Resources/src/api.js";
+
+test("statusToken only passes a single safe class token", () => {
+  assert.equal(statusToken({ status: "performing" }), "performing");
+  assert.equal(statusToken({ status: "awaiting_approval" }), "awaiting_approval");
+  for (const status of [undefined, null, 3, "", "failed extra", "x\" onclick", "FAILED", "a".repeat(41)]) {
+    assert.equal(statusToken({ status }), "unknown", String(status));
+  }
+  assert.equal(statusToken(null), "unknown");
+});
+
+test("runWhen falls back from updatedAt to createdAt and never shows Invalid Date", () => {
+  const iso = (d) => d.toISOString();
+  assert.equal(runWhen({ updatedAt: "2026-12-13T00:00:00Z" }, iso), "2026-12-13T00:00:00.000Z");
+  assert.equal(runWhen({ updatedAt: "nonsense", createdAt: "2026-12-12T00:00:00Z" }, iso), "2026-12-12T00:00:00.000Z");
+  assert.equal(runWhen({}, iso), "");
+  assert.equal(runWhen({ updatedAt: {}, createdAt: "bad" }, iso), "");
+});
+
+test("runView survives a misbehaving run and never widens actions", () => {
+  const view = runView({ id: 1, status: { evil: true }, error: { x: 1 }, verdict: { summary: 7 }, score: { steps: "nope" } });
+  assert.equal(view.status, "unknown");
+  assert.equal(view.statusText, "unknown");
+  assert.equal(view.when, "");
+  assert.equal(view.error, "");
+  assert.equal(view.summary, "");
+  assert.deepEqual(view.steps, []);
+  assert.equal(view.cancellable, false);
+  assert.equal(view.commentable, false);
+});
+
+test("runView shapes plan review, busy and finished runs", () => {
+  const waiting = runView({ status: "composed", planReview: { required: true }, score: { steps: [{ title: " Open\n page " }, null, { title: 5 }, { title: "Fill form" }] } });
+  assert.equal(waiting.statusClass, "awaiting_approval");
+  assert.equal(waiting.statusText, "plan review");
+  assert.deepEqual(waiting.steps, ["Open page", "Fill form"]);
+  assert.equal(waiting.cancellable, false);
+  assert.equal(waiting.commentable, true);
+
+  const busy = runView({ status: "performing", error: "  boom  " });
+  assert.equal(busy.statusText, "performing");
+  assert.equal(busy.error, "boom");
+  assert.equal(busy.cancellable, true);
+  assert.equal(busy.commentable, true);
+
+  const done = runView({ status: "handed_off", verdict: { summary: "ok" } });
+  assert.equal(done.statusText, "handed off");
+  assert.equal(done.summary, "ok");
+  assert.equal(done.cancellable, false);
+  assert.equal(done.commentable, false);
+});
+
+test("runLabel only uses string goals", () => {
+  assert.equal(runLabel({ score: { goal: { toString: () => "x" } } }), "(no goal)");
+  assert.equal(runLabel({ score: { goal: 42, summary: "Book a table" } }), "Book a table");
+  assert.equal(runLabel({ score: { goal: "a\n b" } }), "a b");
+  assert.equal(runLabel({ score: { goal: "g".repeat(120) } }).length, 90);
+});

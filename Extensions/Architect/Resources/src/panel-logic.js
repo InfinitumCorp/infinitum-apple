@@ -44,3 +44,38 @@ export function refreshPlan(runs, approvals) {
 
 /** "Use this tab": only a credential-free http(s) address, without its #fragment. */
 export const tabStartUrl = (url) => draftUrl(url);
+
+const STATUS_TOKEN = /^[a-z][a-z0-9_]{0,39}$/;
+const text = (value, max) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** A run's status as a safe single class token; anything odd (missing, spaces, injected classes) is "unknown". */
+export const statusToken = (run) => (typeof run?.status === "string" && STATUS_TOKEN.test(run.status) ? run.status : "unknown");
+
+/** A run's last-change time for display, or "" when the server sent no usable date. */
+export function runWhen(run, format = (d) => d.toLocaleString()) {
+  for (const value of [run?.updatedAt, run?.createdAt]) {
+    if (typeof value !== "string" && typeof value !== "number") continue;
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime())) return format(date);
+  }
+  return "";
+}
+
+/** Everything renderRuns needs from a run, shaped so a misbehaving server can't break the list. */
+export function runView(run, format) {
+  const status = statusToken(run);
+  const waiting = Boolean(run) && planWaiting(run);
+  const steps = Array.isArray(run?.score?.steps) ? run.score.steps : [];
+  return {
+    status,
+    statusClass: waiting ? "awaiting_approval" : status,
+    statusText: waiting ? "plan review" : status.replace(/_/g, " "),
+    when: runWhen(run, format),
+    error: text(run?.error, 500),
+    summary: text(run?.verdict?.summary, 1000),
+    waiting,
+    steps: steps.map((s) => text(s?.title, 200)).filter(Boolean),
+    cancellable: status !== "unknown" && runBusy(run),
+    commentable: status !== "unknown" && !FINAL.has(status),
+  };
+}
