@@ -1,5 +1,6 @@
 import { ApiError, DEFAULT_BASE, FINAL, createClient, planWaiting, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
+import { modeFields, modeName, nextMode, refreshPlan, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -61,15 +62,14 @@ function guard(fn) {
 }
 
 const refresh = guard(async () => {
-  const [runs, approvals] = await Promise.all([client.runs(15), client.approvals()]);
+  const plan = refreshPlan(...(await Promise.all([client.runs(15), client.approvals()])));
   // Keep a half-written comment: skip redrawing the list while one of its inputs has focus.
   const typing = document.activeElement?.tagName === "INPUT" && $("runs").contains(document.activeElement);
-  if (!typing) renderRuns(Array.isArray(runs) ? runs : []);
-  renderApprovals(Array.isArray(approvals) ? approvals : []);
+  if (!typing) renderRuns(plan.runs);
+  renderApprovals(plan.approvals);
   clearTimeout(timer);
-  const busy = (Array.isArray(runs) ? runs : []).some((r) => !FINAL.has(r.status) && r.status !== "composed");
-  $("approvals-section").hidden = !approvals.length && !(Array.isArray(runs) ? runs : []).some(planWaiting);
-  if (busy || approvals.length) timer = setTimeout(refresh, 3000);
+  $("approvals-section").hidden = !plan.showApprovals;
+  if (plan.poll) timer = setTimeout(refresh, 3000);
 });
 
 function renderRuns(runs) {
@@ -127,20 +127,13 @@ function applyDraft(draft) {
   chrome.storage.session.remove("draft");
 }
 
-// Modes, as in the Podium: Shift+Tab in the message box cycles them.
-const MODES = {
-  ask: { autonomy: "accompaniment", review: "agent_decides" },
-  plan: { autonomy: "accompaniment", review: "request_review" },
-  auto: { autonomy: "autopilot", review: "always_proceed" },
-  rehearse: { autonomy: "rehearsal", review: "always_proceed" },
-};
-chrome.storage.local.get("mode").then(({ mode }) => { if (MODES[mode]) $("mode").value = mode; });
+// Modes (panel-logic.js): Shift+Tab in the message box cycles them.
+chrome.storage.local.get("mode").then(({ mode }) => { if (mode === modeName(mode)) $("mode").value = mode; });
 $("mode").addEventListener("change", () => chrome.storage.local.set({ mode: $("mode").value }));
 $("goal").addEventListener("keydown", (e) => {
   if (e.key === "Tab" && e.shiftKey) {
     e.preventDefault();
-    const keys = Object.keys(MODES);
-    $("mode").value = keys[(keys.indexOf($("mode").value) + 1) % keys.length];
+    $("mode").value = nextMode($("mode").value);
     $("mode").dispatchEvent(new Event("change"));
   } else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -154,7 +147,7 @@ $("new-run").addEventListener("submit", (e) => {
   button.disabled = true;
   guard(async () => {
     const run = await client.start({
-      goal: $("goal").value, startUrl: $("start-url").value, ...MODES[$("mode").value],
+      goal: $("goal").value, startUrl: $("start-url").value, ...modeFields($("mode").value),
       sameSite: $("same-site").checked,
     });
     $("goal").value = "";
@@ -165,7 +158,8 @@ $("new-run").addEventListener("submit", (e) => {
 
 $("use-tab").addEventListener("click", async () => {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (tab?.url && /^https?:/.test(tab.url)) $("start-url").value = tab.url;
+  const url = tabStartUrl(tab?.url);
+  if (url) $("start-url").value = url;
 });
 $("refresh").addEventListener("click", () => refresh());
 
