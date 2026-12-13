@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, createNotice, createRefresher, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
+import { approvalView, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -159,19 +159,17 @@ $("goal").addEventListener("keydown", (e) => {
   }
 });
 
+// guard goes around the whole action, so a failed start keeps what was typed.
+const start = guard(createStart({
+  fields: { goal: $("goal"), startUrl: $("start-url") },
+  send: (typed) => client.start({ ...typed, ...modeFields($("mode").value), sameSite: $("same-site").checked }),
+  after: async (run) => { if (run?.id) await refresh(); },
+  setBusy: (busy) => { $("start").disabled = busy; },
+}));
+
 $("new-run").addEventListener("submit", (e) => {
   e.preventDefault();
-  const button = $("start");
-  button.disabled = true;
-  guard(async () => {
-    const run = await client.start({
-      goal: $("goal").value, startUrl: $("start-url").value, ...modeFields($("mode").value),
-      sameSite: $("same-site").checked,
-    });
-    $("goal").value = "";
-    $("start-url").value = "";
-    if (run?.id) await refresh();
-  })().finally(() => { button.disabled = false; });
+  start();
 });
 
 $("use-tab").addEventListener("click", async () => {

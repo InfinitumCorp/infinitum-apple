@@ -6,6 +6,7 @@ import {
   DEFAULT_MODE,
   MODES,
   asList,
+  createStart,
   modeFields,
   modeName,
   nextMode,
@@ -296,4 +297,53 @@ test("a good poll clears its own error but keeps the error from an action", asyn
   notice.set({ kind: "http", message: "refused" });
   notice.set(null);
   assert.equal(shown, null);
+});
+
+function starter(send) {
+  const fields = { goal: { value: "Book a table" }, startUrl: { value: "https://example.com/" } };
+  const busy = [];
+  const after = [];
+  const start = createStart({ fields, send, after: async (run) => { after.push(run); }, setBusy: (b) => busy.push(b) });
+  return { fields, busy, after, start };
+}
+
+test("a second submit while a run is starting sends nothing", async () => {
+  const sent = [];
+  let answer;
+  const { fields, busy, after, start } = starter((typed) => {
+    sent.push(typed);
+    return new Promise((resolve) => { answer = resolve; });
+  });
+  const first = start();
+  assert.equal(await start(), false);
+  assert.deepEqual(sent, [{ goal: "Book a table", startUrl: "https://example.com/" }]);
+  answer({ id: "r1" });
+  assert.equal(await first, true);
+  assert.deepEqual(after, [{ id: "r1" }]);
+  assert.deepEqual([fields.goal.value, fields.startUrl.value], ["", ""]);
+  assert.deepEqual(busy, [true, false]);
+});
+
+test("text typed while a run is starting is kept", async () => {
+  let answer;
+  const { fields, start } = starter(() => new Promise((resolve) => { answer = resolve; }));
+  const first = start();
+  fields.goal.value = "The next goal";
+  answer({ id: "r1" });
+  await first;
+  assert.deepEqual([fields.goal.value, fields.startUrl.value], ["The next goal", ""]);
+});
+
+test("a failed start keeps what was typed and can be tried again", async () => {
+  let calls = 0;
+  const { fields, busy, after, start } = starter(async () => {
+    if (++calls === 1) throw new Error("offline");
+    return { id: "r2" };
+  });
+  await assert.rejects(start(), /offline/);
+  assert.equal(fields.goal.value, "Book a table");
+  assert.deepEqual(after, []);
+  assert.deepEqual(busy, [true, false]);
+  assert.equal(await start(), true);
+  assert.equal(fields.goal.value, "");
 });

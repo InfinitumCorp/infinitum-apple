@@ -42,6 +42,26 @@ export function singleFlight() {
   };
 }
 
+/**
+ * The "Start" action. Only one start is sent at a time: Enter in the goal box submits the form even
+ * while the Start button is disabled. `fields` maps a name to a form input; after a successful start
+ * an input is emptied only if it still holds what was sent, so anything typed meanwhile is kept.
+ */
+export function createStart({ fields, send, after, setBusy }) {
+  const once = singleFlight();
+  return () => once("start", async () => {
+    setBusy(true);
+    try {
+      const sent = Object.entries(fields).map(([name, input]) => [name, input, input.value]);
+      const result = await send(Object.fromEntries(sent.map(([name, , value]) => [name, value])));
+      for (const [, input, value] of sent) if (input.value === value) input.value = "";
+      await after(result);
+    } finally {
+      setBusy(false);
+    }
+  });
+}
+
 const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "token";
 
 /**
