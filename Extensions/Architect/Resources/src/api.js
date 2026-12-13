@@ -13,6 +13,11 @@ const MAX_GOAL = 8000;
 const MAX_ID = 200;
 const MAX_NOTE = 2000;
 
+// How long a call may take before it is given up, so a stalled server can't leave the panel
+// busy for good. Actions get longer than reads.
+export const READ_TIMEOUT_MS = 20_000;
+export const WRITE_TIMEOUT_MS = 60_000;
+
 /**
  * A run or approval id as one encoded path segment. A missing, empty, non-string/number or
  * overlong id (a misbehaving server, a tampered list) is refused instead of calling /undefined.
@@ -141,10 +146,20 @@ export function draftFrom({ selection, pageUrl, pageTitle } = {}) {
   return { goal: title ? `Work on this page: "${title}".` : "Work on this page.", startUrl: url };
 }
 
-/** A small client; `fetchImpl` is injectable for tests. */
-export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = globalThis.fetch } = {}) {
+/** The error for a call that timed out. An action may still have reached the server. */
+const tooSlow = (method) =>
+  new ApiError(
+    "network",
+    method === "GET"
+      ? "rchtch.app took too long to answer. Please try again."
+      : "rchtch.app took too long to answer. It may still have gone through: refresh before trying again.",
+  );
+
+/** A small client; `fetchImpl` and `timeoutMs` are injectable for tests. */
+export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = globalThis.fetch, timeoutMs } = {}) {
   const root = base.replace(/\/+$/, "");
   const call = async (path, { method = "GET", body } = {}) => {
+    const signal = AbortSignal.timeout(timeoutMs ?? (method === "GET" ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS));
     let res;
     try {
       res = await fetchImpl(root + path, {
@@ -152,6 +167,7 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
         credentials: "include",
         redirect: "manual",
         cache: "no-store",
+        signal,
         headers: {
           accept: "application/json",
           ...(body ? { "content-type": "application/json" } : {}),
@@ -160,9 +176,15 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch {
+      if (signal.aborted) throw tooSlow(method);
       throw new ApiError("network", "Cannot reach rchtch.app. Check your connection.");
     }
-    return readResponse(res);
+    const data = await readResponse(res).catch((error) => {
+      throw signal.aborted ? tooSlow(method) : error;
+    });
+    // A body cut off by the time limit reads as empty: that is not a success.
+    if (signal.aborted) throw tooSlow(method);
+    return data;
   };
   return {
     health: () => call("/healthz"),

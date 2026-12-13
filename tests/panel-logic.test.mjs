@@ -190,3 +190,110 @@ test("a failed request frees its action so it can be tried again", async () => {
   await assert.rejects(once("perform:r1", async () => { throw new Error("offline"); }), /offline/);
   assert.equal(await once("perform:r1", async () => {}), true);
 });
+
+/** A refresher over loads the test settles by hand, with a fake timer. */
+async function refresher() {
+  const { createRefresher } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const loads = [];
+  const drawn = [];
+  const failed = [];
+  const timers = new Map();
+  let ids = 0;
+  const refresh = createRefresher({
+    load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
+    render: (data) => {
+      drawn.push(data.name);
+      return data.poll;
+    },
+    fail: (error) => failed.push(error.message),
+    setTimer: (fn, ms) => {
+      timers.set(++ids, { fn, ms });
+      return ids;
+    },
+    clearTimer: (id) => timers.delete(id),
+  });
+  /** Fires the one waiting poll and returns how long it was set to wait. */
+  const tick = () => {
+    assert.equal(timers.size, 1);
+    const [[id, { fn, ms }]] = timers;
+    timers.delete(id);
+    fn();
+    return ms;
+  };
+  return { refresh, loads, drawn, failed, timers, tick };
+}
+
+test("an older refresh that answers late never draws over a newer one", async () => {
+  const { refresh, loads, drawn, failed, timers } = await refresher();
+  const older = refresh();
+  let olderDone = false;
+  older.then(() => { olderDone = true; });
+  const newer = refresh();
+  loads[0].resolve({ name: "stale", poll: true });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(drawn, []);
+  assert.equal(olderDone, false, "the overtaken call waits for the newer answer");
+  loads[1].resolve({ name: "fresh", poll: true });
+  await Promise.all([older, newer]);
+  assert.deepEqual(drawn, ["fresh"]);
+  assert.equal(timers.size, 1);
+
+  const stale = refresh();
+  const latest = refresh();
+  loads[3].resolve({ name: "latest", poll: false });
+  await latest;
+  loads[2].reject(new Error("old failure"));
+  await stale;
+  assert.deepEqual(failed, []);
+  assert.equal(timers.size, 0);
+});
+
+test("a failed poll is retried with a growing, capped wait", async () => {
+  const { refresh, loads, failed, timers, tick } = await refresher();
+  const first = refresh();
+  loads[0].resolve({ name: "a", poll: true });
+  await first;
+  const waits = [tick()];
+  for (let i = 1; i <= 6; i++) {
+    loads[i].reject(Object.assign(new Error("offline"), { kind: "network" }));
+    await new Promise((r) => setTimeout(r, 0));
+    waits.push(tick());
+  }
+  assert.deepEqual(waits, [3000, 3000, 6000, 12000, 24000, 30000, 30000]);
+  loads[7].resolve({ name: "b", poll: true });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(tick(), 3000);
+  assert.equal(failed.length, 6);
+  loads[8].reject(Object.assign(new Error("signed out"), { kind: "token" }));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(timers.size, 0, "no retries while sign-in is needed");
+});
+
+test("a failed refresh with nothing running is not retried", async () => {
+  const { refresh, loads, failed, timers } = await refresher();
+  const first = refresh();
+  loads[0].reject(new Error("offline"));
+  await first;
+  assert.deepEqual(failed, ["offline"]);
+  assert.equal(timers.size, 0);
+});
+
+test("a good poll clears its own error but keeps the error from an action", async () => {
+  const { createNotice } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  let shown = null;
+  const notice = createNotice((error) => { shown = error?.message ?? null; });
+  notice.refreshFailed({ kind: "network", message: "offline" });
+  notice.refreshed();
+  assert.equal(shown, null);
+  notice.set({ kind: "network", message: "may have gone through" });
+  notice.refreshFailed({ kind: "network", message: "offline" });
+  notice.refreshed();
+  assert.equal(shown, "may have gone through");
+  notice.refreshFailed({ kind: "token", message: "sign in" });
+  assert.equal(shown, "sign in");
+  notice.refreshed();
+  assert.equal(shown, null);
+  notice.set({ kind: "http", message: "refused" });
+  notice.set(null);
+  assert.equal(shown, null);
+});
