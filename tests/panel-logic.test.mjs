@@ -137,3 +137,36 @@ test("runLabel only uses string goals", () => {
   assert.equal(runLabel({ score: { goal: "a\n b" } }), "a b");
   assert.equal(runLabel({ score: { goal: "g".repeat(120) } }).length, 90);
 });
+
+test("approvalView keeps well-formed approvals as before", async () => {
+  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const view = approvalView({ id: "ap_1", reason: "Submit the form?", tool: "click", risk: "high", input: { selector: "#go" } });
+  assert.equal(view.reason, "Submit the form?");
+  assert.equal(view.detail, "click · high");
+  assert.equal(view.input, JSON.stringify({ selector: "#go" }, null, 2));
+  assert.equal(view.decidable, true);
+  assert.equal(approvalView({ id: 7, reason: "x", tool: "type" }).detail, "type");
+  assert.equal(approvalView({ id: 7, reason: "x" }).input, "");
+});
+
+test("approvalView tolerates non-string fields and huge inputs", async () => {
+  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const odd = approvalView({ id: "a", reason: { html: "<b>" }, tool: ["click"], risk: 5 });
+  assert.equal(odd.reason, "Architect is asking before it acts.");
+  assert.equal(odd.detail, "");
+  assert.equal(approvalView({ id: "a", reason: "  two\n lines ", tool: "t", risk: { x: 1 } }).reason, "two lines");
+  assert.equal(approvalView({ id: "a", tool: "t", risk: { x: 1 } }).detail, "t");
+  const big = approvalView({ id: "a", input: "x".repeat(10000) }).input;
+  assert.ok(big.length <= 4002 && big.endsWith("…"));
+  assert.equal(approvalView({ id: "a", input: 10n }).input, "(input could not be shown)");
+  assert.doesNotThrow(() => approvalView(null));
+  assert.doesNotThrow(() => approvalView("nope"));
+});
+
+test("approvalView only offers Approve/Decline with a usable id", async () => {
+  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201)]) {
+    assert.equal(approvalView({ id, reason: "r" }).decidable, false, String(id));
+  }
+  assert.equal(approvalView({ id: 0 }).decidable, true);
+});

@@ -125,3 +125,36 @@ test("draftFrom, planWaiting and runLabel", () => {
   assert.equal(runLabel({}), "(no goal)");
   assert.equal(runLabel({ score: { goal: "y".repeat(200) } }).length, 90);
 });
+
+test("pathId refuses unusable ids and encodes the rest", async () => {
+  const { pathId, ApiError: E } = await import("../Extensions/Architect/Resources/src/api.js");
+  assert.equal(pathId("run 1/../x"), "run%201%2F..%2Fx");
+  assert.equal(pathId(42), "42");
+  for (const id of [undefined, null, "", "  ", {}, -1, 1.5, "x".repeat(201)]) {
+    assert.throws(() => pathId(id), E, String(id));
+  }
+});
+
+test("client id routes reject without fetching; decide sends a strict boolean and a capped note", async () => {
+  const { createClient, noteText } = await import("../Extensions/Architect/Resources/src/api.js");
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const client = createClient({ fetchImpl });
+  for (const method of ["run", "perform", "cancel"]) {
+    await assert.rejects(client[method](undefined), { kind: "http" });
+  }
+  assert.throws(() => client.comment(undefined, "hi"), { kind: "http" });
+  await assert.rejects(client.decide("", true), { kind: "http" });
+  assert.equal(calls.length, 0);
+  await client.decide("ap_1", "yes", "  " + "n".repeat(3000));
+  assert.equal(calls[0].url, "https://rchtch.app/v1/approvals/ap_1");
+  assert.equal(calls[0].body.approved, false);
+  assert.equal(calls[0].body.note.length, 2000);
+  await client.decide("ap_1", true, "   ");
+  assert.equal(calls[1].body.approved, true);
+  assert.equal("note" in calls[1].body, false);
+  assert.equal(noteText(42), undefined);
+});
