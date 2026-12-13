@@ -101,6 +101,20 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         return browser == true || appHosts.contains(host)
     }
 
+    /// Whether a web page may hand `url` to another app (the system browser, Mail, Phone, an app
+    /// link). Web addresses may; other schemes only from the product's own https pages, or from a
+    /// link in the main frame of any other page, so a site or ad frame can't launch apps by itself.
+    /// Local files, file shares and in-page schemes never leave the web view.
+    public func mayOpenExternally(
+        _ url: URL, sourceScheme: String, sourceHost: String, sourceIsMain: Bool, linkActivated: Bool
+    ) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        if scheme == "https" || scheme == "http" { return true }
+        if ["about", "afp", "blob", "data", "file", "javascript", "nfs", "smb"].contains(scheme) { return false }
+        if sourceScheme.lowercased() == "https" && appHosts.contains(sourceHost.lowercased()) { return true }
+        return sourceIsMain && linkActivated
+    }
+
     /// The `sessionStorage` key the shared Cumulus ID button reads (`cumulus-id:<client>`).
     public var storageKey: String { "cumulus-id:\(clientId)" }
 }

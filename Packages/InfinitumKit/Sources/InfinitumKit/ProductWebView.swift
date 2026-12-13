@@ -147,9 +147,20 @@ struct ProductWebView: PlatformViewRepresentable {
             let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
             if !mainFrame && (scheme == "https" || scheme == "http") { return .allow }
             if model.product.keepsInApp(url) { return .allow }
-            // Anything else (other sites, mail, phone, app links) opens outside the app.
-            AppModel.openExternally(url)
+            // Anything else (other sites, mail, phone, app links) opens outside the app, if allowed.
+            openOutside(url, for: navigationAction)
             return .cancel
+        }
+
+        private func openOutside(_ url: URL, for action: WKNavigationAction) {
+            guard model.product.mayOpenExternally(
+                url,
+                sourceScheme: action.sourceFrame.securityOrigin.`protocol`,
+                sourceHost: action.sourceFrame.securityOrigin.host,
+                sourceIsMain: action.sourceFrame.isMainFrame,
+                linkActivated: action.navigationType == .linkActivated
+            ) else { return }
+            AppModel.openExternally(url)
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -186,7 +197,7 @@ struct ProductWebView: PlatformViewRepresentable {
         // target=_blank and window.open
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if let url = navigationAction.request.url {
-                if model.product.keepsInApp(url) { webView.load(navigationAction.request) } else { AppModel.openExternally(url) }
+                if model.product.keepsInApp(url) { webView.load(navigationAction.request) } else { openOutside(url, for: navigationAction) }
             }
             return nil
         }

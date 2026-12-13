@@ -162,6 +162,28 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(scalvs.keepsInApp(URL(string: "mailto:a@b.c")!))
     }
 
+    func testOnlyOwnPagesOrAClickedLinkMayLaunchAnotherApp() {
+        func may(_ address: String, from host: String = "example.com", scheme: String = "https",
+                 main: Bool = true, link: Bool = false) -> Bool {
+            scalvs.mayOpenExternally(
+                URL(string: address)!, sourceScheme: scheme, sourceHost: host, sourceIsMain: main, linkActivated: link)
+        }
+        // Web addresses open in the system browser, as before.
+        XCTAssertTrue(may("https://example.org/"))
+        XCTAssertTrue(may("http://example.org/", main: false))
+        // Another site: only a link in its main frame.
+        XCTAssertTrue(may("mailto:a@b.c", link: true))
+        XCTAssertFalse(may("tel:+15555550100"))
+        XCTAssertFalse(may("someapp://run", main: false, link: true))
+        // The product's own https pages may, but not the same host over http.
+        XCTAssertTrue(may("someapp://run", from: "RU.scalvs.app"))
+        XCTAssertFalse(may("someapp://run", from: "scalvs.app", scheme: "http"))
+        // Never, whoever asks.
+        for address in ["file:///etc/hosts", "smb://host/share", "data:text/html,x", "javascript:void(0)", "about:blank"] {
+            XCTAssertFalse(may(address, from: "scalvs.app", link: true), address)
+        }
+    }
+
     func testSignInIsRequiredUnlessOptional() {
         XCTAssertTrue(scalvs.requiresSignIn)
         var veil = scalvs
