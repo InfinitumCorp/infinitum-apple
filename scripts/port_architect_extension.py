@@ -9,6 +9,10 @@ Copies architect/extension into Extensions/Architect/Resources and adapts it for
 the side panel becomes the toolbar popup, Chrome-only permissions are dropped, and the shim in
 Extensions/Architect/safari/ is loaded first in every page and in the background. Hex colours in
 stylesheets and pages are turned into grey (the product UI is black, white and grey only).
+
+This repository has its own changes on top of the port. The new copy is built aside first; if it
+would change or remove any file already in Resources, those files are listed and nothing is
+written. Pass --overwrite to replace them anyway, then merge the local changes back from git.
 """
 from __future__ import annotations
 
@@ -16,6 +20,7 @@ import json
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,18 +47,50 @@ def grey(match: re.Match) -> str:
     return "#" + f"{level:02x}" * 3 + digits[6:]
 
 
-def main(src_repo: str) -> int:
+def lost(new: Path) -> list[str]:
+    """Files in OUT that the freshly built copy would change or remove."""
+    if not OUT.exists():
+        return []
+    names = []
+    for old in sorted(OUT.rglob("*")):
+        if not old.is_file() or old.name == ".DS_Store":
+            continue
+        rel = old.relative_to(OUT)
+        if not (new / rel).is_file() or (new / rel).read_bytes() != old.read_bytes():
+            names.append(rel.as_posix())
+    return names
+
+
+def main(src_repo: str, overwrite: bool = False) -> int:
     src = Path(src_repo) / "extension"
     if not (src / "manifest.json").exists():
         print(f"No extension/manifest.json under {src_repo}", file=sys.stderr)
         return 1
-    if OUT.exists():
-        shutil.rmtree(OUT)
-    shutil.copytree(src, OUT, ignore=lambda d, names: [n for n in names if n in SKIP and Path(d) == src])
-    for name in ("safari-shim.js", "safari-background.js", "safari.css"):
-        shutil.copy(SHIM / name, OUT / "src" / name)
+    with tempfile.TemporaryDirectory() as tmp:
+        new = Path(tmp) / "Resources"
+        build(src, new)
+        changed = lost(new)
+        if changed and not overwrite:
+            print("Nothing written. The port would change or remove these files:", file=sys.stderr)
+            for name in changed:
+                print(f"  {name}", file=sys.stderr)
+            print("Run again with --overwrite to replace them, then merge the local changes back.", file=sys.stderr)
+            return 2
+        if OUT.exists():
+            shutil.rmtree(OUT)
+        shutil.copytree(new, OUT)
 
-    manifest = json.loads((OUT / "manifest.json").read_text(encoding="utf-8"))
+    print(f"Safari extension written to {OUT.relative_to(ROOT)}")
+    return 0
+
+
+def build(src: Path, out: Path) -> None:
+    """Writes the Safari copy of the extension in src to out."""
+    shutil.copytree(src, out, ignore=lambda d, names: [n for n in names if n in SKIP and Path(d) == src])
+    for name in ("safari-shim.js", "safari-background.js", "safari.css"):
+        shutil.copy(SHIM / name, out / "src" / name)
+
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     manifest.pop("side_panel", None)
     manifest.pop("minimum_chrome_version", None)
     perms = [p for p in manifest.get("permissions", []) if p not in ("sidePanel", "identity")]
@@ -69,13 +106,13 @@ def main(src_repo: str) -> int:
         policy["extension_pages"] = pages.replace("connect-src ", f"connect-src {ID_MIRROR} ", 1)
     manifest.setdefault("action", {})["default_popup"] = "src/panel.html"
     manifest["browser_specific_settings"] = {"safari": {"strict_min_version": "17.0"}}
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    bg = OUT / "src" / "background.js"
+    bg = out / "src" / "background.js"
     bg.write_text('import "./safari-shim.js";\nimport "./safari-background.js";\n' + bg.read_text(encoding="utf-8"), encoding="utf-8")
 
     for page in ("panel.html", "options.html"):
-        path = OUT / "src" / page
+        path = out / "src" / page
         html = path.read_text(encoding="utf-8")
         first_script = html.index("<script")
         inject = '<script type="module" src="safari-shim.js"></script>\n  '
@@ -83,12 +120,10 @@ def main(src_repo: str) -> int:
             inject = '<link rel="stylesheet" href="safari.css" />\n  ' + inject
         path.write_text(html[:first_script] + inject + html[first_script:], encoding="utf-8")
 
-    for path in [*OUT.rglob("*.css"), *OUT.rglob("*.html")]:
+    for path in [*out.rglob("*.css"), *out.rglob("*.html")]:
         path.write_text(HEX.sub(grey, path.read_text(encoding="utf-8")), encoding="utf-8")
-
-    print(f"Safari extension written to {OUT.relative_to(ROOT)}")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "../architect"))
+    paths = [a for a in sys.argv[1:] if a != "--overwrite"]
+    sys.exit(main(paths[0] if paths else "../architect", overwrite="--overwrite" in sys.argv[1:]))

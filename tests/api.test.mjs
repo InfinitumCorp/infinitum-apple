@@ -158,3 +158,13 @@ test("client id routes reject without fetching; decide sends a strict boolean an
   assert.equal("note" in calls[1].body, false);
   assert.equal(noteText(42), undefined);
 });
+
+test("createClient: a token that isn't one printable word is never put in a header", async () => {
+  const { createClient } = await import("../Extensions/Architect/Resources/src/api.js");
+  for (const token of ["tok\r\nx-evil: 1", "two words", "ключ", "a".repeat(4097), 42]) {
+    let seen;
+    const client = createClient({ token, fetchImpl: async (url, init) => ((seen = init), new Response("{}", { headers: { "content-type": "application/json" } })) });
+    await client.health();
+    assert.equal(seen.headers.authorization, undefined);
+  }
+});

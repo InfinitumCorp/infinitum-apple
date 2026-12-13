@@ -173,6 +173,16 @@ public struct CumulusID: Sendable {
         }
     }
 
+    /// Whether a `route` may act natively (open sign-in, or sign out and clear web data). Only the
+    /// product's own https pages may ask, by navigating the main frame or a new window: any other
+    /// site or frame must not be able to. `nothingLoaded` covers the app's own first load being
+    /// redirected to Cumulus ID, when the source has no origin yet.
+    public func honoursRoute(sourceScheme: String, sourceHost: String, targetIsMain: Bool, nothingLoaded: Bool) -> Bool {
+        guard targetIsMain else { return false }
+        if sourceHost.isEmpty { return nothingLoaded }
+        return sourceScheme.lowercased() == "https" && product.appHosts.contains(sourceHost.lowercased())
+    }
+
     static func query(_ url: URL, _ name: String) -> String? {
         URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == name })?.value
     }
