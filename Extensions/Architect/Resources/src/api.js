@@ -2,6 +2,8 @@
 // Cumulus ID (cid.js) and every call carries that session as its Bearer. If rchtch.app is
 // also behind Cloudflare Access, the browser's sign-in cookie there is reused.
 
+import { validToken } from "./cid.js";
+
 export const DEFAULT_BASE = "https://rchtch.app";
 export const AUTONOMY = ["rehearsal", "accompaniment", "autopilot"];
 export const REVIEW = ["agent_decides", "request_review", "always_proceed"];
@@ -153,7 +155,7 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
         headers: {
           accept: "application/json",
           ...(body ? { "content-type": "application/json" } : {}),
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...(validToken(token) ? { authorization: `Bearer ${token}` } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
       });
