@@ -168,6 +168,7 @@ export function planWaiting(run) {
 }
 
 export function runLabel(run) {
-  const goal = run?.score?.goal || run?.score?.summary || "(no goal)";
+  const pick = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
+  const goal = pick(run?.score?.goal) || pick(run?.score?.summary) || "(no goal)";
   return goal.length > 90 ? goal.slice(0, 89) + "…" : goal;
 }
