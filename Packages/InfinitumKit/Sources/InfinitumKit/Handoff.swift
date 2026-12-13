@@ -2,14 +2,15 @@ import Foundation
 
 /// Hands the native Cumulus ID session to the product web app, so people sign in once.
 public enum Handoff {
-    /// A document-start script for the main frame. On the product's own hosts it puts the session
-    /// where the shared Cumulus ID button looks (`sessionStorage["cumulus-id:<client>"]`).
+    /// A document-start script for the main frame. On the product's own https pages it puts the
+    /// session where the shared Cumulus ID button looks (`sessionStorage["cumulus-id:<client>"]`).
     public static func sessionScript(product: ProductConfig, session: CumulusSession) -> String {
         let hosts = json(product.appHosts)
         let key = json(product.storageKey)
         let value = json(session.webValue())
         return """
         (function () {
+          if (location.protocol !== 'https:') return;
           var hosts = \(hosts);
           if (hosts.indexOf(location.host.toLowerCase()) < 0) return;
           try { sessionStorage.setItem(\(key), JSON.stringify(\(value))); } catch (e) {}
@@ -17,9 +18,9 @@ public enum Handoff {
         """
     }
 
-    /// The first URL to load: `home`, plus `#cid_handoff=` for web apps that read it.
+    /// The first URL to load: `home`, plus `#cid_handoff=` for web apps that read it over https.
     public static func startURL(product: ProductConfig, home: URL, session: CumulusSession) -> URL {
-        guard product.handoffFragment,
+        guard product.handoffFragment, home.scheme?.lowercased() == "https",
               let data = try? JSONSerialization.data(withJSONObject: session.webValue()) else { return home }
         var c = URLComponents(url: home, resolvingAgainstBaseURL: false)!
         if c.path.isEmpty { c.path = "/" }

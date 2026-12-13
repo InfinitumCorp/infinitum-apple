@@ -1,5 +1,6 @@
 import Foundation
 @testable import InfinitumKit
+import JavaScriptCore
 import XCTest
 
 final class InfinitumKitTests: XCTestCase {
@@ -229,6 +230,30 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertTrue(script.contains(#"["scalvs.app","ru.scalvs.app"]"#))
         XCTAssertFalse(script.contains("</script>"))
         XCTAssertTrue(script.contains(#""until":2000"#))
+    }
+
+    func testSessionScriptStoresTheSessionOnlyOnHTTPSProductPages() throws {
+        let s = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 2))
+        let script = Handoff.sessionScript(product: scalvs, session: s)
+        func stores(_ scheme: String, _ host: String) throws -> Bool {
+            let js = try XCTUnwrap(JSContext())
+            js.evaluateScript("var n = 0; var location = { protocol: '\(scheme):', host: '\(host)' }; var sessionStorage = { setItem: function () { n++; } };")
+            js.evaluateScript(script)
+            XCTAssertNil(js.exception)
+            return js.evaluateScript("n").toInt32() == 1
+        }
+        XCTAssertTrue(try stores("https", "scalvs.app"))
+        XCTAssertTrue(try stores("https", "ru.scalvs.app"))
+        XCTAssertFalse(try stores("http", "scalvs.app"))
+        XCTAssertFalse(try stores("https", "scalvs.app.evil.example"))
+    }
+
+    func testNoHandoffFragmentOverPlainHTTP() throws {
+        var p = scalvs
+        p.handoffFragment = true
+        let s = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 1))
+        let plain = try XCTUnwrap(URL(string: "http://scalvs.app/"))
+        XCTAssertEqual(Handoff.startURL(product: p, home: plain, session: s), plain)
     }
 
     func testHandoffFragment() throws {
