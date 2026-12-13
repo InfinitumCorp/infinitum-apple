@@ -48,12 +48,49 @@ export function signInError(code) {
   return SIGN_IN_ERRORS[code] || "Sign-in didn't finish. Please try again.";
 }
 
-/** The signed-in session, or null when signed out or expired. */
+// A bearer token is sent in an Authorization header: it must be one printable-ASCII word, so a
+// bad value can't break the header or smuggle in another line.
+const TOKEN_RE = /^[\x21-\x7e]{1,4096}$/;
+const MAX_LIFETIME_S = 30 * 24 * 3600;
+
+/** True when value can be sent as a bearer token. */
+export const validToken = (value) => typeof value === "string" && TOKEN_RE.test(value);
+
+/**
+ * Seconds the session lasts: Cumulus ID's expires_in when it is a positive number (or numeric
+ * string), capped at 30 days; otherwise one hour.
+ */
+export function lifetime(expiresIn) {
+  const n = typeof expiresIn === "number" || typeof expiresIn === "string" ? Number(expiresIn) : NaN;
+  if (!Number.isFinite(n) || n <= 0) return 3600;
+  return Math.min(n, MAX_LIFETIME_S);
+}
+
+/** The profile kept with the session: a plain object, or null. */
+const profileOf = (p) => (p && typeof p === "object" && !Array.isArray(p) ? p : null);
+
+/** A stored session that is well formed and still good for at least 30 seconds, else null. */
+export function liveSession(s, now = Date.now()) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  if (!validToken(s.token)) return null;
+  if (typeof s.until !== "number" || !Number.isFinite(s.until) || s.until <= now + 30_000) return null;
+  return { token: s.token, profile: profileOf(s.profile), until: s.until };
+}
+
+/** The signed-in session, or null when signed out, expired or the stored value is damaged. */
 export async function session() {
   const { [KEY]: s } = await chrome.storage.local.get(KEY);
-  if (s && s.token && s.until > Date.now() + 30_000) return s;
-  if (s) await chrome.storage.local.remove(KEY);
+  const live = liveSession(s);
+  if (live) return live;
+  if (s !== undefined && s !== null) await chrome.storage.local.remove(KEY);
   return null;
+}
+
+/** The message for a failed token exchange: a short OAuth error code, never free text. */
+export function tokenError(data, status) {
+  const code = data && typeof data === "object" ? data.error : undefined;
+  if (typeof code === "string" && /^[a-z0-9_]{1,64}$/.test(code)) return `Cumulus ID said ${code}. Please try again.`;
+  return `Cumulus ID answered ${Number(status) || "with an error"}.`;
 }
 
 /** Signs in (or, with create, opens Cumulus ID's "create" page first) and returns the session. */
@@ -82,8 +119,8 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch } = 
     body: JSON.stringify({ code, code_verifier: verifier, client_id: CID_CLIENT, redirect_uri: redirect }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.access_token) throw new Error(data.error || `Cumulus ID answered ${res.status}.`);
-  const s = { token: data.access_token, profile: data.profile || null, until: Date.now() + Number(data.expires_in || 3600) * 1000 };
+  if (!res.ok || !data || typeof data !== "object" || !validToken(data.access_token)) throw new Error(tokenError(data, res.status));
+  const s = { token: data.access_token, profile: profileOf(data.profile), until: Date.now() + lifetime(data.expires_in) * 1000 };
   await chrome.storage.local.set({ [KEY]: s });
   return s;
 }
@@ -94,4 +131,10 @@ export async function signOut({ fetchImpl = globalThis.fetch } = {}) {
   if (s) await fetchImpl(new URL("/api/id/signout", await issuer()), { method: "POST", headers: { authorization: `Bearer ${s.token}` } }).catch(() => {});
 }
 
-export const who = (s) => (s && s.profile && (s.profile.email || s.profile.username)) || "";
+/** The account shown for a session: the profile email or user name when it is a non-empty string. */
+export function who(s) {
+  const p = s && typeof s === "object" ? profileOf(s.profile) : null;
+  if (!p) return "";
+  for (const v of [p.email, p.username]) if (typeof v === "string" && v.trim()) return v.trim();
+  return "";
+}
