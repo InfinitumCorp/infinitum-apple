@@ -7,11 +7,13 @@
 
 Copies architect/extension into Extensions/Architect/Resources and adapts it for Safari:
 the side panel becomes the toolbar popup, Chrome-only permissions are dropped, and the shim in
-Extensions/Architect/safari/ is loaded first in every page and in the background.
+Extensions/Architect/safari/ is loaded first in every page and in the background. Hex colours in
+stylesheets and pages are turned into grey (the product UI is black, white and grey only).
 """
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -22,6 +24,22 @@ SHIM = ROOT / "Extensions" / "Architect" / "safari"
 SKIP = {"README.md", "i18n.config.json"}
 # The Cumulus ID mirror (reachable from Russia without a VPN); matches CID_ISSUERS in src/cid.js.
 ID_MIRROR = "https://ru.id.cumuluscloud.app"
+
+
+# A hex colour, but not an HTML entity such as &#8593; or a longer word.
+HEX = re.compile(r"(?<![&\w])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])")
+
+
+def grey(match: re.Match) -> str:
+    """The grey of equal brightness for a hex colour; greys are left as they are."""
+    digits = match.group(1)
+    if len(digits) < 6:
+        digits = "".join(c * 2 for c in digits)
+    r, g, b = (int(digits[i : i + 2], 16) for i in (0, 2, 4))
+    if r == g == b:
+        return match.group(0)
+    level = round(0.299 * r + 0.587 * g + 0.114 * b)
+    return "#" + f"{level:02x}" * 3 + digits[6:]
 
 
 def main(src_repo: str) -> int:
@@ -64,6 +82,9 @@ def main(src_repo: str) -> int:
         if page == "panel.html":
             inject = '<link rel="stylesheet" href="safari.css" />\n  ' + inject
         path.write_text(html[:first_script] + inject + html[first_script:], encoding="utf-8")
+
+    for path in [*OUT.rglob("*.css"), *OUT.rglob("*.html")]:
+        path.write_text(HEX.sub(grey, path.read_text(encoding="utf-8")), encoding="utf-8")
 
     print(f"Safari extension written to {OUT.relative_to(ROOT)}")
     return 0
