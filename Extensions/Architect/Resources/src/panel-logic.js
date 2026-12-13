@@ -79,3 +79,32 @@ export function runView(run, format) {
     commentable: status !== "unknown" && !FINAL.has(status),
   };
 }
+
+const MAX_INPUT = 4000;
+
+/** An approval's tool input as indented JSON, capped; "" when there is none or it can't be shown. */
+export function approvalInput(input) {
+  if (input === undefined) return "";
+  let json;
+  try {
+    json = JSON.stringify(input, null, 2);
+  } catch {
+    return "(input could not be shown)";
+  }
+  if (typeof json !== "string") return "";
+  return json.length > MAX_INPUT ? `${json.slice(0, MAX_INPUT)}\n…` : json;
+}
+
+/** Everything renderApprovals needs, shaped so a misbehaving server can't break the list or send /undefined. */
+export function approvalView(approval) {
+  const id = approval?.id;
+  const usableId = (typeof id === "string" && id.trim() !== "" && id.length <= 200) || (Number.isSafeInteger(id) && id >= 0);
+  const tool = text(approval?.tool, 100);
+  const risk = text(approval?.risk, 40);
+  return {
+    reason: text(approval?.reason, 1000) || "Architect is asking before it acts.",
+    detail: tool ? (risk ? `${tool} · ${risk}` : tool) : "",
+    input: approvalInput(approval?.input),
+    decidable: usableId,
+  };
+}

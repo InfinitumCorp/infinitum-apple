@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { modeFields, modeName, nextMode, refreshPlan, runView, tabStartUrl } from "./panel-logic.js";
+import { approvalView, modeFields, modeName, nextMode, refreshPlan, runView, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -107,16 +107,17 @@ function renderApprovals(approvals) {
   const list = $("approvals");
   list.replaceChildren();
   for (const a of approvals) {
+    const view = approvalView(a);
     const note = el("input", { className: "input", placeholder: "Note (optional)" });
     const decide = (ok) => guard(async () => { await client.decide(a.id, ok, note.value.trim()); await refresh(); });
     list.append(el("li", {},
-      el("div", { textContent: a.reason }),
-      a.tool ? el("div", { className: "small muted", textContent: `${a.tool}${a.risk ? " · " + a.risk : ""}` }) : null,
-      a.input !== undefined ? el("pre", { textContent: JSON.stringify(a.input, null, 2) }) : null,
-      el("div", { className: "field" }, note),
-      el("div", { className: "row" },
+      el("div", { textContent: view.reason }),
+      view.detail ? el("div", { className: "small muted", textContent: view.detail }) : null,
+      view.input ? el("pre", { textContent: view.input }) : null,
+      view.decidable ? el("div", { className: "field" }, note) : null,
+      view.decidable ? el("div", { className: "row" },
         el("button", { className: "btn primary", type: "button", textContent: "Approve", onclick: decide(true) }),
-        el("button", { className: "btn", type: "button", textContent: "Decline", onclick: decide(false) }))));
+        el("button", { className: "btn", type: "button", textContent: "Decline", onclick: decide(false) })) : null));
   }
 }
 

@@ -8,6 +8,24 @@ export const REVIEW = ["agent_decides", "request_review", "always_proceed"];
 export const FINAL = new Set(["succeeded", "failed", "rehearsed", "handed_off"]);
 const MAX_GOAL = 8000;
 
+const MAX_ID = 200;
+const MAX_NOTE = 2000;
+
+/**
+ * A run or approval id as one encoded path segment. A missing, empty, non-string/number or
+ * overlong id (a misbehaving server, a tampered list) is refused instead of calling /undefined.
+ */
+export function pathId(id) {
+  const value = typeof id === "number" && Number.isSafeInteger(id) && id >= 0 ? String(id) : id;
+  if (typeof value !== "string" || !value.trim() || value.length > MAX_ID) {
+    throw new ApiError("http", "This item has no usable id; refresh and try again.");
+  }
+  return encodeURIComponent(value);
+}
+
+/** An approval note: trimmed, capped, and left out entirely when empty or not text. */
+export const noteText = (note) => (typeof note === "string" && note.trim() ? note.trim().slice(0, MAX_NOTE) : undefined);
+
 /** Thrown for every failed call; `kind` tells the UI what to offer. */
 export class ApiError extends Error {
   /** @param {"signin"|"token"|"server"|"network"|"http"} kind */
@@ -147,18 +165,18 @@ export function createClient({ base = DEFAULT_BASE, token = "", fetchImpl = glob
   return {
     health: () => call("/healthz"),
     runs: (limit = 20) => call(`/v1/runs?limit=${listLimit(limit)}`),
-    run: (id) => call(`/v1/runs/${encodeURIComponent(id)}`),
+    run: async (id) => call(`/v1/runs/${pathId(id)}`),
     start: (draft) => call("/v1/runs", { method: "POST", body: runRequest(draft) }),
-    perform: (id) => call(`/v1/runs/${encodeURIComponent(id)}/perform`, { method: "POST", body: { by: "chrome-extension" } }),
+    perform: async (id) => call(`/v1/runs/${pathId(id)}/perform`, { method: "POST", body: { by: "chrome-extension" } }),
     comment: (id, text, target = "score") => {
       const t = String(text ?? "").trim();
       if (!t) throw new ApiError("http", "Write a comment first.");
-      return call(`/v1/runs/${encodeURIComponent(id)}/comments`, { method: "POST", body: { target, text: t.slice(0, 4000), by: "chrome-extension" } });
+      return call(`/v1/runs/${pathId(id)}/comments`, { method: "POST", body: { target, text: t.slice(0, 4000), by: "chrome-extension" } });
     },
-    cancel: (id) => call(`/v1/runs/${encodeURIComponent(id)}/cancel`, { method: "POST", body: {} }),
+    cancel: async (id) => call(`/v1/runs/${pathId(id)}/cancel`, { method: "POST", body: {} }),
     approvals: () => call("/v1/approvals"),
-    decide: (id, approved, note) =>
-      call(`/v1/approvals/${encodeURIComponent(id)}`, { method: "POST", body: { approved, note: note || undefined, by: "chrome-extension" } }),
+    decide: async (id, approved, note) =>
+      call(`/v1/approvals/${pathId(id)}`, { method: "POST", body: { approved: approved === true, note: noteText(note), by: "chrome-extension" } }),
   };
 }
 
