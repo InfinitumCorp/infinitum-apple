@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "Extensions" / "Architect" / "Resources"
 SHIM = ROOT / "Extensions" / "Architect" / "safari"
 SKIP = {"README.md", "i18n.config.json"}
+# The Cumulus ID mirror (reachable from Russia without a VPN); matches CID_ISSUERS in src/cid.js.
+ID_MIRROR = "https://ru.id.cumuluscloud.app"
 
 
 def main(src_repo: str) -> int:
@@ -40,6 +42,13 @@ def main(src_repo: str) -> int:
     if "tabs" not in perms:
         perms.append("tabs")
     manifest["permissions"] = perms
+    hosts = manifest.setdefault("host_permissions", [])
+    if f"{ID_MIRROR}/*" not in hosts:
+        hosts.append(f"{ID_MIRROR}/*")
+    policy = manifest.get("content_security_policy", {})
+    pages = policy.get("extension_pages", "")
+    if "connect-src " in pages and ID_MIRROR not in pages:
+        policy["extension_pages"] = pages.replace("connect-src ", f"connect-src {ID_MIRROR} ", 1)
     manifest.setdefault("action", {})["default_popup"] = "src/panel.html"
     manifest["browser_specific_settings"] = {"safari": {"strict_min_version": "17.0"}}
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

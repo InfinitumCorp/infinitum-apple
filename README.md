@@ -36,6 +36,7 @@ The key is the **public** API key, supplied at build time: set the repo variable
 
 - the side panel becomes the toolbar popup;
 - the Chrome-only `sidePanel` and `identity` permissions are dropped, and `tabs` is added;
+- the Cumulus ID mirror `ru.id.cumuluscloud.app` is allowed; sign-in uses it when `id.cumuluscloud.app` doesn't answer;
 - `safari-shim.js` loads first everywhere. Sign-in runs in the background, because Safari closes the popup when the sign-in tab opens. The background opens Cumulus ID in a tab and reads the code when the tab reaches `https://rchtch.app/cid-return`.
 
 The extension ships inside the :\ARCHITECT\ app for Mac and iPhone/iPad. On the Mac, the app's account menu has **Turn On the Safari Extension…**.

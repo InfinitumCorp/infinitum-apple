@@ -130,6 +130,7 @@ test("background sign-in trades the code with PKCE and stores the session", asyn
   });
   // signIn takes globalThis.fetch as its default when it is called.
   globalThis.fetch = async (url, init) => {
+    if (init.method === "HEAD") return new Response(null, { status: 200 });
     exchange = { url: String(url), body: JSON.parse(init.body) };
     return new Response(JSON.stringify({ access_token: "test-session", expires_in: 60 }), { status: 200 });
   };
