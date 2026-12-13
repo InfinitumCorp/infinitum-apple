@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, modeFields, modeName, nextMode, refreshPlan, runView, tabStartUrl } from "./panel-logic.js";
+import { approvalView, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -61,6 +61,13 @@ function guard(fn) {
   };
 }
 
+// A button that changes something on the server: one request per key until it and the redraw finish.
+const once = singleFlight();
+const action = (key, fn) => {
+  const run = guard(fn);
+  return () => once(key, run);
+};
+
 const refresh = guard(async () => {
   const plan = refreshPlan(...(await Promise.all([client.runs(15), client.approvals()])));
   // Keep a half-written comment: skip redrawing the list while one of its inputs has focus.
@@ -87,15 +94,15 @@ function renderRuns(runs) {
     if (view.summary) item.append(el("div", { className: "small muted", textContent: view.summary }));
     if (view.waiting) {
       item.append(el("ol", { className: "small" }, ...view.steps.map((title) => el("li", { textContent: title }))));
-      item.append(el("button", { className: "btn primary", type: "button", textContent: "Approve plan", onclick: guard(async () => { await client.perform(run.id); await refresh(); }) }));
+      item.append(el("button", { className: "btn primary", type: "button", textContent: "Approve plan", onclick: action(`perform:${run.id}`, async () => { await client.perform(run.id); await refresh(); }) }));
     }
     if (view.cancellable) {
-      item.append(el("button", { className: "btn", type: "button", textContent: "Cancel", onclick: guard(async () => { await client.cancel(run.id); await refresh(); }) }));
+      item.append(el("button", { className: "btn", type: "button", textContent: "Cancel", onclick: action(`cancel:${run.id}`, async () => { await client.cancel(run.id); await refresh(); }) }));
     }
     if (view.commentable) {
       // Comments reach a performing run on its next turn, without stopping it.
       const box = el("input", { className: "input", placeholder: "Comment for Architect" });
-      const send = guard(async () => { await client.comment(run.id, box.value); box.value = ""; await refresh(); });
+      const send = action(`comment:${run.id}`, async () => { await client.comment(run.id, box.value); box.value = ""; await refresh(); });
       box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
       item.append(el("div", { className: "row" }, box, el("button", { className: "btn", type: "button", textContent: "Send", onclick: send })));
     }
@@ -109,7 +116,8 @@ function renderApprovals(approvals) {
   for (const a of approvals) {
     const view = approvalView(a);
     const note = el("input", { className: "input", placeholder: "Note (optional)" });
-    const decide = (ok) => guard(async () => { await client.decide(a.id, ok, note.value.trim()); await refresh(); });
+    // Approve and Decline share a key, so only the first answer is sent.
+    const decide = (ok) => action(`decide:${a.id}`, async () => { await client.decide(a.id, ok, note.value.trim()); await refresh(); });
     list.append(el("li", {},
       el("div", { textContent: view.reason }),
       view.detail ? el("div", { className: "small muted", textContent: view.detail }) : null,

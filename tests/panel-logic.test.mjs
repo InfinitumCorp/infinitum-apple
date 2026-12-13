@@ -11,6 +11,7 @@ import {
   nextMode,
   refreshPlan,
   runBusy,
+  singleFlight,
   tabStartUrl,
 } from "../Extensions/Architect/Resources/src/panel-logic.js";
 import { AUTONOMY, REVIEW } from "../Extensions/Architect/Resources/src/api.js";
@@ -169,4 +170,23 @@ test("approvalView only offers Approve/Decline with a usable id", async () => {
     assert.equal(approvalView({ id, reason: "r" }).decidable, false, String(id));
   }
   assert.equal(approvalView({ id: 0 }).decidable, true);
+});
+
+test("a second click on the same action is ignored until the first request finishes", async () => {
+  const once = singleFlight();
+  const sent = [];
+  let finish;
+  const first = once("decide:a1", () => new Promise((resolve) => { sent.push("approve"); finish = resolve; }));
+  assert.equal(await once("decide:a1", async () => sent.push("decline")), false);
+  assert.equal(await once("decide:a2", async () => sent.push("other")), true);
+  finish();
+  assert.equal(await first, true);
+  assert.deepEqual(sent, ["approve", "other"]);
+  assert.equal(await once("decide:a1", async () => sent.push("again")), true);
+});
+
+test("a failed request frees its action so it can be tried again", async () => {
+  const once = singleFlight();
+  await assert.rejects(once("perform:r1", async () => { throw new Error("offline"); }), /offline/);
+  assert.equal(await once("perform:r1", async () => {}), true);
 });

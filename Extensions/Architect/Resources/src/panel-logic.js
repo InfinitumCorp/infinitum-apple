@@ -24,6 +24,24 @@ export function nextMode(mode) {
   return keys[(keys.indexOf(modeName(mode)) + 1) % keys.length];
 }
 
+/**
+ * One request at a time per key. A second click while the first is still on its way is ignored, even
+ * on a button the 3-second redraw has just rebuilt. Resolves false when ignored.
+ */
+export function singleFlight() {
+  const pending = new Set();
+  return async (key, fn) => {
+    if (pending.has(key)) return false;
+    pending.add(key);
+    try {
+      await fn();
+    } finally {
+      pending.delete(key);
+    }
+    return true;
+  };
+}
+
 /** Lists from the API may be anything when a server misbehaves; treat non-arrays as empty. */
 export const asList = (value) => (Array.isArray(value) ? value.filter((x) => x && typeof x === "object") : []);
 
