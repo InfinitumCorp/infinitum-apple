@@ -4,6 +4,10 @@
 // The session (token, profile, expiry) stays in chrome.storage.local in this profile.
 
 export const CID_ISSUER = "https://id.cumuluscloud.app";
+// The issuers the extension may talk to, in order of preference (the same list as the apps; the
+// second is the mirror reachable from Russia without a VPN). The manifest must allow each one.
+export const CID_ISSUERS = [CID_ISSUER, "https://ru.id.cumuluscloud.app"];
+const PROBE_MS = 5000;
 export const CID_CLIENT = "architect";
 const KEY = "cid";
 
@@ -30,6 +34,33 @@ export function issuerOrigin(value) {
 export async function issuer() {
   const { cidIssuer = "" } = await chrome.storage.local.get("cidIssuer");
   return issuerOrigin(cidIssuer) || CID_ISSUER;
+}
+
+/** True when the server at base answers at all (anything below 500) within the time limit. */
+async function answers(base, fetchImpl) {
+  try {
+    const res = await fetchImpl(base, {
+      method: "HEAD",
+      redirect: "manual",
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(PROBE_MS),
+    });
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The issuer to sign in with: the Options override when set, otherwise the first of CID_ISSUERS
+ * that answers. When none answers, the main one, so the failure is reported against it.
+ */
+export async function reachableIssuer({ fetchImpl = globalThis.fetch } = {}) {
+  const chosen = await issuer();
+  if (chosen !== CID_ISSUER) return chosen;
+  for (const base of CID_ISSUERS) if (await answers(base, fetchImpl)) return base;
+  return CID_ISSUER;
 }
 
 // Standard OAuth 2.0 error codes (RFC 6749 4.1.2.1). Anything else in the return address is not
@@ -74,7 +105,10 @@ export function liveSession(s, now = Date.now()) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return null;
   if (!validToken(s.token)) return null;
   if (typeof s.until !== "number" || !Number.isFinite(s.until) || s.until <= now + 30_000) return null;
-  return { token: s.token, profile: profileOf(s.profile), until: s.until };
+  const live = { token: s.token, profile: profileOf(s.profile), until: s.until };
+  const from = issuerOrigin(s.issuer);
+  if (from) live.issuer = from;
+  return live;
 }
 
 /** The signed-in session, or null when signed out, expired or the stored value is damaged. */
@@ -93,9 +127,12 @@ export function tokenError(data, status) {
   return `Cumulus ID answered ${Number(status) || "with an error"}.`;
 }
 
-/** Signs in (or, with create, opens Cumulus ID's "create" page first) and returns the session. */
-export async function signIn({ create = false, fetchImpl = globalThis.fetch } = {}) {
-  const base = await issuer();
+/**
+ * Signs in (or, with create, opens Cumulus ID's "create" page first) and returns the session.
+ * findIssuer picks the server; pass reachableIssuer to fall back to the mirror.
+ */
+export async function signIn({ create = false, fetchImpl = globalThis.fetch, findIssuer = issuer } = {}) {
+  const base = await findIssuer();
   const verifier = random(48);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const state = random(16);
@@ -120,7 +157,7 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch } = 
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data || typeof data !== "object" || !validToken(data.access_token)) throw new Error(tokenError(data, res.status));
-  const s = { token: data.access_token, profile: profileOf(data.profile), until: Date.now() + lifetime(data.expires_in) * 1000 };
+  const s = { token: data.access_token, profile: profileOf(data.profile), until: Date.now() + lifetime(data.expires_in) * 1000, issuer: base };
   await chrome.storage.local.set({ [KEY]: s });
   return s;
 }
@@ -128,7 +165,10 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch } = 
 export async function signOut({ fetchImpl = globalThis.fetch } = {}) {
   const s = await session();
   await chrome.storage.local.remove(KEY);
-  if (s) await fetchImpl(new URL("/api/id/signout", await issuer()), { method: "POST", headers: { authorization: `Bearer ${s.token}` } }).catch(() => {});
+  if (!s) return;
+  // Revoke where the session came from, but only send the token to a known or chosen issuer.
+  const base = CID_ISSUERS.includes(s.issuer) ? s.issuer : await issuer();
+  await fetchImpl(new URL("/api/id/signout", base), { method: "POST", headers: { authorization: `Bearer ${s.token}` } }).catch(() => {});
 }
 
 /** The account shown for a session: the profile email or user name when it is a non-empty string. */

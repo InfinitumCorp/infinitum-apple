@@ -1,6 +1,7 @@
 // Cumulus ID sign-in (cid.js), run against a fake chrome.* and a fake fetch (no browser, no network).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
 
 const REDIRECT = "https://ext-id.chromiumapp.org/cid";
@@ -205,4 +206,57 @@ test("who shows only a string email or user name", () => {
   assert.equal(cid.who({ profile: { email: "  a@b.c  " } }), "a@b.c");
   assert.equal(cid.who({ profile: { email: 7, username: ["x"] } }), "");
   assert.equal(cid.who({ profile: "a@b.c" }), "");
+});
+
+const [MAIN, MIRROR] = cid.CID_ISSUERS;
+// A network where only the listed issuers answer the probe.
+const network = (up) => async (url, init) => {
+  calls.push({ url: String(url), init });
+  if (!(url in up)) throw new TypeError("unreachable");
+  return { status: up[url] };
+};
+
+test("the mirror is used only when the main issuer does not answer", async () => {
+  assert.equal(await cid.reachableIssuer({ fetchImpl: network({ [MAIN]: 404, [MIRROR]: 200 }) }), MAIN);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].init.method, "HEAD");
+  assert.equal(calls[0].init.credentials, "omit");
+  assert.equal(await cid.reachableIssuer({ fetchImpl: network({ [MIRROR]: 200 }) }), MIRROR);
+  assert.equal(await cid.reachableIssuer({ fetchImpl: network({ [MAIN]: 503, [MIRROR]: 200 }) }), MIRROR);
+  assert.equal(await cid.reachableIssuer({ fetchImpl: network({}) }), MAIN);
+});
+
+test("an Options override is used without probing", async () => {
+  store.cidIssuer = "https://id.mirror.example/";
+  assert.equal(await cid.reachableIssuer({ fetchImpl: network({}) }), "https://id.mirror.example");
+  assert.equal(calls.length, 0);
+});
+
+test("a mirror sign-in trades the code and signs out at the mirror", async () => {
+  answer = echoState("abc");
+  const s = await cid.signIn({ findIssuer: async () => MIRROR, fetchImpl: fakeFetch(200, { access_token: "t" }) });
+  assert.equal(lastAuthorize.origin, MIRROR);
+  assert.equal(calls[0].url, `${MIRROR}/api/id/token`);
+  assert.equal(s.issuer, MIRROR);
+  assert.deepEqual(await cid.session(), s);
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.equal(calls[1].url, `${MIRROR}/api/id/signout`);
+});
+
+test("sign-out never sends the token to an unknown stored issuer", async () => {
+  store.cid = { token: "live", until: Date.now() + 3_600_000, issuer: "https://evil.example" };
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, `${MAIN}/api/id/signout`);
+});
+
+test("the manifest and the apps allow exactly the extension's issuers", () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const manifest = JSON.parse(read("Extensions/Architect/Resources/manifest.json"));
+  const connect = manifest.content_security_policy.extension_pages.match(/connect-src ([^;]+)/)[1].split(" ");
+  for (const issuer of cid.CID_ISSUERS) {
+    assert.ok(manifest.host_permissions.includes(`${issuer}/*`), issuer);
+    assert.ok(connect.includes(issuer), issuer);
+  }
+  assert.deepEqual(JSON.parse(read("Apps/Architect/Product.json")).issuers, cid.CID_ISSUERS);
 });

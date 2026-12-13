@@ -33,10 +33,11 @@
   ],
   "host_permissions": [
     "https://rchtch.app/*",
-    "https://id.cumuluscloud.app/*"
+    "https://id.cumuluscloud.app/*",
+    "https://ru.id.cumuluscloud.app/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://rchtch.app https://id.cumuluscloud.app"
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://rchtch.app https://id.cumuluscloud.app https://ru.id.cumuluscloud.app"
   },
   "browser_specific_settings": {
     "safari": {
