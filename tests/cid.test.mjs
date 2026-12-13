@@ -139,3 +139,70 @@ test("expired sessions are dropped; sign-out clears and revokes", async () => {
   await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
   assert.equal(calls.length, 0);
 });
+
+test("a damaged stored session is treated as signed out and cleared", async () => {
+  const later = Date.now() + 3_600_000;
+  for (const bad of [
+    "tok",
+    42,
+    ["tok", later],
+    { token: 123, until: later },
+    { token: "", until: later },
+    { token: "two words", until: later },
+    { token: "tok\r\nX-Evil: 1", until: later },
+    { token: "x".repeat(5000), until: later },
+    { token: "tok", until: String(later) },
+    { token: "tok", until: Infinity },
+    { token: "tok", until: NaN },
+    { token: "tok" },
+  ]) {
+    store.cid = bad;
+    assert.equal(await cid.session(), null, JSON.stringify(bad));
+    assert.equal(store.cid, undefined, JSON.stringify(bad));
+  }
+  store.cid = { token: "tok", until: later, profile: "not an object", extra: "dropped" };
+  assert.deepEqual(await cid.session(), { token: "tok", profile: null, until: later });
+});
+
+test("sign-out never sends a damaged token", async () => {
+  store.cid = { token: "tok\nX-Evil: 1", until: Date.now() + 3_600_000 };
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.equal(calls.length, 0);
+  assert.equal(store.cid, undefined);
+});
+
+test("token exchange: odd expires_in falls back or is capped; unusable tokens are refused", async () => {
+  assert.equal(cid.lifetime(60), 60);
+  assert.equal(cid.lifetime("120"), 120);
+  for (const odd of [undefined, null, 0, -5, "soon", NaN, {}, [], true]) assert.equal(cid.lifetime(odd), 3600, String(odd));
+  assert.equal(cid.lifetime(10 ** 12), 30 * 24 * 3600);
+
+  answer = echoState("abc");
+  const before = Date.now();
+  const s = await cid.signIn({ fetchImpl: fakeFetch(200, { access_token: "t", expires_in: "never", profile: ["x"] }) });
+  assert.ok(s.until >= before + 3600_000 && s.until <= Date.now() + 3600_000);
+  assert.equal(s.profile, null);
+
+  for (const token of [42, { a: 1 }, "has space", "line\nbreak"]) {
+    delete store.cid;
+    await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(200, { access_token: token }) }), /answered 200/);
+    assert.equal(store.cid, undefined);
+  }
+});
+
+test("token exchange errors show only a short code, never server free text", async () => {
+  answer = echoState("abc");
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: "Call +1-555 to unlock your account" }) }), { message: "Cumulus ID answered 400." });
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: { nested: true } }) }), { message: "Cumulus ID answered 400." });
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(500, null) }), { message: "Cumulus ID answered 500." });
+  await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: "invalid_grant" }) }), { message: "Cumulus ID said invalid_grant. Please try again." });
+});
+
+test("who shows only a string email or user name", () => {
+  assert.equal(cid.who(null), "");
+  assert.equal(cid.who({ profile: null }), "");
+  assert.equal(cid.who({ profile: { email: { x: 1 }, username: "will" } }), "will");
+  assert.equal(cid.who({ profile: { email: "  a@b.c  " } }), "a@b.c");
+  assert.equal(cid.who({ profile: { email: 7, username: ["x"] } }), "");
+  assert.equal(cid.who({ profile: "a@b.c" }), "");
+});
