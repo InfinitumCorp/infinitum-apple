@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, createDrafts, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
+import { SIGN_IN_FAILED, approvalView, createDrafts, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl, takeSignInFailure } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -200,15 +200,24 @@ $("refresh").addEventListener("click", () => {
   refresh();
 });
 
+// Why the background's sign-in failed (Safari), shown with the sign-in buttons.
+async function showSignInFailure(signedIn) {
+  const message = await takeSignInFailure(chrome.storage.session);
+  if (message && !signedIn) notice.set(new ApiError("token", message));
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (changes[SIGN_IN_FAILED]?.newValue) loadClient().then(showSignInFailure);
   if (area === "session" && changes.draft?.newValue) applyDraft(changes.draft.newValue);
   if (area === "local" && changes.cid) loadClient().then(refresh);
 });
 
 (async () => {
-  await loadClient();
+  const token = await loadClient();
   await keeper.restore();
   const { draft } = await chrome.storage.session.get("draft");
   applyDraft(draft);
   await refresh();
+  // After the first refresh, so its "sign in" notice doesn't cover the reason.
+  await showSignInFailure(token);
 })();

@@ -10,6 +10,8 @@ import {
   createStart,
   modeFields,
   modeName,
+  noteSignInFailure,
+  takeSignInFailure,
   nextMode,
   refreshPlan,
   runBusy,
@@ -427,4 +429,31 @@ test("a sent comment is cleared from the box now on screen, newer text is kept",
   drafts.sent("comment:a", "stop after step 2");
   assert.equal(box.value, "and one more thing");
   drafts.sent("comment:unknown", "x");
+});
+
+test("a failed background sign-in is shown once, and only while it is recent", async () => {
+  const data = {};
+  const store = {
+    get: async (key) => ({ [key]: data[key] }),
+    set: async (values) => void Object.assign(data, values),
+    remove: async (key) => void delete data[key],
+  };
+  assert.equal(await takeSignInFailure(store), "");
+  await noteSignInFailure(store, new Error("Cumulus ID said\ninvalid_grant."), 1000);
+  assert.equal(await takeSignInFailure(store, 2000), "Cumulus ID said invalid_grant.");
+  assert.equal(await takeSignInFailure(store, 2000), "");
+  await noteSignInFailure(store, new TypeError("Load failed"), 1000);
+  assert.match(await takeSignInFailure(store, 2000), /reach Cumulus ID/);
+  await noteSignInFailure(store, undefined, 1000);
+  assert.match(await takeSignInFailure(store, 2000), /didn't finish/);
+  await noteSignInFailure(store, new Error("old"), 1000);
+  assert.equal(await takeSignInFailure(store, 1000 + 11 * 60_000), "");
+  assert.deepEqual(data, {});
+});
+
+test("broken storage never breaks the panel", async () => {
+  const broken = async () => {
+    throw new Error("no storage");
+  };
+  assert.equal(await takeSignInFailure({ get: broken, remove: broken }), "");
 });

@@ -253,3 +253,27 @@ export function approvalView(approval) {
     decidable: usableId,
   };
 }
+
+// Safari signs in from the background after the popup has closed, so a failure is left here for the
+// popup to show when it next opens.
+export const SIGN_IN_FAILED = "signInFailed";
+const FAILURE_KEPT_MS = 10 * 60_000;
+
+/** Records why a sign-in failed, in words a person can use. */
+export function noteSignInFailure(store, error, now = Date.now()) {
+  // fetch rejects with a TypeError ("Load failed") when Cumulus ID can't be reached.
+  const message = error instanceof TypeError ? "Couldn't reach Cumulus ID. Check your connection." : text(error?.message, 300);
+  return store.set({ [SIGN_IN_FAILED]: { message: message || "Sign-in didn't finish. Please try again.", at: now } });
+}
+
+/** The reason the last sign-in failed, once: "" when there is none, or it is more than 10 minutes old. */
+export async function takeSignInFailure(store, now = Date.now()) {
+  try {
+    const { [SIGN_IN_FAILED]: failed } = await store.get(SIGN_IN_FAILED);
+    if (!failed) return "";
+    await store.remove(SIGN_IN_FAILED);
+    return now - failed.at < FAILURE_KEPT_MS ? text(failed.message, 300) : "";
+  } catch {
+    return ""; // Storage unavailable: the panel just offers to sign in again.
+  }
+}
