@@ -56,3 +56,16 @@ test("port: refuses to change or remove local work unless --overwrite", (t) => {
   assert.match(readFileSync(out("src/background.js"), "utf8"), /\/\/ upstream/);
   assert.equal(existsSync(out("src/local-only.js")), false);
 });
+
+test("port: asks for the scripting permission only when a script uses it", (t) => {
+  const { run, out, write } = setup(t);
+  write("architect/extension/manifest.json", JSON.stringify({ permissions: ["scripting", "storage"] }));
+  const permissions = () => JSON.parse(readFileSync(out("manifest.json"), "utf8")).permissions;
+
+  assert.equal(run().status, 0);
+  assert.deepEqual(permissions(), ["storage", "tabs"]);
+
+  write("architect/extension/src/background.js", "chrome.scripting.executeScript({});\n");
+  assert.equal(run("--overwrite").status, 0);
+  assert.deepEqual(permissions(), ["scripting", "storage", "tabs"]);
+});
