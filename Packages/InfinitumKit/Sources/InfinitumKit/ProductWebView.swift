@@ -209,10 +209,17 @@ struct ProductWebView: PlatformViewRepresentable {
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
             await Panels.confirm(message, title: model.product.name)
         }
+
+        #if os(macOS)
+        // <input type=file>: without this a Mac web view ignores the click (iOS has its own picker).
+        func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+            Panels.chooseFiles(multiple: parameters.allowsMultipleSelection, folders: parameters.allowsDirectories)
+        }
+        #endif
     }
 }
 
-/// JavaScript alert() and confirm() as native dialogs.
+/// JavaScript alert() and confirm(), and the Mac file chooser, as native dialogs.
 @MainActor
 enum Panels {
     static func alert(_ message: String, title: String) async {
@@ -222,6 +229,17 @@ enum Panels {
     static func confirm(_ message: String, title: String) async -> Bool {
         await show(message, title: title, cancel: true)
     }
+
+    #if os(macOS)
+    /// The files (or, for a folder upload, folders) the person picked; nil when cancelled.
+    static func chooseFiles(multiple: Bool, folders: Bool) -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = multiple
+        panel.canChooseDirectories = folders
+        panel.canChooseFiles = !folders
+        return panel.runModal() == .OK ? panel.urls : nil
+    }
+    #endif
 
     private static func show(_ message: String, title: String, cancel: Bool) async -> Bool {
         #if os(iOS)
