@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
+import { approvalView, createDrafts, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -87,6 +87,9 @@ const refresh = createRefresher({
   fail: (err) => notice.refreshFailed(apiError(err)),
 });
 
+// Unsent comments and notes survive the lists being redrawn (panel-logic.js).
+const drafts = createDrafts();
+
 function renderRuns(runs) {
   const list = $("runs");
   list.replaceChildren();
@@ -109,8 +112,14 @@ function renderRuns(runs) {
     }
     if (view.commentable) {
       // Comments reach a performing run on its next turn, without stopping it.
-      const box = el("input", { className: "input", placeholder: "Comment for Architect" });
-      const send = action(`comment:${run.id}`, async () => { await client.comment(run.id, box.value); box.value = ""; await refresh(); });
+      const key = `comment:${run.id}`;
+      const box = drafts.bind(key, el("input", { className: "input", placeholder: "Comment for Architect" }));
+      const send = action(key, async () => {
+        const typed = box.value;
+        await client.comment(run.id, typed);
+        drafts.sent(key, typed);
+        await refresh();
+      });
       box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send(); } });
       item.append(el("div", { className: "row" }, box, el("button", { className: "btn", type: "button", textContent: "Send", onclick: send })));
     }
@@ -123,7 +132,7 @@ function renderApprovals(approvals) {
   list.replaceChildren();
   for (const a of approvals) {
     const view = approvalView(a);
-    const note = el("input", { className: "input", placeholder: "Note (optional)" });
+    const note = drafts.bind(`note:${a.id}`, el("input", { className: "input", placeholder: "Note (optional)" }));
     // Approve and Decline share a key, so only the first answer is sent.
     const decide = (ok) => action(`decide:${a.id}`, async () => { await client.decide(a.id, ok, note.value.trim()); await refresh(); });
     list.append(el("li", {},

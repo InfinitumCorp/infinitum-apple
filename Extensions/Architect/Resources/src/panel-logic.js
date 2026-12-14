@@ -90,6 +90,27 @@ export function createKeeper({ store, goal, startUrl, sameSite }) {
   };
 }
 
+/**
+ * Keeps what was typed in the comment and note boxes, which are rebuilt on every redraw. `bind` gives
+ * a new box the text of the one it replaces (same key). `sent` empties the box now on screen, unless
+ * something else has been typed since.
+ */
+export function createDrafts() {
+  const boxes = new Map();
+  return {
+    bind(key, input) {
+      const typed = boxes.get(key)?.value;
+      if (typed) input.value = typed;
+      boxes.set(key, input);
+      return input;
+    },
+    sent(key, value) {
+      const box = boxes.get(key);
+      if (box && box.value === value) box.value = "";
+    },
+  };
+}
+
 const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "token";
 
 /**

@@ -15,6 +15,7 @@ import {
   runBusy,
   singleFlight,
   tabStartUrl,
+  createDrafts,
 } from "../Extensions/Architect/Resources/src/panel-logic.js";
 import { AUTONOMY, REVIEW } from "../Extensions/Architect/Resources/src/api.js";
 
@@ -397,4 +398,33 @@ test("restoring never overwrites text already in the form, and storage errors ar
   await failing.restore();
   await failing.save();
   assert.equal(fields.goal.value, "new");
+});
+
+test("a comment or note typed before a redraw is still in the new box", () => {
+  const drafts = createDrafts();
+  const first = drafts.bind("comment:a", { value: "" });
+  first.value = "use the other account";
+  const second = drafts.bind("comment:a", { value: "" });
+  assert.equal(second.value, "use the other account");
+  // Each run and approval keeps its own text.
+  assert.equal(drafts.bind("comment:b", { value: "" }).value, "");
+  assert.equal(drafts.bind("note:a", { value: "" }).value, "");
+  // Emptying the box by hand is remembered too.
+  second.value = "";
+  assert.equal(drafts.bind("comment:a", { value: "" }).value, "");
+});
+
+test("a sent comment is cleared from the box now on screen, newer text is kept", () => {
+  const drafts = createDrafts();
+  drafts.bind("comment:a", { value: "" }).value = "stop after step 2";
+  const redrawn = drafts.bind("comment:a", { value: "" });
+  drafts.sent("comment:a", "stop after step 2");
+  assert.equal(redrawn.value, "");
+  assert.equal(drafts.bind("comment:a", { value: "" }).value, "");
+
+  const box = drafts.bind("comment:a", { value: "" });
+  box.value = "and one more thing";
+  drafts.sent("comment:a", "stop after step 2");
+  assert.equal(box.value, "and one more thing");
+  drafts.sent("comment:unknown", "x");
 });
