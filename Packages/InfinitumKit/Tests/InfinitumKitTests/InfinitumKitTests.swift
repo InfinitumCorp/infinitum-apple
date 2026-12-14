@@ -206,6 +206,15 @@ final class InfinitumKitTests: XCTestCase {
         }
     }
 
+    func testDialogsFromOtherSitesAreNamedByTheirHost() {
+        XCTAssertEqual(scalvs.dialogTitle(sourceScheme: "https", sourceHost: "RU.scalvs.app"), scalvs.name)
+        XCTAssertEqual(scalvs.dialogTitle(sourceScheme: "https", sourceHost: "Example.com"), "example.com")
+        // The product's host over plain http could be anyone on the network.
+        XCTAssertEqual(scalvs.dialogTitle(sourceScheme: "http", sourceHost: "scalvs.app"), "scalvs.app")
+        // A sandboxed frame or a data: page has no host.
+        XCTAssertEqual(scalvs.dialogTitle(sourceScheme: "", sourceHost: ""), "A web page")
+    }
+
     func testSignInIsRequiredUnlessOptional() {
         XCTAssertTrue(scalvs.requiresSignIn)
         var veil = scalvs
