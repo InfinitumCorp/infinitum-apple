@@ -168,3 +168,20 @@ test("createClient: a token that isn't one printable word is never put in a head
     assert.equal(seen.headers.authorization, undefined);
   }
 });
+
+test("a successful status with an unreadable body is an error, not an empty success", async () => {
+  const reply = (body, status = 200) => new Response(body, { status, headers: { "content-type": "application/json" } });
+  for (const body of ['[{"id":"r1"', "", "null", '"ok"', "7"]) {
+    await assert.rejects(readResponse(reply(body)), (e) => e.kind === "http" && e.status === 200 && /couldn't be read/.test(e.message));
+  }
+  const client = createClient({ fetchImpl: async () => reply("{oops") });
+  await assert.rejects(client.runs(), (e) => e.kind === "http");
+  await assert.rejects(client.perform("r1"), (e) => e.kind === "http");
+  assert.deepEqual(await readResponse(reply("[]")), []);
+});
+
+test("an unreadable error body still reports the status", async () => {
+  const reply = (status) => new Response("{oops", { status, headers: { "content-type": "application/json" } });
+  await assert.rejects(readResponse(reply(500)), (e) => e.kind === "http" && e.message === "Request failed (500).");
+  await assert.rejects(readResponse(reply(401)), (e) => e.kind === "token");
+});

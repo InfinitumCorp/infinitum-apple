@@ -60,8 +60,12 @@ export async function readResponse(res) {
     }
     throw new ApiError("http", `Unexpected response (${res.status}).`, res.status);
   }
-  const data = await res.json().catch(() => ({}));
-  if (res.ok) return data;
+  const data = await res.json().catch(() => null);
+  if (res.ok) {
+    // A garbled or cut-off body is not a success: it would read as an empty list or a done action.
+    if (data && typeof data === "object") return data;
+    throw new ApiError("http", "rchtch.app sent an answer that couldn't be read. Refresh before trying again.", res.status);
+  }
   const message = typeof data?.error === "string" ? data.error : `Request failed (${res.status}).`;
   if (res.status === 401) throw new ApiError("token", "Sign in with Cumulus ID.", 401);
   if (res.status === 503) throw new ApiError("server", message, 503);
