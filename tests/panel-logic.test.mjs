@@ -6,6 +6,7 @@ import {
   DEFAULT_MODE,
   MODES,
   asList,
+  createKeeper,
   createStart,
   modeFields,
   modeName,
@@ -346,4 +347,54 @@ test("a failed start keeps what was typed and can be tried again", async () => {
   assert.deepEqual(busy, [true, false]);
   assert.equal(await start(), true);
   assert.equal(fields.goal.value, "");
+});
+
+function keeperFor(data = {}) {
+  const store = {
+    get: async (key) => (key in data ? { [key]: structuredClone(data[key]) } : {}),
+    set: async (values) => { Object.assign(data, structuredClone(values)); },
+    remove: async (key) => { delete data[key]; },
+  };
+  const form = () => ({ goal: { value: "" }, startUrl: { value: "" }, sameSite: { checked: false } });
+  const open = () => {
+    const fields = form();
+    return { fields, keeper: createKeeper({ store, ...fields }) };
+  };
+  return { data, open };
+}
+
+test("an unsent message comes back after the panel is closed and reopened", async () => {
+  const { open } = keeperFor();
+  const before = open();
+  before.fields.goal.value = "Book a table";
+  before.fields.startUrl.value = "https://example.com/";
+  before.fields.sameSite.checked = true;
+  await before.keeper.save();
+  const after = open();
+  await after.keeper.restore();
+  assert.deepEqual(after.fields, { goal: { value: "Book a table" }, startUrl: { value: "https://example.com/" }, sameSite: { checked: true } });
+});
+
+test("a sent or erased message is forgotten", async () => {
+  const { data, open } = keeperFor();
+  const { fields, keeper } = open();
+  fields.goal.value = "Book a table";
+  await keeper.save();
+  fields.goal.value = "";
+  await keeper.save();
+  assert.deepEqual(data, {});
+});
+
+test("restoring never overwrites text already in the form, and storage errors are harmless", async () => {
+  const { open } = keeperFor({ typed: { goal: "old", startUrl: "https://old.example/", sameSite: true } });
+  const { fields, keeper } = open();
+  fields.goal.value = "new";
+  await keeper.restore();
+  assert.deepEqual(fields, { goal: { value: "new" }, startUrl: { value: "" }, sameSite: { checked: false } });
+
+  const broken = async () => { throw new Error("no storage"); };
+  const failing = createKeeper({ store: { get: broken, set: broken, remove: broken }, ...fields });
+  await failing.restore();
+  await failing.save();
+  assert.equal(fields.goal.value, "new");
 });

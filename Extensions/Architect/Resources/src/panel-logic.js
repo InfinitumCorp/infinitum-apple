@@ -62,6 +62,34 @@ export function createStart({ fields, send, after, setBusy }) {
   });
 }
 
+/**
+ * Keeps the unsent message while the panel is closed: Safari shows it as a popup that closes on any
+ * click outside, which would otherwise throw away what was typed. `store` is storage.session, so
+ * nothing outlives the browser. `goal` and `startUrl` are form inputs, `sameSite` the checkbox.
+ */
+export function createKeeper({ store, goal, startUrl, sameSite }) {
+  const quietly = async (fn) => {
+    try {
+      return await fn();
+    } catch {
+      return undefined; // Storage unavailable: the panel works, it just doesn't remember.
+    }
+  };
+  return {
+    save: () => quietly(() => (goal.value || startUrl.value
+      ? store.set({ typed: { goal: goal.value, startUrl: startUrl.value, sameSite: sameSite.checked } })
+      : store.remove("typed"))),
+    /** Puts the kept message back, unless something is already in the form. */
+    restore: () => quietly(async () => {
+      const { typed } = await store.get("typed");
+      if (!typed || goal.value || startUrl.value) return;
+      if (typeof typed.goal === "string") goal.value = typed.goal;
+      if (typeof typed.startUrl === "string") startUrl.value = typed.startUrl;
+      if (typeof typed.sameSite === "boolean") sameSite.checked = typed.sameSite;
+    }),
+  };
+}
+
 const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "token";
 
 /**

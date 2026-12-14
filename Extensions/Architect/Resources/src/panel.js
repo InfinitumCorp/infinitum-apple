@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
 import { session, signIn as cidSignIn } from "./cid.js";
-import { approvalView, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
+import { approvalView, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -137,11 +137,17 @@ function renderApprovals(approvals) {
   }
 }
 
+// The unsent message survives the popup closing (panel-logic.js).
+const keeper = createKeeper({ store: chrome.storage.session, goal: $("goal"), startUrl: $("start-url"), sameSite: $("same-site") });
+for (const id of ["goal", "start-url"]) $(id).addEventListener("input", keeper.save);
+$("same-site").addEventListener("change", keeper.save);
+
 function applyDraft(draft) {
   if (!draft) return;
   $("goal").value = draft.goal || "";
   $("start-url").value = draft.startUrl || "";
   $("goal").focus();
+  keeper.save();
   chrome.storage.session.remove("draft");
 }
 
@@ -163,7 +169,8 @@ $("goal").addEventListener("keydown", (e) => {
 const start = guard(createStart({
   fields: { goal: $("goal"), startUrl: $("start-url") },
   send: (typed) => client.start({ ...typed, ...modeFields($("mode").value), sameSite: $("same-site").checked }),
-  after: async (run) => { if (run?.id) await refresh(); },
+  // Forget a sent message at once, so reopening the panel can't offer it again.
+  after: async (run) => { await keeper.save(); if (run?.id) await refresh(); },
   setBusy: (busy) => { $("start").disabled = busy; },
 }));
 
@@ -175,7 +182,9 @@ $("new-run").addEventListener("submit", (e) => {
 $("use-tab").addEventListener("click", async () => {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const url = tabStartUrl(tab?.url);
-  if (url) $("start-url").value = url;
+  if (!url) return;
+  $("start-url").value = url;
+  keeper.save();
 });
 $("refresh").addEventListener("click", () => {
   notice.set(null);
@@ -189,6 +198,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 (async () => {
   await loadClient();
+  await keeper.restore();
   const { draft } = await chrome.storage.session.get("draft");
   applyDraft(draft);
   await refresh();
