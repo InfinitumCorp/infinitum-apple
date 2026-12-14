@@ -147,9 +147,20 @@ struct ProductWebView: PlatformViewRepresentable {
             let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
             if !mainFrame && (scheme == "https" || scheme == "http") { return .allow }
             if model.product.keepsInApp(url) { return .allow }
-            // Anything else (other sites, mail, phone, app links) opens outside the app.
-            AppModel.openExternally(url)
+            // Anything else (other sites, mail, phone, app links) opens outside the app, if allowed.
+            openOutside(url, for: navigationAction)
             return .cancel
+        }
+
+        private func openOutside(_ url: URL, for action: WKNavigationAction) {
+            guard model.product.mayOpenExternally(
+                url,
+                sourceScheme: action.sourceFrame.securityOrigin.`protocol`,
+                sourceHost: action.sourceFrame.securityOrigin.host,
+                sourceIsMain: action.sourceFrame.isMainFrame,
+                linkActivated: action.navigationType == .linkActivated
+            ) else { return }
+            AppModel.openExternally(url)
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -186,7 +197,7 @@ struct ProductWebView: PlatformViewRepresentable {
         // target=_blank and window.open
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if let url = navigationAction.request.url {
-                if model.product.keepsInApp(url) { webView.load(navigationAction.request) } else { AppModel.openExternally(url) }
+                if model.product.keepsInApp(url) { webView.load(navigationAction.request) } else { openOutside(url, for: navigationAction) }
             }
             return nil
         }
@@ -198,10 +209,17 @@ struct ProductWebView: PlatformViewRepresentable {
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
             await Panels.confirm(message, title: model.product.name)
         }
+
+        #if os(macOS)
+        // <input type=file>: without this a Mac web view ignores the click (iOS has its own picker).
+        func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+            Panels.chooseFiles(multiple: parameters.allowsMultipleSelection, folders: parameters.allowsDirectories)
+        }
+        #endif
     }
 }
 
-/// JavaScript alert() and confirm() as native dialogs.
+/// JavaScript alert() and confirm(), and the Mac file chooser, as native dialogs.
 @MainActor
 enum Panels {
     static func alert(_ message: String, title: String) async {
@@ -211,6 +229,17 @@ enum Panels {
     static func confirm(_ message: String, title: String) async -> Bool {
         await show(message, title: title, cancel: true)
     }
+
+    #if os(macOS)
+    /// The files (or, for a folder upload, folders) the person picked; nil when cancelled.
+    static func chooseFiles(multiple: Bool, folders: Bool) -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = multiple
+        panel.canChooseDirectories = folders
+        panel.canChooseFiles = !folders
+        return panel.runModal() == .OK ? panel.urls : nil
+    }
+    #endif
 
     private static func show(_ message: String, title: String, cancel: Bool) async -> Bool {
         #if os(iOS)

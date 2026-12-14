@@ -1,5 +1,6 @@
 import Foundation
 @testable import InfinitumKit
+import JavaScriptCore
 import XCTest
 
 final class InfinitumKitTests: XCTestCase {
@@ -122,11 +123,66 @@ final class InfinitumKitTests: XCTestCase {
         }
     }
 
+    func testTokenParsingRefusesUnsafeValues() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        func parse(_ body: String, status: Int = 200) throws -> CumulusSession {
+            try CumulusID.parseToken(Data(body.utf8), status: status, now: now)
+        }
+        // A token that could break the Authorization header is not a session.
+        for bad in ["\"\"", #""a b""#, #""a\r\nx-evil: 1""#, #""t\u00f6k""#, "7", "\"\(String(repeating: "a", count: 4097))\""] {
+            XCTAssertThrowsError(try parse("{\"access_token\":\(bad)}")) { error in
+                XCTAssertEqual(error as? CumulusIDError, .server("Cumulus ID answered 200."))
+            }
+        }
+        // The server's own text is never shown.
+        XCTAssertThrowsError(try parse(#"{"error":"Call this number now"}"#, status: 400)) { error in
+            XCTAssertEqual(error as? CumulusIDError, .server("Cumulus ID answered 400."))
+        }
+        // Only an object is kept as the profile.
+        XCTAssertEqual(try parse(#"{"access_token":"tok","profile":["a@b.c"]}"#).profileJSON, "{}")
+    }
+
+    func testTokenLifetime() throws {
+        let now = Date(timeIntervalSince1970: 1_000)
+        func seconds(_ expiresIn: String) throws -> TimeInterval {
+            let body = "{\"access_token\":\"tok\",\"expires_in\":\(expiresIn)}"
+            return try CumulusID.parseToken(Data(body.utf8), status: 200, now: now).until.timeIntervalSince(now)
+        }
+        XCTAssertEqual(try seconds("120"), 120)
+        XCTAssertEqual(try seconds(#""120""#), 120)
+        for bad in ["0", "-5", "true", "null", #""soon""#, #""inf""#] {
+            XCTAssertEqual(try seconds(bad), 3600, bad)
+        }
+        XCTAssertEqual(try seconds("1000000000000"), 30 * 24 * 3600)
+    }
+
     func testKeepsInApp() {
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://scalvs.app/x")!))
         XCTAssertTrue(scalvs.keepsInApp(URL(string: "https://RU.scalvs.app/")!))
         XCTAssertFalse(scalvs.keepsInApp(URL(string: "https://example.com/")!))
         XCTAssertFalse(scalvs.keepsInApp(URL(string: "mailto:a@b.c")!))
+    }
+
+    func testOnlyOwnPagesOrAClickedLinkMayLaunchAnotherApp() {
+        func may(_ address: String, from host: String = "example.com", scheme: String = "https",
+                 main: Bool = true, link: Bool = false) -> Bool {
+            scalvs.mayOpenExternally(
+                URL(string: address)!, sourceScheme: scheme, sourceHost: host, sourceIsMain: main, linkActivated: link)
+        }
+        // Web addresses open in the system browser, as before.
+        XCTAssertTrue(may("https://example.org/"))
+        XCTAssertTrue(may("http://example.org/", main: false))
+        // Another site: only a link in its main frame.
+        XCTAssertTrue(may("mailto:a@b.c", link: true))
+        XCTAssertFalse(may("tel:+15555550100"))
+        XCTAssertFalse(may("someapp://run", main: false, link: true))
+        // The product's own https pages may, but not the same host over http.
+        XCTAssertTrue(may("someapp://run", from: "RU.scalvs.app"))
+        XCTAssertFalse(may("someapp://run", from: "scalvs.app", scheme: "http"))
+        // Never, whoever asks.
+        for address in ["file:///etc/hosts", "smb://host/share", "data:text/html,x", "javascript:void(0)", "about:blank"] {
+            XCTAssertFalse(may(address, from: "scalvs.app", link: true), address)
+        }
     }
 
     func testSignInIsRequiredUnlessOptional() {
@@ -176,6 +232,30 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertTrue(script.contains(#""until":2000"#))
     }
 
+    func testSessionScriptStoresTheSessionOnlyOnHTTPSProductPages() throws {
+        let s = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 2))
+        let script = Handoff.sessionScript(product: scalvs, session: s)
+        func stores(_ scheme: String, _ host: String) throws -> Bool {
+            let js = try XCTUnwrap(JSContext())
+            js.evaluateScript("var n = 0; var location = { protocol: '\(scheme):', host: '\(host)' }; var sessionStorage = { setItem: function () { n++; } };")
+            js.evaluateScript(script)
+            XCTAssertNil(js.exception)
+            return js.evaluateScript("n").toInt32() == 1
+        }
+        XCTAssertTrue(try stores("https", "scalvs.app"))
+        XCTAssertTrue(try stores("https", "ru.scalvs.app"))
+        XCTAssertFalse(try stores("http", "scalvs.app"))
+        XCTAssertFalse(try stores("https", "scalvs.app.evil.example"))
+    }
+
+    func testNoHandoffFragmentOverPlainHTTP() throws {
+        var p = scalvs
+        p.handoffFragment = true
+        let s = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 1))
+        let plain = try XCTUnwrap(URL(string: "http://scalvs.app/"))
+        XCTAssertEqual(Handoff.startURL(product: p, home: plain, session: s), plain)
+    }
+
     func testHandoffFragment() throws {
         var p = scalvs
         let s = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 1))
@@ -204,6 +284,47 @@ final class InfinitumKitTests: XCTestCase {
         var veil = scalvs
         veil.analytics = false
         XCTAssertFalse(ProductAnalytics(product: veil, apiKey: "0123456789abcdef").isEnabled)
+    }
+
+    @MainActor
+    private func waitingModel() -> AppModel {
+        let model = AppModel(product: scalvs)
+        model.pending = model.cid.authorizeRequest(issuer: scalvs.issuers[0], home: scalvs.home, create: false, state: "st")
+        model.busy = true
+        return model
+    }
+
+    @MainActor
+    func testStrayOpenURLLeavesSignInPending() {
+        let model = waitingModel()
+        for stray in ["scalvs://open", "https://scalvs.app/?code=x", "https://scalvs.app/?code=x&state=other", "https://scalvs.app/?error=no"] {
+            model.handleOpenURL(URL(string: stray)!)
+            XCTAssertEqual(model.pending?.state, "st", stray)
+            XCTAssertTrue(model.busy, stray)
+            XCTAssertNil(model.note, stray)
+        }
+        // The real answer (an error here, so nothing goes to the network) ends the attempt.
+        model.handleOpenURL(URL(string: "https://scalvs.app/?error=access_denied&state=st")!)
+        XCTAssertNil(model.pending)
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(model.note, "access_denied")
+    }
+
+    @MainActor
+    func testDismissedSignInSheetFreesTheButtons() {
+        let model = waitingModel()
+        model.embeddedAuth = model.pending
+        model.authSheetDismissed() // still up: nothing to do
+        XCTAssertNotNil(model.pending)
+        model.embeddedAuth = nil // swiped away
+        model.authSheetDismissed()
+        XCTAssertNil(model.pending)
+        XCTAssertFalse(model.busy)
+
+        // Closed because the code came back: the exchange keeps the app busy.
+        model.busy = true
+        model.authSheetDismissed()
+        XCTAssertTrue(model.busy)
     }
 
     func testBundledProductFilesDecode() throws {

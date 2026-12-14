@@ -205,19 +205,47 @@ public struct CumulusID: Sendable {
         return try Self.parseToken(data, status: status, now: now)
     }
 
+    /// The session in a token response. The same checks as the extension (cid.js).
     static func parseToken(_ data: Data, status: Int, now: Date) throws -> CumulusSession {
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        guard (200..<300).contains(status), let token = body["access_token"] as? String, !token.isEmpty else {
-            throw CumulusIDError.server((body["error"] as? String) ?? "Cumulus ID answered \(status).")
+        guard (200..<300).contains(status), let token = body["access_token"] as? String, validToken(token) else {
+            // Only a short OAuth error code is passed on, never the server's own text.
+            let code = (body["error"] as? String).flatMap { isErrorCode($0) ? $0 : nil }
+            throw CumulusIDError.server(code ?? "Cumulus ID answered \(status).")
         }
-        let expires = (body["expires_in"] as? NSNumber)?.doubleValue ?? 3600
         var profileJSON = "{}"
-        if let profile = body["profile"], JSONSerialization.isValidJSONObject(profile),
+        if let profile = body["profile"] as? [String: Any],
            let encoded = try? JSONSerialization.data(withJSONObject: profile),
            let text = String(data: encoded, encoding: .utf8) {
             profileJSON = text
         }
-        return CumulusSession(token: token, profileJSON: profileJSON, until: now.addingTimeInterval(expires))
+        return CumulusSession(token: token, profileJSON: profileJSON, until: now.addingTimeInterval(lifetime(body["expires_in"])))
+    }
+
+    /// A token goes into an Authorization header: it must be one printable-ASCII word.
+    static func validToken(_ token: String) -> Bool {
+        (1...4096).contains(token.utf8.count) && token.utf8.allSatisfy { (0x21...0x7e).contains($0) }
+    }
+
+    /// Seconds the session lasts: `expires_in` when it is a positive number (or numeric string),
+    /// capped at 30 days; otherwise one hour.
+    static func lifetime(_ expiresIn: Any?) -> TimeInterval {
+        var seconds: Double?
+        if let text = expiresIn as? String {
+            seconds = Double(text)
+        } else if let number = expiresIn as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+            seconds = number.doubleValue
+        }
+        guard let value = seconds, value.isFinite, value > 0 else { return 3600 }
+        return min(value, 30 * 24 * 3600)
+    }
+
+    private static func isErrorCode(_ text: String) -> Bool {
+        (1...64).contains(text.utf8.count) && text.utf8.allSatisfy { byte in
+            (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
+                || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
+                || byte == UInt8(ascii: "_")
+        }
     }
 
     /// Ends the session at Cumulus ID. Signed out on this device either way.

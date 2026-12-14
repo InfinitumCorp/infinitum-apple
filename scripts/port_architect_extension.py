@@ -35,6 +35,9 @@ ID_MIRROR = "https://ru.id.cumuluscloud.app"
 HEX = re.compile(r"(?<![&\w])#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])")
 
 
+SCRIPTING = re.compile(r"\b(?:chrome|browser)\.scripting\b")
+
+
 def grey(match: re.Match) -> str:
     """The grey of equal brightness for a hex colour; greys are left as they are."""
     digits = match.group(1)
@@ -94,6 +97,9 @@ def build(src: Path, out: Path) -> None:
     manifest.pop("side_panel", None)
     manifest.pop("minimum_chrome_version", None)
     perms = [p for p in manifest.get("permissions", []) if p not in ("sidePanel", "identity")]
+    # "scripting" lets the extension run code in pages; ask for it only if some script uses it.
+    if not any(SCRIPTING.search(f.read_text(encoding="utf-8")) for f in out.rglob("*.js")):
+        perms = [p for p in perms if p != "scripting"]
     if "tabs" not in perms:
         perms.append("tabs")
     manifest["permissions"] = perms

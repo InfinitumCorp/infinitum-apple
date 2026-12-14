@@ -17,14 +17,15 @@ public final class AppModel: ObservableObject {
 
     @Published public private(set) var session: CumulusSession?
     @Published public var note: String?
-    @Published public private(set) var busy = false
+    @Published public internal(set) var busy = false
     /// Embedded mode: the sign-in sheet is up while this is set.
     @Published public var embeddedAuth: AuthRequest?
     /// The web origin in use: `home`, or a mirror after `home` failed to load.
     @Published public private(set) var home: URL
 
     private let store: SessionStore
-    private var pending: AuthRequest?
+    /// The sign-in waiting for its code. Internal so tests can stand one up.
+    var pending: AuthRequest?
     private var issuer: URL
     private var webAuth: ASWebAuthenticationSession?
     private let anchor = AnchorProvider()
@@ -89,7 +90,14 @@ public final class AppModel: ObservableObject {
         }
     }
 
-    /// The code coming back: from the embedded sheet, the system sheet, or `onOpenURL`.
+    /// A URL opened from outside (`onOpenURL`), which any app or page can send. Only the answer to
+    /// the pending request (same `state`) counts; anything else leaves the sign-in waiting.
+    public func handleOpenURL(_ url: URL) {
+        guard let request = pending, CumulusID.callbackParams(url).state == request.state else { return }
+        handleCallback(url)
+    }
+
+    /// The code coming back: from the embedded sheet, the system sheet, or `handleOpenURL`.
     public func handleCallback(_ url: URL) {
         guard let request = pending else { return }
         pending = nil
@@ -121,6 +129,13 @@ public final class AppModel: ObservableObject {
         webAuth?.cancel()
         webAuth = nil
         busy = false
+    }
+
+    /// The embedded sheet closed. Swiping it away skips the Cancel button, so end the attempt here
+    /// too. A sheet closed by the code coming back has no pending request left: nothing to do.
+    public func authSheetDismissed() {
+        guard pending != nil, embeddedAuth == nil else { return }
+        cancelSignIn()
     }
 
     private func fail(_ message: String) {

@@ -8,6 +8,7 @@
 //    (an origin Cumulus ID already accepts) in a tab the background watches; the one-time code is
 //    read from that tab's address and the tab is closed. The PKCE verifier never leaves cid.js.
 //    A popup closes as soon as a tab opens, so a popup hands the whole sign-in to the background.
+//    The Options page is a tab and stays open, so it finishes the sign-in itself.
 
 const RETURN = "https://rchtch.app/cid-return";
 export const SIGN_IN_MESSAGE = "architect-safari-signin";
@@ -19,6 +20,9 @@ const isBackground = (() => {
     return false;
   }
 })();
+
+/** The Options page is a tab: unlike the popup, opening the sign-in tab does not close it. */
+const staysOpen = () => Boolean(globalThis.location?.pathname?.endsWith("/options.html"));
 
 /** Calls a chrome.* function and ignores its promise rejection, whether or not it returns one. */
 const quiet = (fn) => {
@@ -114,7 +118,7 @@ if (!chrome.identity || !chrome.identity.launchWebAuthFlow) {
   chrome.identity = {
     getRedirectURL: () => RETURN,
     launchWebAuthFlow: ({ url }) => {
-      if (isBackground) return authInTab(url);
+      if (isBackground || staysOpen()) return authInTab(url);
       // A popup: let the background finish; the popup shows the session next time it opens.
       const create = new URL(url).searchParams.get("prompt") === "create";
       quiet(() => chrome.runtime.sendMessage({ type: SIGN_IN_MESSAGE, create }));

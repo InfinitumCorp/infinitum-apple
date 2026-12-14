@@ -6,6 +6,8 @@ import {
   DEFAULT_MODE,
   MODES,
   asList,
+  createKeeper,
+  createStart,
   modeFields,
   modeName,
   nextMode,
@@ -296,4 +298,103 @@ test("a good poll clears its own error but keeps the error from an action", asyn
   notice.set({ kind: "http", message: "refused" });
   notice.set(null);
   assert.equal(shown, null);
+});
+
+function starter(send) {
+  const fields = { goal: { value: "Book a table" }, startUrl: { value: "https://example.com/" } };
+  const busy = [];
+  const after = [];
+  const start = createStart({ fields, send, after: async (run) => { after.push(run); }, setBusy: (b) => busy.push(b) });
+  return { fields, busy, after, start };
+}
+
+test("a second submit while a run is starting sends nothing", async () => {
+  const sent = [];
+  let answer;
+  const { fields, busy, after, start } = starter((typed) => {
+    sent.push(typed);
+    return new Promise((resolve) => { answer = resolve; });
+  });
+  const first = start();
+  assert.equal(await start(), false);
+  assert.deepEqual(sent, [{ goal: "Book a table", startUrl: "https://example.com/" }]);
+  answer({ id: "r1" });
+  assert.equal(await first, true);
+  assert.deepEqual(after, [{ id: "r1" }]);
+  assert.deepEqual([fields.goal.value, fields.startUrl.value], ["", ""]);
+  assert.deepEqual(busy, [true, false]);
+});
+
+test("text typed while a run is starting is kept", async () => {
+  let answer;
+  const { fields, start } = starter(() => new Promise((resolve) => { answer = resolve; }));
+  const first = start();
+  fields.goal.value = "The next goal";
+  answer({ id: "r1" });
+  await first;
+  assert.deepEqual([fields.goal.value, fields.startUrl.value], ["The next goal", ""]);
+});
+
+test("a failed start keeps what was typed and can be tried again", async () => {
+  let calls = 0;
+  const { fields, busy, after, start } = starter(async () => {
+    if (++calls === 1) throw new Error("offline");
+    return { id: "r2" };
+  });
+  await assert.rejects(start(), /offline/);
+  assert.equal(fields.goal.value, "Book a table");
+  assert.deepEqual(after, []);
+  assert.deepEqual(busy, [true, false]);
+  assert.equal(await start(), true);
+  assert.equal(fields.goal.value, "");
+});
+
+function keeperFor(data = {}) {
+  const store = {
+    get: async (key) => (key in data ? { [key]: structuredClone(data[key]) } : {}),
+    set: async (values) => { Object.assign(data, structuredClone(values)); },
+    remove: async (key) => { delete data[key]; },
+  };
+  const form = () => ({ goal: { value: "" }, startUrl: { value: "" }, sameSite: { checked: false } });
+  const open = () => {
+    const fields = form();
+    return { fields, keeper: createKeeper({ store, ...fields }) };
+  };
+  return { data, open };
+}
+
+test("an unsent message comes back after the panel is closed and reopened", async () => {
+  const { open } = keeperFor();
+  const before = open();
+  before.fields.goal.value = "Book a table";
+  before.fields.startUrl.value = "https://example.com/";
+  before.fields.sameSite.checked = true;
+  await before.keeper.save();
+  const after = open();
+  await after.keeper.restore();
+  assert.deepEqual(after.fields, { goal: { value: "Book a table" }, startUrl: { value: "https://example.com/" }, sameSite: { checked: true } });
+});
+
+test("a sent or erased message is forgotten", async () => {
+  const { data, open } = keeperFor();
+  const { fields, keeper } = open();
+  fields.goal.value = "Book a table";
+  await keeper.save();
+  fields.goal.value = "";
+  await keeper.save();
+  assert.deepEqual(data, {});
+});
+
+test("restoring never overwrites text already in the form, and storage errors are harmless", async () => {
+  const { open } = keeperFor({ typed: { goal: "old", startUrl: "https://old.example/", sameSite: true } });
+  const { fields, keeper } = open();
+  fields.goal.value = "new";
+  await keeper.restore();
+  assert.deepEqual(fields, { goal: { value: "new" }, startUrl: { value: "" }, sameSite: { checked: false } });
+
+  const broken = async () => { throw new Error("no storage"); };
+  const failing = createKeeper({ store: { get: broken, set: broken, remove: broken }, ...fields });
+  await failing.restore();
+  await failing.save();
+  assert.equal(fields.goal.value, "new");
 });
