@@ -66,6 +66,13 @@ export async function reachableIssuer({ fetchImpl = globalThis.fetch } = {}) {
   return CID_ISSUER;
 }
 
+/**
+ * The issuer a page signs in with: reachableIssuer, so the mirror works from there too. The Safari
+ * popup only hands the sign-in to the background (safari-shim.js), which does its own probing, and
+ * a probe in the popup would give it time to close before the hand-off.
+ */
+export const signInIssuer = (options) => (chrome.identity.handsOff?.() ? issuer() : reachableIssuer(options));
+
 // Standard OAuth 2.0 error codes (RFC 6749 4.1.2.1). Anything else in the return address is not
 // shown as-is, so a crafted link can't put its own text in front of the person.
 const SIGN_IN_ERRORS = {

@@ -260,3 +260,18 @@ test("the manifest and the apps allow exactly the extension's issuers", () => {
   }
   assert.deepEqual(JSON.parse(read("Apps/Architect/Product.json")).issuers, cid.CID_ISSUERS);
 });
+
+test("a page probes for the mirror, but the Safari popup leaves that to the background", async () => {
+  const fetchImpl = network({ [MIRROR]: 200 });
+  assert.equal(await cid.signInIssuer({ fetchImpl }), MIRROR); // Chrome: no stand-in
+  calls.length = 0;
+  chrome.identity.handsOff = () => true;
+  try {
+    assert.equal(await cid.signInIssuer({ fetchImpl }), MAIN);
+    assert.equal(calls.length, 0);
+    chrome.identity.handsOff = () => false; // the Safari Options page finishes sign-in itself
+    assert.equal(await cid.signInIssuer({ fetchImpl }), MIRROR);
+  } finally {
+    delete chrome.identity.handsOff;
+  }
+});
