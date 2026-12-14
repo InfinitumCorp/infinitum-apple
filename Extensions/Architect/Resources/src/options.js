@@ -1,5 +1,5 @@
 import { ApiError, DEFAULT_BASE, createClient } from "./api.js";
-import { session, signIn, signOut } from "./cid.js";
+import { reachableIssuer, session, signIn, signOut } from "./cid.js";
 import { accountLine, errorText, exclusive } from "./options-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,7 @@ const start = (create) =>
   once(async () => {
     say(create ? "Opening Cumulus ID to create your account…" : "Opening Cumulus ID…");
     try {
-      await signIn({ create });
+      await signIn({ create, findIssuer: reachableIssuer });
       say("Signed in.");
     } catch (err) {
       say(errorText(err, "Sign-in didn't finish. Please try again."));
