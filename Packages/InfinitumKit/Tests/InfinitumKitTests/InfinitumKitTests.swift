@@ -286,6 +286,47 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(ProductAnalytics(product: veil, apiKey: "0123456789abcdef").isEnabled)
     }
 
+    @MainActor
+    private func waitingModel() -> AppModel {
+        let model = AppModel(product: scalvs)
+        model.pending = model.cid.authorizeRequest(issuer: scalvs.issuers[0], home: scalvs.home, create: false, state: "st")
+        model.busy = true
+        return model
+    }
+
+    @MainActor
+    func testStrayOpenURLLeavesSignInPending() {
+        let model = waitingModel()
+        for stray in ["scalvs://open", "https://scalvs.app/?code=x", "https://scalvs.app/?code=x&state=other", "https://scalvs.app/?error=no"] {
+            model.handleOpenURL(URL(string: stray)!)
+            XCTAssertEqual(model.pending?.state, "st", stray)
+            XCTAssertTrue(model.busy, stray)
+            XCTAssertNil(model.note, stray)
+        }
+        // The real answer (an error here, so nothing goes to the network) ends the attempt.
+        model.handleOpenURL(URL(string: "https://scalvs.app/?error=access_denied&state=st")!)
+        XCTAssertNil(model.pending)
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(model.note, "access_denied")
+    }
+
+    @MainActor
+    func testDismissedSignInSheetFreesTheButtons() {
+        let model = waitingModel()
+        model.embeddedAuth = model.pending
+        model.authSheetDismissed() // still up: nothing to do
+        XCTAssertNotNil(model.pending)
+        model.embeddedAuth = nil // swiped away
+        model.authSheetDismissed()
+        XCTAssertNil(model.pending)
+        XCTAssertFalse(model.busy)
+
+        // Closed because the code came back: the exchange keeps the app busy.
+        model.busy = true
+        model.authSheetDismissed()
+        XCTAssertTrue(model.busy)
+    }
+
     func testBundledProductFilesDecode() throws {
         // Every Apps/*/Product.json in the repo must decode and name a real client.
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL

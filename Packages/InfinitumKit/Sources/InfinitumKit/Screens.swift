@@ -24,10 +24,10 @@ public struct RootView: View {
         }
         .background(Theme.paper)
         .tint(Theme.ink)
-        .sheet(item: $model.embeddedAuth) { request in
+        .sheet(item: $model.embeddedAuth, onDismiss: { model.authSheetDismissed() }) { request in
             AuthSheet(model: model, request: request)
         }
-        .onOpenURL { model.handleCallback($0) }
+        .onOpenURL { model.handleOpenURL($0) }
         .onChange(of: phase) { _, now in
             if now == .active { model.checkSession() }
         }
