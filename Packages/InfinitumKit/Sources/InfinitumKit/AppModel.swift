@@ -147,7 +147,8 @@ public final class AppModel: ObservableObject {
 
     // MARK: Session
 
-    /// Signs out here and at Cumulus ID, and clears the web app's stored data.
+    /// Signs out here and at Cumulus ID, and clears the web app's stored data. Also runs when a
+    /// session expires.
     public func signOut(note: String? = "Signed out.") {
         let old = session
         session = nil
@@ -158,8 +159,22 @@ public final class AppModel: ObservableObject {
         Task {
             if let old { await cid.signOut(old, issuer: issuer) }
         }
+        clearWebData()
+    }
+
+    /// The web app's stored data. A browser keeps other sites' data (`signOutClears`).
+    private func clearWebData() {
         let store = WKWebsiteDataStore.default()
-        store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
+        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+        guard product.browser == true else {
+            store.removeData(ofTypes: types, modifiedSince: .distantPast) {}
+            return
+        }
+        let product = self.product
+        store.fetchDataRecords(ofTypes: types) { records in
+            let ours = records.filter { product.signOutClears(recordName: $0.displayName) }
+            store.removeData(ofTypes: types, for: ours) {}
+        }
     }
 
     /// Called when the app comes forward: an expired session goes back to the sign-in screen.

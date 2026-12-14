@@ -123,6 +123,18 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         return host.isEmpty ? "A web page" : host
     }
 
+    /// Whether signing out removes a site's stored web data. `recordName` is the site as
+    /// `WKWebsiteDataRecord.displayName` gives it, usually a registrable domain. Everything goes,
+    /// except in a browser, where only the product's and Cumulus ID's data does: signing out must
+    /// not sign the person out of every other site they use.
+    public func signOutClears(recordName: String) -> Bool {
+        guard browser == true else { return true }
+        let name = recordName.lowercased()
+        guard !name.isEmpty else { return false }
+        let ours = appHosts + issuers.compactMap { $0.host?.lowercased() }
+        return ours.contains { $0 == name || $0.hasSuffix("." + name) }
+    }
+
     /// The `sessionStorage` key the shared Cumulus ID button reads (`cumulus-id:<client>`).
     public var storageKey: String { "cumulus-id:\(clientId)" }
 }
