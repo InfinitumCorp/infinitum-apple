@@ -142,6 +142,27 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertEqual(try parse(#"{"access_token":"tok","profile":["a@b.c"]}"#).profileJSON, "{}")
     }
 
+    func testSignOutRevokesWhereTheSessionCameFrom() throws {
+        let cid = CumulusID(product: scalvs)
+        let main = scalvs.issuers[0]
+        let mirror = scalvs.issuers[1]
+        var session = CumulusSession(token: "t", profileJSON: "{}", until: Date(timeIntervalSince1970: 1_800_000_000), issuer: mirror)
+        // Survives being saved and loaded, as after a relaunch.
+        let loaded = try JSONDecoder().decode(CumulusSession.self, from: JSONEncoder().encode(session))
+        XCTAssertEqual(cid.revocationIssuer(for: loaded, fallback: main), mirror)
+        // The token is never sent to a server the product doesn't list.
+        session.issuer = URL(string: "https://evil.example")!
+        XCTAssertEqual(cid.revocationIssuer(for: session, fallback: main), main)
+    }
+
+    func testSessionSavedByAnOlderBuildStillLoads() throws {
+        let old = Data(#"{"token":"t","profileJSON":"{}","until":800000000}"#.utf8)
+        let session = try JSONDecoder().decode(CumulusSession.self, from: old)
+        XCTAssertNil(session.issuer)
+        let cid = CumulusID(product: scalvs)
+        XCTAssertEqual(cid.revocationIssuer(for: session, fallback: scalvs.issuers[0]), scalvs.issuers[0])
+    }
+
     func testTokenLifetime() throws {
         let now = Date(timeIntervalSince1970: 1_000)
         func seconds(_ expiresIn: String) throws -> TimeInterval {
