@@ -45,11 +45,15 @@ public struct CumulusSession: Codable, Sendable, Equatable {
     public var token: String
     public var profileJSON: String
     public var until: Date
+    /// The Cumulus ID server that gave the session, so sign-out can revoke it there after a
+    /// relaunch. Nil for sessions saved by older builds.
+    public var issuer: URL?
 
-    public init(token: String, profileJSON: String, until: Date) {
+    public init(token: String, profileJSON: String, until: Date, issuer: URL? = nil) {
         self.token = token
         self.profileJSON = profileJSON
         self.until = until
+        self.issuer = issuer
     }
 
     /// Valid for at least another minute.
@@ -202,7 +206,9 @@ public struct CumulusID: Sendable {
         ])
         let (data, response) = try await session.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        return try Self.parseToken(data, status: status, now: now)
+        var signedIn = try Self.parseToken(data, status: status, now: now)
+        signedIn.issuer = request.issuer
+        return signedIn
     }
 
     /// The session in a token response. The same checks as the extension (cid.js).
@@ -248,9 +254,17 @@ public struct CumulusID: Sendable {
         }
     }
 
+    /// Where to revoke a session: the server that gave it, when that is one of the product's own
+    /// (the token is never sent anywhere else); otherwise `fallback`.
+    func revocationIssuer(for s: CumulusSession, fallback: URL) -> URL {
+        if let from = s.issuer, product.issuers.contains(from) { return from }
+        return fallback
+    }
+
     /// Ends the session at Cumulus ID. Signed out on this device either way.
     public func signOut(_ s: CumulusSession, issuer: URL, session: URLSession = .shared) async {
-        var req = URLRequest(url: issuer.appendingPathComponent("api/id/signout"))
+        let base = revocationIssuer(for: s, fallback: issuer)
+        var req = URLRequest(url: base.appendingPathComponent("api/id/signout"))
         req.httpMethod = "POST"
         req.timeoutInterval = 10
         req.setValue("Bearer \(s.token)", forHTTPHeaderField: "authorization")

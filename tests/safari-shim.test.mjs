@@ -148,3 +148,30 @@ test("background sign-in trades the code with PKCE and stores the session", asyn
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(exchange.body.code_verifier));
   assert.equal(authorize.searchParams.get("code_challenge"), Buffer.from(digest).toString("base64url"));
 });
+
+test("a failed background sign-in leaves its reason for the popup", async () => {
+  const create = tabs.create;
+  const set = chrome.storage.local.set;
+  const fetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 200 });
+  // Cumulus ID returns with an error instead of a code.
+  tabs.create = (options, callback) => {
+    const state = new URL(options.url).searchParams.get("state");
+    create(options, callback);
+    visit(last(), `${RETURN}?error=server_error&state=${state}`);
+  };
+  const reported = new Promise((resolve) => {
+    chrome.storage.local.set = async (values) => {
+      await set(values);
+      if (values.signInFailed) resolve(values.signInFailed);
+    };
+  });
+  try {
+    chrome.runtime.onMessage.emit({ type: "architect-safari-signin" });
+    assert.equal((await reported).message, "Cumulus ID had a problem. Please try again in a moment.");
+  } finally {
+    tabs.create = create;
+    chrome.storage.local.set = set;
+    globalThis.fetch = fetch;
+  }
+});

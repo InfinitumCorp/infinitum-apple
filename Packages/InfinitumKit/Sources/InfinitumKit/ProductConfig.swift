@@ -115,6 +115,14 @@ public struct ProductConfig: Codable, Sendable, Equatable {
         return sourceIsMain && linkActivated
     }
 
+    /// The title of a page's `alert()` or `confirm()` dialog. The product's name only for its own
+    /// https pages; any other site or frame is named by its host, so it can't speak as the app.
+    public func dialogTitle(sourceScheme: String, sourceHost: String) -> String {
+        let host = sourceHost.lowercased()
+        if sourceScheme.lowercased() == "https" && appHosts.contains(host) { return name }
+        return host.isEmpty ? "A web page" : host
+    }
+
     /// The `sessionStorage` key the shared Cumulus ID button reads (`cumulus-id:<client>`).
     public var storageKey: String { "cumulus-id:\(clientId)" }
 }

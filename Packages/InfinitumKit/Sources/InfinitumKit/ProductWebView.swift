@@ -202,12 +202,16 @@ struct ProductWebView: PlatformViewRepresentable {
             return nil
         }
 
+        private func dialogTitle(for frame: WKFrameInfo) -> String {
+            model.product.dialogTitle(sourceScheme: frame.securityOrigin.`protocol`, sourceHost: frame.securityOrigin.host)
+        }
+
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
-            await Panels.alert(message, title: model.product.name)
+            await Panels.alert(message, title: dialogTitle(for: frame))
         }
 
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
-            await Panels.confirm(message, title: model.product.name)
+            await Panels.confirm(message, title: dialogTitle(for: frame))
         }
 
         #if os(macOS)

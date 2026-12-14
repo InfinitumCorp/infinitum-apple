@@ -90,6 +90,27 @@ export function createKeeper({ store, goal, startUrl, sameSite }) {
   };
 }
 
+/**
+ * Keeps what was typed in the comment and note boxes, which are rebuilt on every redraw. `bind` gives
+ * a new box the text of the one it replaces (same key). `sent` empties the box now on screen, unless
+ * something else has been typed since.
+ */
+export function createDrafts() {
+  const boxes = new Map();
+  return {
+    bind(key, input) {
+      const typed = boxes.get(key)?.value;
+      if (typed) input.value = typed;
+      boxes.set(key, input);
+      return input;
+    },
+    sent(key, value) {
+      const box = boxes.get(key);
+      if (box && box.value === value) box.value = "";
+    },
+  };
+}
+
 const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "token";
 
 /**
@@ -231,4 +252,28 @@ export function approvalView(approval) {
     input: approvalInput(approval?.input),
     decidable: usableId,
   };
+}
+
+// Safari signs in from the background after the popup has closed, so a failure is left here for the
+// popup to show when it next opens.
+export const SIGN_IN_FAILED = "signInFailed";
+const FAILURE_KEPT_MS = 10 * 60_000;
+
+/** Records why a sign-in failed, in words a person can use. */
+export function noteSignInFailure(store, error, now = Date.now()) {
+  // fetch rejects with a TypeError ("Load failed") when Cumulus ID can't be reached.
+  const message = error instanceof TypeError ? "Couldn't reach Cumulus ID. Check your connection." : text(error?.message, 300);
+  return store.set({ [SIGN_IN_FAILED]: { message: message || "Sign-in didn't finish. Please try again.", at: now } });
+}
+
+/** The reason the last sign-in failed, once: "" when there is none, or it is more than 10 minutes old. */
+export async function takeSignInFailure(store, now = Date.now()) {
+  try {
+    const { [SIGN_IN_FAILED]: failed } = await store.get(SIGN_IN_FAILED);
+    if (!failed) return "";
+    await store.remove(SIGN_IN_FAILED);
+    return now - failed.at < FAILURE_KEPT_MS ? text(failed.message, 300) : "";
+  } catch {
+    return ""; // Storage unavailable: the panel just offers to sign in again.
+  }
 }
