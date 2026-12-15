@@ -55,7 +55,8 @@ Behavior without a configured keystore is unchanged from the pre-inf512 build.
 - **Transport.** TLS between the apps, Cumulus ID and the product web origins is untouched.
 - **WKWebView storage.** Cookies, `sessionStorage["cumulus-id:<client>"]` handoff values, caches
   and other website data stay browser-managed (`WKWebsiteDataStore.default()`); Swift cannot seal
-  inside WebKit's storage. Cleared wholesale on sign-out instead.
+  inside WebKit's storage. Cleared wholesale on sign-out instead
+  (VEIL, a browser: only the product's and Cumulus ID's data, so other sites stay signed in).
 - **Searchable fields.** Nothing stored by this repo needs server-side search, so there are none —
   but anything future products add for search should not be sealed blindly into the same envelope.
 - **Vendored Safari extension internals** (`Extensions/Architect/Resources/**`, JavaScript, owned

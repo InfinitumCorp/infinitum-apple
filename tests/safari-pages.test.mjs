@@ -48,3 +48,10 @@ test("the Options page runs the sign-in itself and gets the return address", asy
   assert.equal(await flow, `${RETURN}?code=abc&state=s`);
   assert.deepEqual(sent, []);
 });
+
+test("only the popup says it hands the sign-in off", () => {
+  at("/src/panel.html");
+  assert.equal(chrome.identity.handsOff(), true);
+  at("/src/options.html");
+  assert.equal(chrome.identity.handsOff(), false);
+});

@@ -1,5 +1,5 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
-import { session, signIn as cidSignIn } from "./cid.js";
+import { session, signIn as cidSignIn, signInIssuer } from "./cid.js";
 import { SIGN_IN_FAILED, approvalView, createDrafts, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl, takeSignInFailure } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,16 +30,17 @@ function drawNotice(err) {
     box.append(el("p", {}, el("button", { className: "btn primary", type: "button", textContent: "Sign in at rchtch.app", onclick: signIn })));
     box.append(el("p", { className: "small muted", textContent: "After signing in, come back and press Refresh." }));
   } else if (err.kind === "token") {
-    const go = (create) => async () => {
+    // One sign-in at a time: finding a reachable server takes a moment, so a second click is likely.
+    const go = (create) => () => once("signin", async () => {
       try {
-        await cidSignIn({ create });
+        await cidSignIn({ create, findIssuer: signInIssuer });
         await loadClient();
         notice.set(null);
         await refresh();
       } catch (e) {
         notice.set(new ApiError("http", e.message || String(e)));
       }
-    };
+    });
     box.append(el("p", { className: "row" },
       el("button", { className: "btn primary", type: "button", textContent: "Sign in with Cumulus ID", onclick: go(false) }),
       el("button", { className: "btn", type: "button", textContent: "Create a Cumulus ID", onclick: go(true) })));

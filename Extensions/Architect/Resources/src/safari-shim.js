@@ -117,6 +117,8 @@ function authInTab(url) {
 if (!chrome.identity || !chrome.identity.launchWebAuthFlow) {
   chrome.identity = {
     getRedirectURL: () => RETURN,
+    // True in the popup, where launchWebAuthFlow only hands the sign-in to the background.
+    handsOff: () => !(isBackground || staysOpen()),
     launchWebAuthFlow: ({ url }) => {
       if (isBackground || staysOpen()) return authInTab(url);
       // A popup: let the background finish; the popup shows the session next time it opens.

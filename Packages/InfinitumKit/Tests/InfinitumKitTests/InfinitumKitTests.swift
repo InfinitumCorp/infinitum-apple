@@ -244,6 +244,20 @@ final class InfinitumKitTests: XCTestCase {
         XCTAssertFalse(veil.analytics)
     }
 
+    func testSignOutInTheBrowserKeepsOtherSitesData() throws {
+        let apps = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
+        let veil = try ProductConfig.decode(Data(contentsOf: apps.appendingPathComponent("Veil/Product.json")))
+        for ours in ["infinitumveil.app", "cumuluscloud.app", "InfinitumVeil.app"] {
+            XCTAssertTrue(veil.signOutClears(recordName: ours), ours)
+        }
+        for other in ["google.com", "veil.app", "notcumuluscloud.app", "infinitumveil.app.evil.example", ""] {
+            XCTAssertFalse(veil.signOutClears(recordName: other), other)
+        }
+        // The other apps only ever show their own product: everything goes.
+        let scalvs = try ProductConfig.decode(Data(contentsOf: apps.appendingPathComponent("Scalvs/Product.json")))
+        XCTAssertTrue(scalvs.signOutClears(recordName: "google.com"))
+    }
+
     func testOtherProductsKeepTheSignInScreen() throws {
         let apps = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
         for name in ["Scalvs", "Metatron", "Architect", "Fabric", "FirmWallet", "Firmament", "VeilVPN"] {
