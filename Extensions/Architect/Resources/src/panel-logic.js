@@ -1,5 +1,5 @@
 // Pure helpers for the :\ARCHITECT\ panel (panel.js), kept DOM-free so Node can test them.
-import { FINAL, draftUrl, planWaiting } from "./api.js";
+import { FINAL, draftUrl, planWaiting, usableId } from "./api.js";
 
 // Modes, as in the Podium: Shift+Tab in the message box cycles them.
 export const MODES = Object.freeze({
@@ -251,15 +251,13 @@ export function approvalInput(input) {
 
 /** Everything renderApprovals needs, shaped so a misbehaving server can't break the list or send /undefined. */
 export function approvalView(approval) {
-  const id = approval?.id;
-  const usableId = (typeof id === "string" && id.trim() !== "" && id.length <= 200) || (Number.isSafeInteger(id) && id >= 0);
   const tool = text(approval?.tool, 100);
   const risk = text(approval?.risk, 40);
   return {
     reason: text(approval?.reason, 1000) || "Architect is asking before it acts.",
     detail: tool ? (risk ? `${tool} · ${risk}` : tool) : "",
     input: approvalInput(approval?.input),
-    decidable: usableId,
+    decidable: usableId(approval?.id),
   };
 }
 

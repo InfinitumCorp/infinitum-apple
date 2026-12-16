@@ -19,15 +19,21 @@ export const READ_TIMEOUT_MS = 20_000;
 export const WRITE_TIMEOUT_MS = 60_000;
 
 /**
+ * True when id can name one run or approval in a request path. "." and ".." are not names: they
+ * survive encoding, and fetch resolves them, so the request would reach a different address.
+ */
+export function usableId(id) {
+  if (typeof id === "number") return Number.isSafeInteger(id) && id >= 0;
+  return typeof id === "string" && Boolean(id.trim()) && id.length <= MAX_ID && id !== "." && id !== "..";
+}
+
+/**
  * A run or approval id as one encoded path segment. A missing, empty, non-string/number or
  * overlong id (a misbehaving server, a tampered list) is refused instead of calling /undefined.
  */
 export function pathId(id) {
-  const value = typeof id === "number" && Number.isSafeInteger(id) && id >= 0 ? String(id) : id;
-  if (typeof value !== "string" || !value.trim() || value.length > MAX_ID) {
-    throw new ApiError("http", "This item has no usable id; refresh and try again.");
-  }
-  return encodeURIComponent(value);
+  if (!usableId(id)) throw new ApiError("http", "This item has no usable id; refresh and try again.");
+  return encodeURIComponent(id);
 }
 
 /** An approval note: trimmed, capped, and left out entirely when empty or not text. */

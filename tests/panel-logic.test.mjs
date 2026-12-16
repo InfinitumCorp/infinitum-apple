@@ -171,7 +171,7 @@ test("approvalView tolerates non-string fields and huge inputs", async () => {
 
 test("approvalView only offers Approve/Decline with a usable id", async () => {
   const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
-  for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201)]) {
+  for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201), ".", ".."]) {
     assert.equal(approvalView({ id, reason: "r" }).decidable, false, String(id));
   }
   assert.equal(approvalView({ id: 0 }).decidable, true);

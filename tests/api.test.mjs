@@ -135,6 +135,19 @@ test("pathId refuses unusable ids and encodes the rest", async () => {
   }
 });
 
+test("a dot-segment id can't move a call to another address", async () => {
+  const { createClient, pathId, ApiError: E } = await import("../Extensions/Architect/Resources/src/api.js");
+  const calls = [];
+  const client = createClient({ fetchImpl: async (url) => calls.push(url) });
+  for (const id of [".", ".."]) {
+    for (const method of ["run", "perform", "cancel", "decide"]) await assert.rejects(client[method](id), E, `${method} ${id}`);
+    assert.throws(() => client.comment(id, "hi"), E);
+  }
+  assert.deepEqual(calls, []);
+  assert.equal(pathId("..."), "...");
+  assert.equal(pathId("v1.2"), "v1.2");
+});
+
 test("client id routes reject without fetching; decide sends a strict boolean and a capped note", async () => {
   const { createClient, noteText } = await import("../Extensions/Architect/Resources/src/api.js");
   const calls = [];
