@@ -216,6 +216,13 @@ test("token exchange errors show only a short code, never server free text", asy
   await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: "invalid_grant" }) }), { message: "Cumulus ID said invalid_grant. Please try again." });
 });
 
+test("an unreachable token exchange says so in plain words and stores nothing", async () => {
+  answer = echoState("abc");
+  const offline = async () => { throw new TypeError("Failed to fetch"); };
+  await assert.rejects(cid.signIn({ fetchImpl: offline }), { message: "Couldn't reach Cumulus ID. Check your connection." });
+  assert.equal(store.cid, undefined);
+});
+
 test("who shows only a string email or user name", () => {
   assert.equal(cid.who(null), "");
   assert.equal(cid.who({ profile: null }), "");

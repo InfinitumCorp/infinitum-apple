@@ -167,6 +167,8 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch, fin
     signal: AbortSignal.timeout(timeoutMs),
   }).catch((error) => {
     if (error?.name === "TimeoutError") throw new Error("Cumulus ID took too long to answer. Please try again.");
+    // Offline or blocked: the browser only says "Failed to fetch" or "Load failed".
+    if (error instanceof TypeError) throw new Error("Couldn't reach Cumulus ID. Check your connection.");
     throw error;
   });
   const data = await res.json().catch(() => ({}));
