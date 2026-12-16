@@ -411,6 +411,18 @@ test("a sent or erased message is forgotten", async () => {
   assert.deepEqual(data, {});
 });
 
+test("forget empties the form and the kept copy", async () => {
+  const { data, open } = keeperFor();
+  const { fields, keeper } = open();
+  fields.goal.value = "Pay the invoice";
+  fields.startUrl.value = "https://example.com/";
+  await keeper.save();
+  await keeper.forget();
+  assert.equal(fields.goal.value, "");
+  assert.equal(fields.startUrl.value, "");
+  assert.deepEqual(data, {});
+});
+
 test("restoring never overwrites text already in the form, and storage errors are harmless", async () => {
   const { open } = keeperFor({ typed: { goal: "old", startUrl: "https://old.example/", sameSite: true } });
   const { fields, keeper } = open();

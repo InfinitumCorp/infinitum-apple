@@ -1,5 +1,5 @@
 import { ApiError, DEFAULT_BASE, createClient, runLabel } from "./api.js";
-import { session, signIn as cidSignIn, signInIssuer } from "./cid.js";
+import { SIGNED_OUT, session, signIn as cidSignIn, signInIssuer } from "./cid.js";
 import { SIGN_IN_FAILED, approvalView, createDrafts, createKeeper, createNotice, createRefresher, createStart, modeFields, modeName, nextMode, refreshPlan, runView, singleFlight, tabStartUrl, takeSignInFailure } from "./panel-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -216,6 +216,7 @@ async function showSignInFailure(signedIn) {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[SIGN_IN_FAILED]?.newValue) loadClient().then(showSignInFailure);
   if (area === "session" && changes.draft?.newValue) applyDraft(changes.draft.newValue);
+  if (area === "local" && changes[SIGNED_OUT]) keeper.forget();
   if (area === "local" && changes.cid) loadClient().then(refresh);
 });
 

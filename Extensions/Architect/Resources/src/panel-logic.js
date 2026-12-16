@@ -75,10 +75,17 @@ export function createKeeper({ store, goal, startUrl, sameSite }) {
       return undefined; // Storage unavailable: the panel works, it just doesn't remember.
     }
   };
+  const save = () => quietly(() => (goal.value || startUrl.value
+    ? store.set({ typed: { goal: goal.value, startUrl: startUrl.value, sameSite: sameSite.checked } })
+    : store.remove("typed")));
   return {
-    save: () => quietly(() => (goal.value || startUrl.value
-      ? store.set({ typed: { goal: goal.value, startUrl: startUrl.value, sameSite: sameSite.checked } })
-      : store.remove("typed"))),
+    save,
+    /** Empties the form and the kept copy (sign-out). */
+    forget: () => {
+      goal.value = "";
+      startUrl.value = "";
+      return save();
+    },
     /** Puts the kept message back, unless something is already in the form. */
     restore: () => quietly(async () => {
       const { typed } = await store.get("typed");

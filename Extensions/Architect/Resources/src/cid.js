@@ -176,9 +176,23 @@ export async function signIn({ create = false, fetchImpl = globalThis.fetch, fin
   return s;
 }
 
+// Set on every sign-out, so an open panel empties its form; an expired session leaves it alone.
+export const SIGNED_OUT = "signedOutAt";
+
+/** What was typed or picked but not sent belongs to the person signing out. */
+async function forgetUnsent() {
+  try {
+    await chrome.storage.session.remove(["typed", "draft"]);
+    await chrome.storage.local.set({ [SIGNED_OUT]: Date.now() });
+  } catch {
+    // Storage unavailable: signing out still goes ahead.
+  }
+}
+
 export async function signOut({ fetchImpl = globalThis.fetch, timeoutMs = SIGNOUT_MS } = {}) {
   const s = await session();
   await chrome.storage.local.remove(KEY);
+  await forgetUnsent();
   if (!s) return;
   // Revoke where the session came from, but only send the token to a known or chosen issuer.
   const base = CID_ISSUERS.includes(s.issuer) ? s.issuer : await issuer();
