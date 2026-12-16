@@ -86,6 +86,12 @@ const refresh = createRefresher({
     return plan.poll;
   },
   fail: (err) => notice.refreshFailed(apiError(err)),
+  // Signed out or expired: no sessions or Approve buttons stay up, even while a box has focus.
+  forget: () => {
+    $("runs").replaceChildren(el("li", { className: "empty", textContent: "Not connected." }));
+    $("approvals").replaceChildren();
+    $("approvals-section").hidden = true;
+  },
 });
 
 // Unsent comments and notes survive the lists being redrawn (panel-logic.js).

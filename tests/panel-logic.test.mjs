@@ -202,6 +202,7 @@ async function refresher() {
   const loads = [];
   const drawn = [];
   const failed = [];
+  const forgotten = [];
   const timers = new Map();
   let ids = 0;
   const refresh = createRefresher({
@@ -211,6 +212,7 @@ async function refresher() {
       return data.poll;
     },
     fail: (error) => failed.push(error.message),
+    forget: () => forgotten.push(drawn.length),
     setTimer: (fn, ms) => {
       timers.set(++ids, { fn, ms });
       return ids;
@@ -225,8 +227,29 @@ async function refresher() {
     fn();
     return ms;
   };
-  return { refresh, loads, drawn, failed, timers, tick };
+  return { refresh, loads, drawn, failed, forgotten, timers, tick };
 }
+
+test("a refresh that needs sign-in forgets the lists; other failures and overtaken answers keep them", async () => {
+  const { refresh, loads, forgotten } = await refresher();
+  const failWith = async (kind) => {
+    const done = refresh();
+    loads.at(-1).reject(Object.assign(new Error(kind), { kind }));
+    await done;
+  };
+  for (const kind of ["network", "server", "http"]) await failWith(kind);
+  assert.equal(forgotten.length, 0);
+  await failWith("token");
+  await failWith("signin");
+  assert.equal(forgotten.length, 2);
+
+  const older = refresh();
+  const newer = refresh();
+  loads.at(-1).resolve({ name: "new account", poll: false });
+  loads.at(-2).reject(Object.assign(new Error("token"), { kind: "token" }));
+  await Promise.all([older, newer]);
+  assert.equal(forgotten.length, 2);
+});
 
 test("an older refresh that answers late never draws over a newer one", async () => {
   const { refresh, loads, drawn, failed, timers } = await refresher();

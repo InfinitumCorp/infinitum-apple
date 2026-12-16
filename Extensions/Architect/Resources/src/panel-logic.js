@@ -116,9 +116,10 @@ const needsSignIn = (error) => error?.kind === "signin" || error?.kind === "toke
 /**
  * The panel's refresh loop. Only the newest request may draw, so a slow older answer can't bring back
  * a button that was already used; an overtaken call resolves when the newer one does. `render` returns
- * true to keep polling. A failed poll is retried, waiting longer each time, unless sign-in is needed.
+ * true to keep polling. A failed poll is retried, waiting longer each time, unless sign-in is needed;
+ * then `forget` takes the lists off screen, so they don't outlive the account that loaded them.
  */
-export function createRefresher({ load, render, fail, delayMs = 3000, maxDelayMs = 30_000, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createRefresher({ load, render, fail, forget = () => {}, delayMs = 3000, maxDelayMs = 30_000, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let latest = 0;
   let current;
   let timer;
@@ -133,6 +134,7 @@ export function createRefresher({ load, render, fail, delayMs = 3000, maxDelayMs
       if (polling) timer = setTimer(refresh, delayMs);
     } catch (error) {
       if (turn !== latest) return current;
+      if (needsSignIn(error)) forget();
       fail(error);
       if (polling && !needsSignIn(error)) timer = setTimer(refresh, Math.min(delayMs * 2 ** failures++, maxDelayMs));
     }
