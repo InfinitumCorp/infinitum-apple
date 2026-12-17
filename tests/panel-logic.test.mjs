@@ -171,7 +171,7 @@ test("approvalView tolerates non-string fields and huge inputs", async () => {
 
 test("approvalView only offers Approve/Decline with a usable id", async () => {
   const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
-  for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201)]) {
+  for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201), ".", ".."]) {
     assert.equal(approvalView({ id, reason: "r" }).decidable, false, String(id));
   }
   assert.equal(approvalView({ id: 0 }).decidable, true);
@@ -202,6 +202,7 @@ async function refresher() {
   const loads = [];
   const drawn = [];
   const failed = [];
+  const forgotten = [];
   const timers = new Map();
   let ids = 0;
   const refresh = createRefresher({
@@ -211,6 +212,7 @@ async function refresher() {
       return data.poll;
     },
     fail: (error) => failed.push(error.message),
+    forget: () => forgotten.push(drawn.length),
     setTimer: (fn, ms) => {
       timers.set(++ids, { fn, ms });
       return ids;
@@ -225,8 +227,29 @@ async function refresher() {
     fn();
     return ms;
   };
-  return { refresh, loads, drawn, failed, timers, tick };
+  return { refresh, loads, drawn, failed, forgotten, timers, tick };
 }
+
+test("a refresh that needs sign-in forgets the lists; other failures and overtaken answers keep them", async () => {
+  const { refresh, loads, forgotten } = await refresher();
+  const failWith = async (kind) => {
+    const done = refresh();
+    loads.at(-1).reject(Object.assign(new Error(kind), { kind }));
+    await done;
+  };
+  for (const kind of ["network", "server", "http"]) await failWith(kind);
+  assert.equal(forgotten.length, 0);
+  await failWith("token");
+  await failWith("signin");
+  assert.equal(forgotten.length, 2);
+
+  const older = refresh();
+  const newer = refresh();
+  loads.at(-1).resolve({ name: "new account", poll: false });
+  loads.at(-2).reject(Object.assign(new Error("token"), { kind: "token" }));
+  await Promise.all([older, newer]);
+  assert.equal(forgotten.length, 2);
+});
 
 test("an older refresh that answers late never draws over a newer one", async () => {
   const { refresh, loads, drawn, failed, timers } = await refresher();
@@ -385,6 +408,18 @@ test("a sent or erased message is forgotten", async () => {
   await keeper.save();
   fields.goal.value = "";
   await keeper.save();
+  assert.deepEqual(data, {});
+});
+
+test("forget empties the form and the kept copy", async () => {
+  const { data, open } = keeperFor();
+  const { fields, keeper } = open();
+  fields.goal.value = "Pay the invoice";
+  fields.startUrl.value = "https://example.com/";
+  await keeper.save();
+  await keeper.forget();
+  assert.equal(fields.goal.value, "");
+  assert.equal(fields.startUrl.value, "");
   assert.deepEqual(data, {});
 });
 

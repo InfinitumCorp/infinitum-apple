@@ -6,6 +6,7 @@ import { beforeEach, test } from "node:test";
 
 const REDIRECT = "https://ext-id.chromiumapp.org/cid";
 const store = {};
+const unsent = {};
 let answer = () => `${REDIRECT}?error=access_denied`;
 let lastAuthorize = null;
 
@@ -18,6 +19,9 @@ globalThis.chrome = {
     },
   },
   storage: {
+    session: {
+      remove: async (keys) => void [keys].flat().forEach((key) => delete unsent[key]),
+    },
     local: {
       get: async (key) => ({ [key]: store[key] }),
       set: async (values) => void Object.assign(store, values),
@@ -141,6 +145,19 @@ test("expired sessions are dropped; sign-out clears and revokes", async () => {
   assert.equal(calls.length, 0);
 });
 
+test("sign-out forgets the unsent message and draft; an expired session keeps them", async () => {
+  Object.assign(unsent, { typed: { goal: "Pay the invoice" }, draft: { goal: "selected text" } });
+  store.cid = { token: "old", until: Date.now() + 1000 };
+  assert.equal(await cid.session(), null);
+  assert.deepEqual(Object.keys(unsent), ["typed", "draft"]);
+  assert.equal(store[cid.SIGNED_OUT], undefined);
+
+  store.cid = { token: "live", until: Date.now() + 3_600_000 };
+  await cid.signOut({ fetchImpl: fakeFetch(200, {}) });
+  assert.deepEqual(unsent, {});
+  assert.equal(typeof store[cid.SIGNED_OUT], "number");
+});
+
 test("a damaged stored session is treated as signed out and cleared", async () => {
   const later = Date.now() + 3_600_000;
   for (const bad of [
@@ -197,6 +214,13 @@ test("token exchange errors show only a short code, never server free text", asy
   await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: { nested: true } }) }), { message: "Cumulus ID answered 400." });
   await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(500, null) }), { message: "Cumulus ID answered 500." });
   await assert.rejects(cid.signIn({ fetchImpl: fakeFetch(400, { error: "invalid_grant" }) }), { message: "Cumulus ID said invalid_grant. Please try again." });
+});
+
+test("an unreachable token exchange says so in plain words and stores nothing", async () => {
+  answer = echoState("abc");
+  const offline = async () => { throw new TypeError("Failed to fetch"); };
+  await assert.rejects(cid.signIn({ fetchImpl: offline }), { message: "Couldn't reach Cumulus ID. Check your connection." });
+  assert.equal(store.cid, undefined);
 });
 
 test("who shows only a string email or user name", () => {
