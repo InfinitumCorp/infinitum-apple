@@ -30,3 +30,15 @@ Runs on Node >= 22.6 with no build step (type stripping; only erasable TypeScrip
 Error codes: `invalid_object_type`, `invalid_object`, `invalid_link_type`, `invalid_metric`, `version_conflict`, `breaking_change`, `dependency`, `deprecated`, `unknown_object_type`, `invalid_snapshot`.
 
 Still to come: the object/link store with persistence, lineage and impact analysis, action types with policies, dry-run and a hash-chained audit log, the query engine, the agent/HTTP surface, and seed types for this product.
+
+## Object and link store (implemented: `Packages/InfinitumKit/ontology-store.ts`)
+
+`ObjectStore` holds object instances and links over a `Registry`.
+
+- `put(type, properties, { expectedVersion })` validates against the object type, refuses deprecated types, and keys by the primary key. Each object has a per-object `version` (optimistic concurrency via `expectedVersion`), `createdAt` and `updatedAt`. Stored copies are frozen.
+- `patch(type, key, changes)` merges a partial update; `null` clears an optional field; the primary key cannot change.
+- `delete(type, key, { cascade })` refuses while links touch the object (`has_links`) unless `cascade` removes them too.
+- `link(linkType, source, target, properties?)` requires both ends to exist and the link type's cardinality to hold (`cardinality` error otherwise). Linking is idempotent. Undirected same-type links are stored once in canonical order. `unlink`, `linksOfType`, `linksOfObject`.
+- Persistence: `save(path)` writes one JSON file (`infinitum-ontology/store` v1, registry included) atomically via temp file + rename, mode 0600. `ObjectStore.load(path)` re-validates every object and link and reports all problems in one `invalid_snapshot` error. A missing file with `{ registry }` gives an empty store.
+
+Error codes: `invalid_object`, `unknown_object_type`, `deprecated`, `conflict`, `not_found`, `has_links`, `unknown_link_type`, `cardinality`, `invalid_link`, `invalid_snapshot`.
