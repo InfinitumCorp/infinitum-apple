@@ -42,3 +42,16 @@ Still to come: the object/link store with persistence, lineage and impact analys
 - Persistence: `save(path)` writes one JSON file (`infinitum-ontology/store` v1, registry included) atomically via temp file + rename, mode 0600. `ObjectStore.load(path)` re-validates every object and link and reports all problems in one `invalid_snapshot` error. A missing file with `{ registry }` gives an empty store.
 
 Error codes: `invalid_object`, `unknown_object_type`, `deprecated`, `conflict`, `not_found`, `has_links`, `unknown_link_type`, `cardinality`, `invalid_link`, `invalid_snapshot`.
+
+## Lineage and impact analysis (implemented: `Packages/InfinitumKit/ontology-lineage.ts`)
+
+`LineageGraph` is a directed acyclic provenance graph. Node ids are `<kind>:<name>`. The kinds are `source`, `transform`, `object`, `field`, `metric`, `consumer`, `agent` and `action`. `lineageId.object('session')`, `lineageId.field('session', 'costUsd')` and `lineageId.metric('totalCost')` build the canonical ids.
+
+- `syncFromRegistry(registry)` derives object, field and metric nodes. It adds `field -> object` (`partOf`) edges and input `-> metric` (`computes`) edges. Inputs are the aggregated column, every filter column (or the object itself for `count(*)`), and both inputs of a derived metric. Each edge carries a readable transform, e.g. `SUM(costUsd) WHERE status eq "done"`. Running it again is idempotent. Registry nodes and edges that no longer exist are removed, and declared edges that touch a removed column go with it. Declared nodes are never removed.
+- `addNode(id, { description, owner, metadata, actor })` declares sources, transforms, consumers, agents and actions. When the graph has a registry, object, field and metric ids must exist in it. `addEdge(from, to, kind, { transform })` takes kind `feeds`, `partOf`, `computes`, `reads` or `writes`. It requires both ends and refuses self-loops and cycles (`lineage_cycle`).
+- `upstream(id, { depth })` and `downstream(id, { depth })` return each node at most once, nearest first, with its hop distance and a shortest path. Going downstream, a `partOf` edge is containment, not data flow: the object is affected, but object-level dependents such as `count(*)` are not reached through a single column.
+- `impact(id)` answers "what is affected if this changes?" and groups results by kind. For an object it includes the dependents of every column. Ties between equal paths are broken the same way each time, so a reloaded graph gives the same report.
+- Audit: every node and edge has `createdAt`, and nodes also have `updatedAt`. Every change is appended to an event log (`seq`, `at`, `op`, `id`, optional `actor`). `history(id?)` returns copies, and stored nodes and edges are frozen.
+- Persistence: `save(path)` writes one JSON file (`infinitum-ontology/lineage` v1) atomically, mode 0600. `LineageGraph.load(path, { registry })` re-validates ids, registry references and acyclicity, and refuses an event log with gaps.
+
+Error codes: `invalid_lineage`, `lineage_cycle`, `not_found`, `invalid_query`, `invalid_snapshot`.
