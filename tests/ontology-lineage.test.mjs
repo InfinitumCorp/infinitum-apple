@@ -1,0 +1,179 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { mkdtempSync, writeFileSync, readdirSync, rmSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Registry, OntologyError } from '../Packages/InfinitumKit/ontology.ts';
+import { LineageGraph, lineageId } from '../Packages/InfinitumKit/ontology-lineage.ts';
+
+let tick = 0;
+const clock = () => new Date(Date.UTC(2026, 11, 20, 13, 0, tick++));
+const codeOf = (fn) => { try { fn(); } catch (e) { assert.ok(e instanceof OntologyError, String(e)); return e.code; } return null; };
+
+function registry() {
+  const r = new Registry({ now: clock });
+  r.registerObjectType({
+    id: 'session', primaryKey: 'sessionId', version: '1.0.0',
+    properties: {
+      sessionId: { type: 'string' },
+      status: { type: 'enum', values: ['running', 'done', 'failed'], required: true },
+      costUsd: { type: 'number' },
+      goal: { type: 'string', tags: ['pii'] },
+    },
+  });
+  r.registerMetric({ id: 'totalCost', kind: 'aggregate', objectType: 'session', aggregation: 'sum', property: 'costUsd', filters: [{ property: 'status', op: 'eq', value: 'done' }] });
+  r.registerMetric({ id: 'sessionCount', kind: 'aggregate', objectType: 'session', aggregation: 'count' });
+  r.registerMetric({ id: 'costPerSession', kind: 'derived', op: 'ratio', inputs: ['totalCost', 'sessionCount'] });
+  return r;
+}
+
+function graph() {
+  const r = registry();
+  const g = new LineageGraph({ registry: r, now: clock });
+  g.syncFromRegistry();
+  g.addNode('source:SessionStore', { description: 'Swift SessionStore JSON', owner: 'app' });
+  g.addNode('transform:sessionImport');
+  g.addNode('agent:architect');
+  g.addNode('consumer:costDashboard');
+  g.addEdge('source:SessionStore', 'transform:sessionImport');
+  g.addEdge('transform:sessionImport', lineageId.field('session', 'costUsd'), 'feeds', { transform: 'cost_usd -> costUsd' });
+  g.addEdge('transform:sessionImport', lineageId.field('session', 'status'));
+  g.addEdge(lineageId.metric('costPerSession'), 'consumer:costDashboard', 'reads');
+  g.addEdge(lineageId.field('session', 'goal'), 'agent:architect', 'reads');
+  return { r, g };
+}
+
+test('Lineage: syncFromRegistry derives object, field and metric nodes with column-level edges', () => {
+  const { g } = graph();
+  assert.ok(g.getNode('object:session'));
+  assert.ok(g.getNode('field:session.costUsd'));
+  assert.strictEqual(g.getNode('metric:totalCost').origin, 'registry');
+  const edges = g.listEdges();
+  const has = (from, to, kind) => edges.some((e) => e.from === from && e.to === to && e.kind === kind);
+  assert.ok(has('field:session.costUsd', 'object:session', 'partOf'));
+  assert.ok(has('field:session.costUsd', 'metric:totalCost', 'computes'));
+  assert.ok(has('field:session.status', 'metric:totalCost', 'computes'), 'filter columns are inputs too');
+  assert.ok(has('object:session', 'metric:sessionCount', 'computes'), 'count(*) reads the object');
+  assert.ok(has('metric:totalCost', 'metric:costPerSession', 'computes'));
+  const t = edges.find((e) => e.from === 'field:session.costUsd' && e.to === 'metric:totalCost');
+  assert.strictEqual(t.transform, 'SUM(costUsd) WHERE status eq "done"');
+  // Idempotent.
+  assert.deepStrictEqual(g.syncFromRegistry(), { added: 0, removed: 0 });
+});
+
+test('Lineage: node ids, registry refs, missing ends, self-loops and cycles are refused', () => {
+  const { g } = graph();
+  assert.strictEqual(codeOf(() => g.addNode('bogus')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('planet:x')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('object:nope')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('field:session.nope')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('metric:nope')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('source:x', { metadata: { n: 1 } })), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addEdge('source:SessionStore', 'source:missing')), 'not_found');
+  assert.strictEqual(codeOf(() => g.addEdge('agent:architect', 'agent:architect')), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addEdge('consumer:costDashboard', 'source:SessionStore')), 'lineage_cycle');
+  assert.strictEqual(codeOf(() => g.addEdge('source:SessionStore', 'agent:architect', 'teleports')), 'invalid_lineage');
+  const before = g.listEdges().length;
+  g.addEdge('source:SessionStore', 'transform:sessionImport');
+  assert.strictEqual(g.listEdges().length, before, 'duplicate edge is a no-op');
+});
+
+test('Lineage: upstream/downstream with depth limits and shortest paths', () => {
+  const { g } = graph();
+  const down = g.downstream('source:SessionStore');
+  const ids = down.map((h) => h.node.id);
+  assert.ok(ids.includes('consumer:costDashboard'));
+  assert.ok(!ids.includes('agent:architect'), 'goal is not fed by the import');
+  const dash = down.find((h) => h.node.id === 'consumer:costDashboard');
+  assert.deepStrictEqual(dash.path, ['source:SessionStore', 'transform:sessionImport', 'field:session.costUsd', 'metric:totalCost', 'metric:costPerSession', 'consumer:costDashboard']);
+  assert.strictEqual(dash.distance, 5);
+  assert.deepStrictEqual(g.downstream('source:SessionStore', { depth: 1 }).map((h) => h.node.id), ['transform:sessionImport']);
+  const up = g.upstream('consumer:costDashboard').map((h) => h.node.id);
+  for (const want of ['metric:costPerSession', 'metric:totalCost', 'metric:sessionCount', 'field:session.costUsd', 'object:session', 'source:SessionStore']) assert.ok(up.includes(want), want);
+  assert.strictEqual(codeOf(() => g.downstream('source:missing')), 'not_found');
+  assert.strictEqual(codeOf(() => g.downstream('source:SessionStore', { depth: 0 })), 'invalid_query');
+});
+
+test('Lineage: impact analysis for a field, an object and a source', () => {
+  const { g } = graph();
+  const f = g.impact('field:session.goal');
+  assert.deepStrictEqual(f.byKind.agent, ['agent:architect']);
+  assert.deepStrictEqual(f.byKind.object, ['object:session']);
+  assert.ok(!(f.byKind.consumer ?? []).length, 'goal does not reach the cost dashboard');
+  const o = g.impact('object:session');
+  assert.ok(o.byKind.agent.includes('agent:architect'), 'object impact includes dependents of its columns');
+  assert.ok(o.byKind.consumer.includes('consumer:costDashboard'));
+  assert.ok(o.byKind.field.includes('field:session.goal'));
+  assert.ok(!o.hits.some((h) => h.node.id === 'object:session'));
+  const s = g.impact('source:SessionStore');
+  // Import feeds costUsd/status -> totalCost -> costPerSession; the object is reached but count(*) is not
+  // (a partOf edge is containment, not data flow).
+  assert.deepStrictEqual(s.byKind.metric, ['metric:totalCost', 'metric:costPerSession']);
+  assert.deepStrictEqual(s.byKind.object, ['object:session']);
+  assert.strictEqual(s.total, s.hits.length);
+});
+
+test('Lineage: registry changes resync; removed columns drop their edges; declared nodes survive', () => {
+  const { r, g } = graph();
+  r.registerObjectType({
+    id: 'session', primaryKey: 'sessionId', version: '2.0.0',
+    properties: {
+      sessionId: { type: 'string' },
+      status: { type: 'enum', values: ['running', 'done', 'failed'], required: true },
+      costUsd: { type: 'number' },
+      model: { type: 'string' },
+    },
+  });
+  const res = g.syncFromRegistry();
+  assert.ok(res.added >= 2 && res.removed >= 2, JSON.stringify(res));
+  assert.strictEqual(g.getNode('field:session.goal'), undefined);
+  assert.ok(g.getNode('field:session.model'));
+  assert.ok(g.getNode('agent:architect'), 'declared node kept');
+  assert.ok(!g.listEdges().some((e) => e.to === 'agent:architect'));
+  assert.ok(g.history('field:session.goal').some((e) => e.op === 'removeNode'));
+});
+
+test('Lineage: audit events are append-only and stamped; nodes and edges are frozen', () => {
+  const { g } = graph();
+  const h = g.history();
+  assert.ok(h.length > 10);
+  h.forEach((e, i) => assert.strictEqual(e.seq, i + 1));
+  h[0].op = 'tampered';
+  assert.notStrictEqual(g.history()[0].op, 'tampered');
+  const n = g.getNode('source:SessionStore');
+  assert.ok(Object.isFrozen(n) && Object.isFrozen(n.metadata));
+  assert.throws(() => { 'use strict'; n.owner = 'x'; });
+  const updated = g.addNode('source:SessionStore', { owner: 'platform', actor: 'william' });
+  assert.strictEqual(updated.createdAt, n.createdAt);
+  assert.strictEqual(updated.description, 'Swift SessionStore JSON');
+  assert.strictEqual(g.history('source:SessionStore').at(-1).actor, 'william');
+  assert.strictEqual(g.history('source:SessionStore').at(-1).op, 'updateNode');
+});
+
+test('Lineage: save/load round-trip is atomic and re-validated', () => {
+  const { r, g } = graph();
+  const dir = mkdtempSync(join(tmpdir(), 'ont-lineage-'));
+  try {
+    const p = join(dir, 'nested', 'lineage.json');
+    g.save(p);
+    assert.deepStrictEqual(readdirSync(join(dir, 'nested')), ['lineage.json']);
+    const back = LineageGraph.load(p, { registry: r, now: clock });
+    assert.deepStrictEqual(back.toJSON(), g.toJSON());
+    assert.deepStrictEqual(back.impact('object:session'), g.impact('object:session'));
+    assert.strictEqual(LineageGraph.load(join(dir, 'missing.json')).listNodes().length, 0);
+    // A tampered file with a cycle is refused.
+    const snap = JSON.parse(readFileSync(p, 'utf8'));
+    snap.edges.push({ from: 'consumer:costDashboard', to: 'source:SessionStore', kind: 'feeds', origin: 'declared', createdAt: snap.edges[0].createdAt });
+    writeFileSync(join(dir, 'bad.json'), JSON.stringify(snap));
+    assert.strictEqual(codeOf(() => LineageGraph.load(join(dir, 'bad.json'), { registry: r })), 'lineage_cycle');
+    // A gap in the event log is refused.
+    const snap2 = JSON.parse(readFileSync(p, 'utf8'));
+    snap2.events.splice(2, 1);
+    writeFileSync(join(dir, 'gap.json'), JSON.stringify(snap2));
+    assert.strictEqual(codeOf(() => LineageGraph.load(join(dir, 'gap.json'), { registry: r })), 'invalid_snapshot');
+    writeFileSync(join(dir, 'junk.json'), '{');
+    assert.strictEqual(codeOf(() => LineageGraph.load(join(dir, 'junk.json'))), 'invalid_snapshot');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
