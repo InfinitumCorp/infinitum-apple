@@ -87,3 +87,21 @@ An Action Type is a declarative, governed write bound to one Object Type: `{ id,
 `toolDescriptors()` returns MCP-style tools (`ontology_action_<id>`, with a JSON Schema `inputSchema`) for non-deprecated actions that have `agentCallable` set. Agent callers pass `{ viaAgent: true }`, and actions marked `agentCallable: false` are then denied.
 
 Error codes: `invalid_action`, `invalid_policy`, `audit_corrupt`.
+
+## Query and indexing engine (implemented: `Packages/InfinitumKit/ontology-query.ts`)
+
+`new QueryEngine(store, { policies? })` reads from an `ObjectStore`. When a `PolicyEngine` is given, every call needs a `Principal`, and you get `forbidden` without one. Without one, the engine is for trusted in-process services only.
+
+- `search({ type, where, orderBy, limit, offset, select }, principal)` returns `{ objects, total, scanned, index? }`. `where` uses the registry filter ops (`eq ne gt gte lt lte in exists`). Sorting puts missing values last and breaks ties on the primary key. `limit` is 1..1000 (default 100). `select` always keeps the primary key.
+- Indexes: an `eq`/`in` filter on a scalar property builds an equality index for that property on first use. The engine picks the most selective one, and `index`/`scanned` show which index it used. Indexes and the link adjacency index are dropped whenever `store.revision` changes (every put, patch, delete, link and unlink increments it), so a stale index is never used. Numbers and strings never share an index bucket.
+- `get(type, key, principal)` returns `undefined` if the object is missing or the principal can't read it.
+- `neighbours(type, key, { linkTypes, direction }, principal)` lists linked objects with the link type and the `out`/`in` direction. `direction` is `out`, `in` or `both` (the default). Undirected link types are walked both ways whatever the direction.
+- `traverse(type, key, { maxDepth = 2, linkTypes, direction, limit }, principal)` is breadth-first reachability. Each result has its depth and the shortest path to it (`via`).
+- `paths(from, to, { maxDepth = 3, maxPaths = 10, ... }, principal)` returns simple paths (no repeated object), shortest first, with `truncated` set when `maxPaths` or the expansion budget cut the search. `maxDepth` is capped at `MAX_DEPTH` (6).
+- `aggregate(metricId, { groupBy, where }, principal)` computes a governed metric from its single canonical definition. Aggregate metrics apply their own `filters` and then `where`. Derived metrics (`ratio`, `difference`, `sum`, `product`) combine their inputs group by group. A group missing from one input uses that input's empty value: 0 for count, countDistinct and sum, and null otherwise. A ratio with a zero denominator is `null`. Rows come back sorted by the group values, with `metric`, `version` and `unit`.
+
+Policies apply to every read. Rows the principal can't read are not returned, are not walked through during traversal, and are not counted in metrics. An unreadable start object gives `not_found`, so it can't be probed. If a filter, sort, select, group-by, metric property or metric filter touches a column hidden from the principal, the query fails with `forbidden_column` instead of leaking that column through the result.
+
+There is no separate query store. Data is persisted with `ObjectStore.save()`/`load()`, and a reloaded store gives the same query results; the tests check this.
+
+Error codes: `invalid_query`, `unknown_type`, `unknown_metric`, `forbidden`, `forbidden_column`, `not_found`.

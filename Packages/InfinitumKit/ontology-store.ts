@@ -57,6 +57,12 @@ export class ObjectStore {
   private objects = new Map<string, StoredObject>();
   private links = new Map<string, StoredLink>();
   private now: () => Date;
+  private rev = 0;
+
+  /** Increases on every successful write (put/patch/delete/link/unlink); query indexes use it to know when to rebuild. */
+  get revision(): number {
+    return this.rev;
+  }
 
   constructor(registry: Registry, options: StoreOptions = {}) {
     this.registry = registry;
@@ -84,6 +90,7 @@ export class ObjectStore {
       properties,
     });
     this.objects.set(id, next);
+    this.rev++;
     return next;
   }
 
@@ -128,6 +135,7 @@ export class ObjectStore {
     }
     for (const l of attached) this.links.delete(linkId(l));
     this.objects.delete(keyId(typeId, key));
+    this.rev++;
     return attached;
   }
 
@@ -161,6 +169,7 @@ export class ObjectStore {
       ...(properties ? { properties: Object.freeze(clone(properties)) } : {}),
     }) as StoredLink;
     this.links.set(linkId(stored), stored);
+    this.rev++;
     return stored;
   }
 
@@ -169,7 +178,9 @@ export class ObjectStore {
     let s = source;
     let t = target;
     if (type && type.directional === false && type.sourceType === type.targetType && String(t) < String(s)) [s, t] = [t, s];
-    return this.links.delete(linkId({ linkType: linkTypeId, source: s, target: t }));
+    const removed = this.links.delete(linkId({ linkType: linkTypeId, source: s, target: t }));
+    if (removed) this.rev++;
+    return removed;
   }
 
   linksOfType(linkTypeId: string): StoredLink[] {
