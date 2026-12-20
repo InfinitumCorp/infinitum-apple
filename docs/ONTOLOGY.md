@@ -55,3 +55,35 @@ Error codes: `invalid_object`, `unknown_object_type`, `deprecated`, `conflict`, 
 - Persistence: `save(path)` writes one JSON file (`infinitum-ontology/lineage` v1) atomically, mode 0600. `LineageGraph.load(path, { registry })` re-validates ids, registry references and acyclicity, and refuses an event log with gaps.
 
 Error codes: `invalid_lineage`, `lineage_cycle`, `not_found`, `invalid_query`, `invalid_snapshot`.
+
+## Actions, policies and the audit log (implemented: `Packages/InfinitumKit/ontology-actions.ts`)
+
+An Action Type is a declarative, governed write bound to one Object Type: `{ id, objectType, kind: "create" | "modify" | "delete", parameters, edits?, preconditions?, agentCallable? }`.
+
+- `parameters` are typed like registry properties (`string`, `number`, `integer`, `boolean`, `timestamp`, `json`, `enum`, `array`). `modify` and `delete` automatically get a required parameter named after the primary key, which identifies the target. Unknown parameters are refused.
+- `edits` maps a property to `{ param }` or a literal `{ value }`. Without `edits`, each parameter writes the property of the same name. Literal values are checked against the property type when the action is registered.
+- `preconditions` are registry filters the current object must satisfy, e.g. `status eq "running"`. Values may be `$param.<name>`.
+- `ActionRegistry.run(id, params, principal, { dryRun, expectedVersion, viaAgent })` checks, in order: the parameters, that the target exists (or for create, that it does not), the preconditions, the planned state against the registry schema, and the row and column policies. Then it commits through the `ObjectStore` with an optimistic version check. Validation and policy failures do not throw: the result has `ok: false`, `outcome` (`rejected` or `denied`) and `errors`.
+- Dry run: `{ dryRun: true }` runs every check, including policy, and returns `plan` (`before`, `after`, per-column `changes`) without touching the store.
+
+### Policies (RBAC + ABAC, row- and column-level)
+
+`PolicyEngine` rules: `{ id, effect: "allow" | "deny", roles?, operations?, objectTypes?, where?, hideProperties?, hideTags? }`. Operations are `read`, `action:<id>`, `action:*` or `*`.
+
+- Default deny. A matching deny rule beats every allow rule.
+- `where` filters are row-level and may reference principal attributes (`$principal.team`, `$principal.id`). For `modify`, the policy is checked on the row before and after the change, so nobody can move a row out of their own scope.
+- `hideProperties` and `hideTags` are column-level. Hidden columns are removed by `filterRead(principal, objects)` and cannot be written by actions. A rule's column restriction applies whenever its role, operation and type match, whatever its `where` says.
+
+### Audit log
+
+`AuditLog` records every attempt: `committed`, `dry_run`, `denied` and `rejected`. Each entry has `seq`, `at`, actor and roles, action, object type and key, the policy rules applied, params, the change set, `prevHash` and `hash`. The hash is the SHA-256 of the entry's canonical (key-sorted) JSON, and the first entry chains from 64 zeros.
+
+- Entries are deeply frozen, and `list()` returns a copy, so nothing can be edited or removed in memory.
+- With `path`, each entry is appended as one JSON line (mode 0600). On load the whole chain is verified, and an edited, dropped or reordered line fails with `audit_corrupt`. `verify()` and `head()` are available at runtime.
+- Values of parameters and columns tagged `pii` or `secret` are logged as `[redacted]`.
+
+### Agent surface
+
+`toolDescriptors()` returns MCP-style tools (`ontology_action_<id>`, with a JSON Schema `inputSchema`) for non-deprecated actions that have `agentCallable` set. Agent callers pass `{ viaAgent: true }`, and actions marked `agentCallable: false` are then denied.
+
+Error codes: `invalid_action`, `invalid_policy`, `audit_corrupt`.
