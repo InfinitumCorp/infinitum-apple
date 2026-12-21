@@ -293,3 +293,12 @@ test('ontology query: inherited Object.prototype names are not treated as proper
     assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: [p] })), 'invalid_query', p);
   }
 });
+
+test('ontology query: array query/options objects are rejected as invalid_query', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search([])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', [])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', [])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', [])), 'invalid_query');
+});

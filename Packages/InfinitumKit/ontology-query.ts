@@ -229,7 +229,7 @@ export class QueryEngine {
   /** Filtered, sorted, paginated search over one object type. */
   search(query: SearchQuery, principal?: Principal): SearchResult {
     this.requirePrincipal(principal);
-    if (query === null || typeof query !== "object") throw new OntologyError("invalid_query", "query is invalid", ["query must be an object"]);
+    if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", "query is invalid", ["query must be an object"]);
     const type = this.describe(query.type);
     const where = query.where ?? [];
     const errors: string[] = [];
@@ -295,7 +295,7 @@ export class QueryEngine {
   // ---------- Traversal ----------
 
   private checkTraverse(options: TraverseOptions, defaultDepth: number): { linkTypes?: Set<string>; direction: Direction; maxDepth: number } {
-    if (options === null || typeof options !== "object") throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
     const errors: string[] = [];
     const direction = options.direction ?? "both";
     if (!["out", "in", "both"].includes(direction)) errors.push(`direction "${direction}" must be out, in or both`);
@@ -327,7 +327,7 @@ export class QueryEngine {
 
   /** Directly linked objects the principal may read. */
   neighbours(type: string, key: Key, options: { linkTypes?: string[]; direction?: Direction } = {}, principal?: Principal): Neighbour[] {
-    if (options === null || typeof options !== "object") throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
     const { linkTypes, direction } = this.checkTraverse({ ...options, maxDepth: 1 }, 1);
     this.start(type, key, principal);
     const out: Neighbour[] = [];
@@ -430,7 +430,7 @@ export class QueryEngine {
     this.requirePrincipal(principal);
     const metric = this.store.registry.getMetric(metricId);
     if (!metric) throw new OntologyError("unknown_metric", `metric "${metricId}" is not registered`);
-    if (query === null || typeof query !== "object") throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, ["query must be an object"]);
+    if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, ["query must be an object"]);
     const groupBy = query.groupBy ?? [];
     if (!Array.isArray(groupBy) || groupBy.some((g) => typeof g !== "string")) throw new OntologyError("invalid_query", "groupBy must be a list of property names");
     const where = query.where ?? [];
