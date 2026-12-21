@@ -412,6 +412,17 @@ export class LineageGraph {
     for (const e of snapshot.edges ?? []) {
       if (badStamp(e.createdAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" needs an ISO createdAt string`);
     }
+    const OPS = ["addNode", "updateNode", "removeNode", "addEdge", "removeEdge", "sync"];
+    for (const e of snapshot.events ?? []) {
+      if (typeof e.id !== "string" || !OPS.includes(e.op as string) || badStamp(e.at) || (e.actor !== undefined && typeof e.actor !== "string")) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot event seq ${String(e.seq)} needs string id, valid op, ISO at, and string actor`);
+      }
+    }
+    const seenNodes = new Set<string>();
+    for (const n of snapshot.nodes ?? []) {
+      if (seenNodes.has(n.id)) throw new OntologyError("invalid_snapshot", `lineage snapshot has duplicate node "${String(n.id)}"`);
+      seenNodes.add(n.id);
+    }
     const g = new LineageGraph(options);
     for (const n of snapshot.nodes ?? []) {
       g.addNode(n.id, { description: n.description, owner: n.owner, metadata: n.metadata }, n.origin === "registry" ? "registry" : "declared");

@@ -200,3 +200,15 @@ test('fromJSON rejects non-string/invalid timestamps as invalid_snapshot', () =>
   }))), 'invalid_snapshot');
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a'), n('source:b')], edges: [{ from: 'source:a', to: 'source:b', kind: 'feeds', origin: 'declared', createdAt: '2026-12-20T13:00:00.000Z' }] }))), null);
 });
+
+test('fromJSON rejects duplicate nodes and malformed events as invalid_snapshot', () => {
+  const t = '2026-12-20T13:00:00.000Z';
+  const base = (o) => ({ format: 'infinitum-ontology/lineage', formatVersion: 1, nodes: [], edges: [], events: [], ...o });
+  const n = (id) => ({ id, origin: 'declared', createdAt: t, updatedAt: t });
+  const ev = (extra = {}) => ({ seq: 1, at: t, op: 'addNode', id: 'source:a', ...extra });
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a'), n('source:a')] }))), 'invalid_snapshot');
+  for (const bad of [{ id: 5 }, { op: 'nuke' }, { at: 'x' }, { actor: 3 }]) {
+    assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ events: [ev(bad)] }))), 'invalid_snapshot', JSON.stringify(bad));
+  }
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a')], events: [ev({ actor: 'me' })] }))), null);
+});
