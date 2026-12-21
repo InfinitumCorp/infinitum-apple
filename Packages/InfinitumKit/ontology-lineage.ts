@@ -405,6 +405,13 @@ export class LineageGraph {
         throw new OntologyError("invalid_snapshot", `lineage snapshot ${key} must be an array of objects`);
       }
     }
+    const badStamp = (v: unknown) => typeof v !== "string" || Number.isNaN(Date.parse(v));
+    for (const n of snapshot.nodes ?? []) {
+      if (badStamp(n.createdAt) || badStamp(n.updatedAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot node "${String(n.id)}" needs ISO createdAt/updatedAt strings`);
+    }
+    for (const e of snapshot.edges ?? []) {
+      if (badStamp(e.createdAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" needs an ISO createdAt string`);
+    }
     const g = new LineageGraph(options);
     for (const n of snapshot.nodes ?? []) {
       g.addNode(n.id, { description: n.description, owner: n.owner, metadata: n.metadata }, n.origin === "registry" ? "registry" : "declared");

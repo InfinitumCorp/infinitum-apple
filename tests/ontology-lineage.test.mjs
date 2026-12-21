@@ -188,3 +188,15 @@ test('fromJSON rejects malformed nodes/edges/events collections as invalid_snaps
     assert.equal(codeOf(() => LineageGraph.fromJSON({ ...base, ...bad })), 'invalid_snapshot', JSON.stringify(bad));
   }
 });
+
+test('fromJSON rejects non-string/invalid timestamps as invalid_snapshot', () => {
+  const base = (o) => ({ format: 'infinitum-ontology/lineage', formatVersion: 1, nodes: [], edges: [], events: [], ...o });
+  const n = (id, extra = {}) => ({ id, origin: 'declared', createdAt: '2026-12-20T13:00:00.000Z', updatedAt: '2026-12-20T13:00:00.000Z', ...extra });
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a', { createdAt: {} })] }))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a', { updatedAt: 'garbage' })] }))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({
+    nodes: [n('source:a'), n('source:b')],
+    edges: [{ from: 'source:a', to: 'source:b', kind: 'feeds', origin: 'declared', createdAt: 5 }],
+  }))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(base({ nodes: [n('source:a'), n('source:b')], edges: [{ from: 'source:a', to: 'source:b', kind: 'feeds', origin: 'declared', createdAt: '2026-12-20T13:00:00.000Z' }] }))), null);
+});
