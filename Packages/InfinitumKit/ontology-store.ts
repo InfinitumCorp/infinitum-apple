@@ -217,6 +217,15 @@ export class ObjectStore {
     if (!snapshot || snapshot.format !== "infinitum-ontology/store" || snapshot.formatVersion !== 1) {
       throw new OntologyError("invalid_snapshot", "not an infinitum-ontology/store v1 snapshot");
     }
+    for (const key of ["objects", "links"] as const) {
+      const list = (snapshot as any)[key];
+      if (list !== undefined && (!Array.isArray(list) || list.some((x: unknown) => !x || typeof x !== "object" || Array.isArray(x)))) {
+        throw new OntologyError("invalid_snapshot", `store snapshot ${key} must be an array of objects`);
+      }
+    }
+    if ((snapshot.objects ?? []).some((o) => !o.properties || typeof o.properties !== "object" || Array.isArray(o.properties))) {
+      throw new OntologyError("invalid_snapshot", "store snapshot objects must have a properties object");
+    }
     const registry = Registry.fromJSON(snapshot.registry, { now: options.now });
     const store = new ObjectStore(registry, options);
     const problems: string[] = [];

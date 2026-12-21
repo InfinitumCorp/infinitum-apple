@@ -136,3 +136,15 @@ test('Store: save/load round-trips through a JSON file and re-validates', () => 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('fromJSON rejects malformed objects/links/properties as invalid_snapshot', () => {
+  const s = setup();
+  const base = s.toJSON();
+  for (const patch of [
+    { objects: 'x' }, { objects: [null] }, { objects: [[]] }, { links: [5] },
+    { objects: [{ type: 'session', key: 's1', properties: null }] },
+    { objects: [{ type: 'session', key: 's1' }] },
+  ]) {
+    assert.strictEqual(codeOf(() => ObjectStore.fromJSON({ ...base, ...patch })), 'invalid_snapshot', JSON.stringify(patch));
+  }
+});
