@@ -185,3 +185,16 @@ test('Registry: snapshot round-trip through JSON keeps types, links, metrics, de
   assert.ok(back.describeObjectType('run').deprecated);
   assert.strictEqual(codeOf(() => Registry.fromJSON({ format: 'other' })), 'invalid_snapshot');
 });
+
+test('Registry.fromJSON rejects malformed snapshot sections as invalid_snapshot', () => {
+  const base = { format: 'infinitum-ontology/registry', formatVersion: 1, objectTypes: [], linkTypes: [], metrics: [], history: [] };
+  for (const bad of [
+    { ...base, objectTypes: undefined },
+    { ...base, linkTypes: {} },
+    { ...base, metrics: [null] },
+    { ...base, history: 'x' },
+    { ...base, metrics: [{ id: 'd', kind: 'derived' }] },
+  ]) {
+    assert.strictEqual(codeOf(() => Registry.fromJSON(bad)), 'invalid_snapshot');
+  }
+});
