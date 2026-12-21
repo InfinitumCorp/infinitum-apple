@@ -270,3 +270,14 @@ test('agent tool descriptors expose only agent-callable actions with JSON Schema
   const cancel = tools.find((t) => t.name === 'ontology_action_cancelSession');
   assert.deepStrictEqual(cancel.inputSchema.required, ['sessionId']);
 });
+
+test('malformed principal identity is audited as a plain "unknown" actor with no roles', () => {
+  const { actions, audit } = setup();
+  const res = actions.run('recordCost', { costUsd: 1 }, { id: { evil: true }, roles: ['operator', 7, null] });
+  assert.strictEqual(res.ok, false);
+  assert.strictEqual(res.audit.actor, 'unknown');
+  const res2 = actions.run('recordCost', { costUsd: 1 }, { id: 'x', roles: 'admin' });
+  assert.strictEqual(res2.outcome, 'denied');
+  assert.deepStrictEqual(res2.audit.roles, []);
+  assert.deepStrictEqual(audit.verify(), []);
+});

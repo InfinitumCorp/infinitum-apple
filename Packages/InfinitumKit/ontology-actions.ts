@@ -426,8 +426,8 @@ export class ActionRegistry {
     const safeParams = this.redactParams(action, params ?? {});
     const reject = (outcome: "denied" | "rejected", errors: string[], extra: Partial<AuditEntry> = {}, key: Key | null = null): ActionResult => {
       const audit = this.audit.append({
-        actor: principal?.id ?? "unknown",
-        roles: principal?.roles ?? [],
+        actor: typeof principal?.id === "string" ? principal.id : "unknown",
+        roles: Array.isArray(principal?.roles) ? principal.roles.filter((r) => typeof r === "string") : [],
         action: actionId,
         objectType,
         key,
