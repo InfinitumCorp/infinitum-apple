@@ -181,3 +181,11 @@ Error codes added here: `route_not_found`, `method_not_allowed`, `unknown_tool`,
 - A corrupt `store.json` throws `invalid_snapshot`; nothing is written until `persist()` is called. `persist()` without a `dataDir` throws.
 
 To pick up new `Product.json` changes after a restore, delete `store.json` (the app domain re-seeds; sessions are session state and are lost) or `put()` the changed products.
+
+## Running the server
+
+`Packages/InfinitumKit/ontology-server.ts` seeds (or restores from `dataDir`) the app ontology and serves the HTTP/agent surface behind bearer-token auth.
+
+- Library: `startAppOntologyServer({ tokens, dataDir?, port?, host? })` returns `{ ontology, server, url, close() }`; `close()` persists when a `dataDir` is set. At least one token is required; unknown or missing tokens get 401. Token comparison is constant-time.
+- CLI: `ONTOLOGY_TOKENS='{"<token>":{"id":"agent:a","roles":["agent"]}}' node Packages/InfinitumKit/ontology-server.ts` (optional `ONTOLOGY_DATA_DIR`, `ONTOLOGY_PORT` default 8787, `ONTOLOGY_HOST` default 127.0.0.1). Tokens are never logged.
+- Reuse in other products: call `createOntologyApi`/`createOntologyHttpServer` with that product's own registry, store, policies and actions; only `ontology-seed.ts` is app-specific.

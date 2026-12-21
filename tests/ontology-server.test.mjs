@@ -1,0 +1,32 @@
+import { test } from 'node:test';
+import assert from 'node:assert';
+import { mkdtempSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startAppOntologyServer } from '../Packages/InfinitumKit/ontology-server.ts';
+
+const appsDir = join(import.meta.dirname, '..', 'Apps');
+const tokens = { 'tok-agent': { id: 'agent:a', roles: ['agent'] }, 'tok-admin': { id: 'root', roles: ['admin'] } };
+const get = (url, token) => fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+test('server: requires tokens, rejects missing/invalid bearer, serves with a valid one', async () => {
+  await assert.rejects(startAppOntologyServer({ tokens: {}, appsDir }), /bearer token/);
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    assert.strictEqual((await get(`${r.url}/ontology/types`)).status, 401);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'nope')).status, 401);
+    const ok = await get(`${r.url}/ontology/types`, 'tok-admin');
+    assert.strictEqual(ok.status, 200);
+    assert.strictEqual((await ok.json()).ok, true);
+  } finally { await r.close(); }
+});
+
+test('server: close persists to dataDir and a restart restores it', async () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'onto-srv-'));
+  const a = await startAppOntologyServer({ tokens, appsDir, dataDir });
+  assert.strictEqual(a.ontology.restored, false);
+  await a.close();
+  assert.ok(existsSync(join(dataDir, 'store.json')));
+  const b = await startAppOntologyServer({ tokens, appsDir, dataDir });
+  try { assert.strictEqual(b.ontology.restored, true); } finally { await b.close(); }
+});
