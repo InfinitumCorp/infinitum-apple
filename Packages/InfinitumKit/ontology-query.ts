@@ -218,7 +218,7 @@ export class QueryEngine {
     }
     for (const f of filters) {
       if (!f || typeof f.property !== "string") errors.push("each filter needs a property");
-      else if (!(f.property in type.properties)) errors.push(`filter property "${f.property}" is not on ${type.id}`);
+      else if (!Object.hasOwn(type.properties, f.property)) errors.push(`filter property "${f.property}" is not on ${type.id}`);
       if (!OPS.includes(f?.op)) errors.push(`filter op "${f?.op}" is unknown`);
       if (f?.op === "in" && !Array.isArray(f.value)) errors.push(`filter "${f.property} in" needs an array`);
     }
@@ -239,10 +239,10 @@ export class QueryEngine {
     const orderBy = query.orderBy ?? [];
     this.checkFilters(type, where, errors);
     for (const o of orderBy) {
-      if (!o || !(o.property in type.properties)) errors.push(`orderBy property "${o?.property}" is not on ${type.id}`);
+      if (!o || !Object.hasOwn(type.properties, o.property)) errors.push(`orderBy property "${o?.property}" is not on ${type.id}`);
       if (o?.direction !== undefined && o.direction !== "asc" && o.direction !== "desc") errors.push(`orderBy direction "${o.direction}" must be asc or desc`);
     }
-    for (const s of query.select ?? []) if (!(s in type.properties)) errors.push(`select property "${s}" is not on ${type.id}`);
+    for (const s of query.select ?? []) if (!Object.hasOwn(type.properties, s)) errors.push(`select property "${s}" is not on ${type.id}`);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const offset = query.offset ?? 0;
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) errors.push(`limit must be an integer 1..${MAX_LIMIT}`);
@@ -482,7 +482,7 @@ export class QueryEngine {
   private aggregateGroups(metric: AggregateMetric, groupBy: string[], where: Filter[], principal: Principal | undefined): Map<string, AggregateRow> {
     const type = this.describe(metric.objectType);
     const errors: string[] = [];
-    for (const g of groupBy) if (!(g in type.properties)) errors.push(`groupBy property "${g}" is not on ${type.id}`);
+    for (const g of groupBy) if (!Object.hasOwn(type.properties, g)) errors.push(`groupBy property "${g}" is not on ${type.id}`);
     this.checkFilters(type, where, errors);
     if (errors.length) throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, errors);
     this.checkColumns(

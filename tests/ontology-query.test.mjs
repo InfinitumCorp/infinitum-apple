@@ -280,3 +280,14 @@ test('ontology query: null/malformed paths endpoints are rejected as invalid_que
   assert.strictEqual(codeOf(() => q.paths(ok, undefined)), 'invalid_query');
   assert.strictEqual(codeOf(() => q.paths(ok, { key: 's3' })), 'invalid_query');
 });
+
+test('ontology query: inherited Object.prototype names are not treated as properties', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const p of ['constructor', 'toString', '__proto__']) {
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', where: [{ property: p, op: 'eq', value: 'x' }] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: [{ property: p }] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', select: [p] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: [p] })), 'invalid_query', p);
+  }
+});
