@@ -311,3 +311,17 @@ test('ontology query: explicit null where/groupBy is invalid_query, not silently
   assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: null })), 'invalid_query');
   assert.strictEqual(codeOf(() => q.search({ type: 'session', where: undefined })), null);
 });
+
+test('ontology query: malformed limit/offset/depth/linkTypes values never throw non-Ontology errors', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const bad of [NaN, Infinity, '2', -1, 0, 1.5, {}, []]) {
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: bad })), 'invalid_query', String(bad));
+    assert.strictEqual(codeOf(() => q.traverse('session', 's1', { maxDepth: bad })), 'invalid_query', String(bad));
+  }
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: [{}] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: [null] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: 'runsOn' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: ['__proto__'] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', offset: '1' })), 'invalid_query');
+});
