@@ -262,3 +262,12 @@ test('ontology query: non-array linkTypes is rejected as invalid_query, not a Ty
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: 5 })), 'invalid_query');
   assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: { a: 1 } })), 'invalid_query');
 });
+
+test('ontology query: null query/options objects are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search(null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('totalCost', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths({ type: 'session', key: 's1' }, { type: 'session', key: 's3' }, null)), 'invalid_query');
+});
