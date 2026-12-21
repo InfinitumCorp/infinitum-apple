@@ -297,7 +297,8 @@ export class QueryEngine {
     const errors: string[] = [];
     const direction = options.direction ?? "both";
     if (!["out", "in", "both"].includes(direction)) errors.push(`direction "${direction}" must be out, in or both`);
-    for (const lt of options.linkTypes ?? []) if (!this.store.registry.getLinkType(lt)) errors.push(`link type "${lt}" is not registered`);
+    if (options.linkTypes !== undefined && !Array.isArray(options.linkTypes)) errors.push("linkTypes must be an array of link type ids");
+    else for (const lt of options.linkTypes ?? []) if (!this.store.registry.getLinkType(lt)) errors.push(`link type "${lt}" is not registered`);
     const maxDepth = options.maxDepth ?? defaultDepth;
     if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > MAX_DEPTH) errors.push(`maxDepth must be an integer 1..${MAX_DEPTH}`);
     if (errors.length) throw new OntologyError("invalid_query", "traversal is invalid", errors);

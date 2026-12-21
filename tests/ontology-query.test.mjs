@@ -255,3 +255,10 @@ test('ontology query: malformed orderBy/select are rejected as invalid_query, no
   assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 'team' })), 'invalid_query');
   assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 7 })), 'invalid_query');
 });
+
+test('ontology query: non-array linkTypes is rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: 5 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: { a: 1 } })), 'invalid_query');
+});
