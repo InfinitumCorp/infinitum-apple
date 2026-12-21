@@ -231,8 +231,11 @@ export class QueryEngine {
     this.requirePrincipal(principal);
     const type = this.describe(query?.type);
     const where = query.where ?? [];
-    const orderBy = query.orderBy ?? [];
     const errors: string[] = [];
+    if (query.orderBy !== undefined && !Array.isArray(query.orderBy)) errors.push("orderBy must be an array");
+    if (query.select !== undefined && !Array.isArray(query.select)) errors.push("select must be an array of property names");
+    if (errors.length) throw new OntologyError("invalid_query", `query on ${type.id} is invalid`, errors);
+    const orderBy = query.orderBy ?? [];
     this.checkFilters(type, where, errors);
     for (const o of orderBy) {
       if (!o || !(o.property in type.properties)) errors.push(`orderBy property "${o?.property}" is not on ${type.id}`);

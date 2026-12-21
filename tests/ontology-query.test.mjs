@@ -246,3 +246,12 @@ test('ontology query: a repeated value in an `in` filter does not duplicate rows
   assert.strictEqual(res.total, 5);
   assert.strictEqual(res.index, 'session.team');
 });
+
+test('ontology query: malformed orderBy/select are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: 5 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: { property: 'team' } })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 'team' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 7 })), 'invalid_query');
+});
