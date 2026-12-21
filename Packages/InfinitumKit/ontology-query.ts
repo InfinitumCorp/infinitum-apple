@@ -218,7 +218,7 @@ export class QueryEngine {
     }
     for (const f of filters) {
       if (!f || typeof f.property !== "string") errors.push("each filter needs a property");
-      else if (!(f.property in type.properties)) errors.push(`filter property "${f.property}" is not on ${type.id}`);
+      else if (!Object.hasOwn(type.properties, f.property)) errors.push(`filter property "${f.property}" is not on ${type.id}`);
       if (!OPS.includes(f?.op)) errors.push(`filter op "${f?.op}" is unknown`);
       if (f?.op === "in" && !Array.isArray(f.value)) errors.push(`filter "${f.property} in" needs an array`);
     }
@@ -229,16 +229,20 @@ export class QueryEngine {
   /** Filtered, sorted, paginated search over one object type. */
   search(query: SearchQuery, principal?: Principal): SearchResult {
     this.requirePrincipal(principal);
-    const type = this.describe(query?.type);
-    const where = query.where ?? [];
-    const orderBy = query.orderBy ?? [];
+    if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", "query is invalid", ["query must be an object"]);
+    const type = this.describe(query.type);
+    const where = query.where === undefined ? [] : query.where;
     const errors: string[] = [];
+    if (query.orderBy !== undefined && !Array.isArray(query.orderBy)) errors.push("orderBy must be an array");
+    if (query.select !== undefined && !Array.isArray(query.select)) errors.push("select must be an array of property names");
+    if (errors.length) throw new OntologyError("invalid_query", `query on ${type.id} is invalid`, errors);
+    const orderBy = query.orderBy ?? [];
     this.checkFilters(type, where, errors);
     for (const o of orderBy) {
-      if (!o || !(o.property in type.properties)) errors.push(`orderBy property "${o?.property}" is not on ${type.id}`);
+      if (!o || !Object.hasOwn(type.properties, o.property)) errors.push(`orderBy property "${o?.property}" is not on ${type.id}`);
       if (o?.direction !== undefined && o.direction !== "asc" && o.direction !== "desc") errors.push(`orderBy direction "${o.direction}" must be asc or desc`);
     }
-    for (const s of query.select ?? []) if (!(s in type.properties)) errors.push(`select property "${s}" is not on ${type.id}`);
+    for (const s of query.select ?? []) if (!Object.hasOwn(type.properties, s)) errors.push(`select property "${s}" is not on ${type.id}`);
     const limit = query.limit ?? DEFAULT_LIMIT;
     const offset = query.offset ?? 0;
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) errors.push(`limit must be an integer 1..${MAX_LIMIT}`);
@@ -255,7 +259,8 @@ export class QueryEngine {
       if (def.type === "array" || def.type === "json") continue;
       const idx = this.eqIndex(type.id, f.property);
       const values = f.op === "eq" ? [f.value] : (f.value as unknown[]);
-      const hits = values.flatMap((v) => idx.get(valueId(v)) ?? []);
+      // Distinct values only: a repeated value in an `in` list must not return its rows twice.
+      const hits = [...new Set(values.map(valueId))].flatMap((k) => idx.get(k) ?? []);
       if (!candidates || hits.length < candidates.length) {
         candidates = hits;
         index = `${type.id}.${f.property}`;
@@ -290,10 +295,12 @@ export class QueryEngine {
   // ---------- Traversal ----------
 
   private checkTraverse(options: TraverseOptions, defaultDepth: number): { linkTypes?: Set<string>; direction: Direction; maxDepth: number } {
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
     const errors: string[] = [];
     const direction = options.direction ?? "both";
     if (!["out", "in", "both"].includes(direction)) errors.push(`direction "${direction}" must be out, in or both`);
-    for (const lt of options.linkTypes ?? []) if (!this.store.registry.getLinkType(lt)) errors.push(`link type "${lt}" is not registered`);
+    if (options.linkTypes !== undefined && !Array.isArray(options.linkTypes)) errors.push("linkTypes must be an array of link type ids");
+    else for (const lt of options.linkTypes ?? []) if (!this.store.registry.getLinkType(lt)) errors.push(`link type "${lt}" is not registered`);
     const maxDepth = options.maxDepth ?? defaultDepth;
     if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > MAX_DEPTH) errors.push(`maxDepth must be an integer 1..${MAX_DEPTH}`);
     if (errors.length) throw new OntologyError("invalid_query", "traversal is invalid", errors);
@@ -320,6 +327,7 @@ export class QueryEngine {
 
   /** Directly linked objects the principal may read. */
   neighbours(type: string, key: Key, options: { linkTypes?: string[]; direction?: Direction } = {}, principal?: Principal): Neighbour[] {
+    if (options === null || typeof options !== "object" || Array.isArray(options)) throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
     const { linkTypes, direction } = this.checkTraverse({ ...options, maxDepth: 1 }, 1);
     this.start(type, key, principal);
     const out: Neighbour[] = [];
@@ -366,6 +374,9 @@ export class QueryEngine {
    * shortest first. Stops at maxPaths (default 10) or after a fixed expansion budget.
    */
   paths(from: NodeRef, to: NodeRef, options: TraverseOptions & { maxPaths?: number } = {}, principal?: Principal): { paths: Path[]; truncated: boolean } {
+    for (const [label, ref] of [["from", from], ["to", to]] as const) {
+      if (ref === null || typeof ref !== "object" || typeof ref.type !== "string") throw new OntologyError("invalid_query", "paths is invalid", [`${label} must be an object with a type and key`]);
+    }
     const { linkTypes, direction, maxDepth } = this.checkTraverse(options, 3);
     const maxPaths = options.maxPaths ?? 10;
     if (!Number.isInteger(maxPaths) || maxPaths < 1 || maxPaths > MAX_LIMIT) throw new OntologyError("invalid_query", `maxPaths must be an integer 1..${MAX_LIMIT}`);
@@ -419,9 +430,10 @@ export class QueryEngine {
     this.requirePrincipal(principal);
     const metric = this.store.registry.getMetric(metricId);
     if (!metric) throw new OntologyError("unknown_metric", `metric "${metricId}" is not registered`);
-    const groupBy = query.groupBy ?? [];
+    if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, ["query must be an object"]);
+    const groupBy = query.groupBy === undefined ? [] : query.groupBy;
     if (!Array.isArray(groupBy) || groupBy.some((g) => typeof g !== "string")) throw new OntologyError("invalid_query", "groupBy must be a list of property names");
-    const where = query.where ?? [];
+    const where = query.where === undefined ? [] : query.where;
     const groups = this.metricGroups(metric, groupBy, where, principal, new Set());
     const rows = [...groups.values()].sort((a, b) => {
       for (const g of groupBy) {
@@ -471,7 +483,7 @@ export class QueryEngine {
   private aggregateGroups(metric: AggregateMetric, groupBy: string[], where: Filter[], principal: Principal | undefined): Map<string, AggregateRow> {
     const type = this.describe(metric.objectType);
     const errors: string[] = [];
-    for (const g of groupBy) if (!(g in type.properties)) errors.push(`groupBy property "${g}" is not on ${type.id}`);
+    for (const g of groupBy) if (!Object.hasOwn(type.properties, g)) errors.push(`groupBy property "${g}" is not on ${type.id}`);
     this.checkFilters(type, where, errors);
     if (errors.length) throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, errors);
     this.checkColumns(

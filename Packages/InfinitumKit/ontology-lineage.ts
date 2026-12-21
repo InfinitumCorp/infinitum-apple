@@ -149,8 +149,13 @@ export class LineageGraph {
     if (!p) throw new OntologyError("invalid_lineage", `invalid lineage node id "${id}"`, [`expected <kind>:<name>, kind one of ${KINDS.join("/")}`]);
     const problem = this.checkRegistryRef(p.kind, p.name);
     if (problem) throw new OntologyError("invalid_lineage", `lineage node "${id}" does not match the registry`, [problem]);
+    for (const f of ["description", "owner"] as const) {
+      const v = (info as any)?.[f];
+      if (v !== undefined && typeof v !== "string") throw new OntologyError("invalid_lineage", `lineage node "${id}" ${f} must be a string`);
+    }
+    if ((info as any).metadata === null) throw new OntologyError("invalid_lineage", `lineage node "${id}" metadata must be string -> string`);
     const metadata = info.metadata ?? {};
-    if (typeof metadata !== "object" || Object.values(metadata).some((v) => typeof v !== "string")) {
+    if (typeof metadata !== "object" || Array.isArray(metadata) || Object.values(metadata).some((v) => typeof v !== "string")) {
       throw new OntologyError("invalid_lineage", `lineage node "${id}" metadata must be string -> string`);
     }
     const prev = this.nodes.get(id);
@@ -394,6 +399,49 @@ export class LineageGraph {
     if (!snapshot || snapshot.format !== "infinitum-ontology/lineage" || snapshot.formatVersion !== 1) {
       throw new OntologyError("invalid_snapshot", "not an infinitum-ontology/lineage v1 snapshot");
     }
+    for (const key of ["nodes", "edges", "events"] as const) {
+      const list = (snapshot as any)[key];
+      if (list !== undefined && (!Array.isArray(list) || list.some((x: unknown) => !x || typeof x !== "object" || Array.isArray(x)))) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot ${key} must be an array of objects`);
+      }
+    }
+    const badStamp = (v: unknown) => typeof v !== "string" || Number.isNaN(Date.parse(v));
+    for (const n of snapshot.nodes ?? []) {
+      if (typeof n.id !== "string") throw new OntologyError("invalid_snapshot", "lineage snapshot node id must be a string");
+      for (const f of ["description", "owner"] as const) {
+        if (n[f] !== undefined && typeof n[f] !== "string") throw new OntologyError("invalid_snapshot", `lineage snapshot node "${n.id}" ${f} must be a string`);
+      }
+      if (n.metadata !== undefined && (!n.metadata || typeof n.metadata !== "object" || Array.isArray(n.metadata) || Object.values(n.metadata).some((v) => typeof v !== "string"))) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot node "${n.id}" metadata must be an object of string values`);
+      }
+      if (badStamp(n.createdAt) || badStamp(n.updatedAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot node "${String(n.id)}" needs ISO createdAt/updatedAt strings`);
+    }
+    for (const e of snapshot.edges ?? []) {
+      if (typeof e.from !== "string" || typeof e.to !== "string") throw new OntologyError("invalid_snapshot", "lineage snapshot edge from/to must be strings");
+      if (!EDGE_KINDS.includes(e.kind)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${e.from}" -> "${e.to}" has unknown kind ${JSON.stringify(e.kind)}`);
+      if (badStamp(e.createdAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" needs an ISO createdAt string`);
+      if (e.transform !== undefined && typeof e.transform !== "string") throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" transform must be a string`);
+    }
+    for (const x of [...(snapshot.nodes ?? []), ...(snapshot.edges ?? [])]) {
+      if (x.origin !== "registry" && x.origin !== "declared") throw new OntologyError("invalid_snapshot", `lineage snapshot entry has invalid origin ${JSON.stringify(x.origin)}; expected "registry" or "declared"`);
+    }
+    const OPS = ["addNode", "updateNode", "removeNode", "addEdge", "removeEdge", "sync"];
+    for (const e of snapshot.events ?? []) {
+      if (typeof e.id !== "string" || !OPS.includes(e.op as string) || badStamp(e.at) || (e.actor !== undefined && typeof e.actor !== "string")) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot event seq ${String(e.seq)} needs string id, valid op, ISO at, and string actor`);
+      }
+    }
+    const seenNodes = new Set<string>();
+    for (const n of snapshot.nodes ?? []) {
+      if (seenNodes.has(n.id)) throw new OntologyError("invalid_snapshot", `lineage snapshot has duplicate node "${String(n.id)}"`);
+      seenNodes.add(n.id);
+    }
+    const seenEdges = new Set<string>();
+    for (const e of snapshot.edges ?? []) {
+      const k = JSON.stringify([e.from, e.to, e.kind]);
+      if (seenEdges.has(k)) throw new OntologyError("invalid_snapshot", `lineage snapshot has duplicate edge "${String(e.from)}" -> "${String(e.to)}" (${String(e.kind)})`);
+      seenEdges.add(k);
+    }
     const g = new LineageGraph(options);
     for (const n of snapshot.nodes ?? []) {
       g.addNode(n.id, { description: n.description, owner: n.owner, metadata: n.metadata }, n.origin === "registry" ? "registry" : "declared");
@@ -408,7 +456,12 @@ export class LineageGraph {
     events.forEach((e, i) => {
       if (e.seq !== i + 1) throw new OntologyError("invalid_snapshot", `lineage event log is not contiguous at seq ${e.seq}`);
     });
-    g.events = events.map((e) => Object.freeze({ ...e }));
+    g.events = events.map((e) => {
+      // Copy only known fields so unvalidated extras in a snapshot never enter the audit log.
+      const ev: LineageEvent = { seq: e.seq, at: e.at, op: e.op, id: e.id };
+      if (e.actor !== undefined) ev.actor = e.actor;
+      return Object.freeze(ev);
+    });
     return g;
   }
 

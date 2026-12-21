@@ -124,6 +124,8 @@ test('ontology query: neighbours honour direction, link types and undirected lin
   assert.strictEqual(codeOf(() => q.neighbours('session', 'zz')), 'not_found');
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: ['nope'] })), 'invalid_query');
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { direction: 'sideways' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', 'out')), 'invalid_query');
 });
 
 test('ontology query: multi-hop traversal and paths respect depth limits and are shortest-first', () => {
@@ -236,4 +238,90 @@ test('ontology query: results survive a save/load round trip of the store', () =
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('ontology query: a repeated value in an `in` filter does not duplicate rows or inflate the total', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.search({ type: 'session', where: [{ property: 'team', op: 'in', value: ['labs', 'labs', 'core', 'labs'] }] });
+  assert.deepStrictEqual(keys(res), ['s1', 's2', 's3', 's4', 's5']);
+  assert.strictEqual(res.total, 5);
+  assert.strictEqual(res.index, 'session.team');
+});
+
+test('ontology query: malformed orderBy/select are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: 5 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: { property: 'team' } })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 'team' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', select: 7 })), 'invalid_query');
+});
+
+test('ontology query: non-array linkTypes is rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: 5 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: { a: 1 } })), 'invalid_query');
+});
+
+test('ontology query: null query/options objects are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search(null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('totalCost', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths({ type: 'session', key: 's1' }, { type: 'session', key: 's3' }, null)), 'invalid_query');
+});
+
+test('ontology query: null/malformed paths endpoints are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const ok = { type: 'session', key: 's1' };
+  assert.strictEqual(codeOf(() => q.paths(null, ok)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths(ok, undefined)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths(ok, { key: 's3' })), 'invalid_query');
+});
+
+test('ontology query: inherited Object.prototype names are not treated as properties', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const p of ['constructor', 'toString', '__proto__']) {
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', where: [{ property: p, op: 'eq', value: 'x' }] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', orderBy: [{ property: p }] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', select: [p] })), 'invalid_query', p);
+    assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: [p] })), 'invalid_query', p);
+  }
+});
+
+test('ontology query: array query/options objects are rejected as invalid_query', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search([])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', [])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', [])), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', [])), 'invalid_query');
+});
+
+test('ontology query: explicit null where/groupBy is invalid_query, not silently ignored', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', where: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { where: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', where: undefined })), null);
+});
+
+test('ontology query: malformed limit/offset/depth/linkTypes values never throw non-Ontology errors', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const bad of [NaN, Infinity, '2', -1, 0, 1.5, {}, []]) {
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: bad })), 'invalid_query', String(bad));
+    assert.strictEqual(codeOf(() => q.traverse('session', 's1', { maxDepth: bad })), 'invalid_query', String(bad));
+  }
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: [{}] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: [null] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { linkTypes: 'runsOn' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: ['__proto__'] })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', offset: '1' })), 'invalid_query');
 });

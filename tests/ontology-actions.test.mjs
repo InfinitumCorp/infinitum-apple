@@ -246,6 +246,10 @@ test('audit log is append-only, hash-chained, redacted and tamper-evident', () =
     assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
     writeFileSync(path, 'not json\n');
     assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
+    for (const bad of ['null', '42', '"x"', '[1]']) {
+      writeFileSync(path, bad + '\n');
+      assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
+    }
     // canonical JSON does not depend on key order
     assert.strictEqual(canonicalJSON({ b: 1, a: { d: [1, { y: 2, x: 1 }], c: null } }), canonicalJSON({ a: { c: null, d: [1, { x: 1, y: 2 }] }, b: 1 }));
   } finally {
@@ -265,4 +269,15 @@ test('agent tool descriptors expose only agent-callable actions with JSON Schema
   assert.strictEqual(start.inputSchema.additionalProperties, false);
   const cancel = tools.find((t) => t.name === 'ontology_action_cancelSession');
   assert.deepStrictEqual(cancel.inputSchema.required, ['sessionId']);
+});
+
+test('malformed principal identity is audited as a plain "unknown" actor with no roles', () => {
+  const { actions, audit } = setup();
+  const res = actions.run('recordCost', { costUsd: 1 }, { id: { evil: true }, roles: ['operator', 7, null] });
+  assert.strictEqual(res.ok, false);
+  assert.strictEqual(res.audit.actor, 'unknown');
+  const res2 = actions.run('recordCost', { costUsd: 1 }, { id: 'x', roles: 'admin' });
+  assert.strictEqual(res2.outcome, 'denied');
+  assert.deepStrictEqual(res2.audit.roles, []);
+  assert.deepStrictEqual(audit.verify(), []);
 });

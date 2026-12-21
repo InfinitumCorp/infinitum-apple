@@ -230,11 +230,16 @@ export class AuditLog {
       const lines = readFileSync(this.path, "utf8").split("\n").filter((l) => l.trim());
       const loaded: AuditEntry[] = [];
       lines.forEach((line, i) => {
+        let parsed: unknown;
         try {
-          loaded.push(JSON.parse(line));
+          parsed = JSON.parse(line);
         } catch {
           throw new OntologyError("audit_corrupt", `audit log line ${i + 1} is not valid JSON`);
         }
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new OntologyError("audit_corrupt", `audit log line ${i + 1} is not an audit entry object`);
+        }
+        loaded.push(parsed as AuditEntry);
       });
       const problems = AuditLog.verifyEntries(loaded);
       if (problems.length) throw new OntologyError("audit_corrupt", `audit log at ${this.path} failed verification`, problems);
@@ -421,8 +426,8 @@ export class ActionRegistry {
     const safeParams = this.redactParams(action, params ?? {});
     const reject = (outcome: "denied" | "rejected", errors: string[], extra: Partial<AuditEntry> = {}, key: Key | null = null): ActionResult => {
       const audit = this.audit.append({
-        actor: principal?.id ?? "unknown",
-        roles: principal?.roles ?? [],
+        actor: typeof principal?.id === "string" ? principal.id : "unknown",
+        roles: Array.isArray(principal?.roles) ? principal.roles.filter((r) => typeof r === "string") : [],
         action: actionId,
         objectType,
         key,

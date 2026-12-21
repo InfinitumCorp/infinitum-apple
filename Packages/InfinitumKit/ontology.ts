@@ -613,6 +613,29 @@ export class Registry {
     if (!snapshot || snapshot.format !== "infinitum-ontology/registry" || snapshot.formatVersion !== 1) {
       throw new OntologyError("invalid_snapshot", "not an infinitum-ontology/registry v1 snapshot");
     }
+    for (const key of ["objectTypes", "linkTypes", "metrics", "history"] as const) {
+      const list = (snapshot as any)[key];
+      if (!Array.isArray(list) || list.some((x: unknown) => !x || typeof x !== "object" || Array.isArray(x))) {
+        throw new OntologyError("invalid_snapshot", `registry snapshot ${key} must be an array of objects`);
+      }
+    }
+    if (snapshot.metrics.some((m) => m.kind !== "aggregate" && !Array.isArray((m as any).inputs))) {
+      throw new OntologyError("invalid_snapshot", "registry snapshot derived metrics must list inputs");
+    }
+    const kinds = ["objectType", "linkType", "metric"];
+    const changes = ["created", "major", "minor", "patch", "deprecated"];
+    for (const h of snapshot.history) {
+      if (!kinds.includes(h.kind) || !changes.includes(h.change) || typeof h.id !== "string" || typeof h.version !== "string" || typeof h.at !== "string" ||
+        !["added", "removed", "changed"].every((k) => Array.isArray((h as any)[k]))) {
+        throw new OntologyError("invalid_snapshot", "registry snapshot history contains a malformed version record");
+      }
+    }
+    for (const t of snapshot.objectTypes) {
+      const d = t.deprecated as unknown;
+      if (d !== undefined && (!d || typeof d !== "object" || Array.isArray(d) || typeof (d as Deprecation).reason !== "string" || typeof (d as Deprecation).since !== "string")) {
+        throw new OntologyError("invalid_snapshot", `object type "${t.id}" has a malformed deprecation`);
+      }
+    }
     const registry = new Registry(options);
     for (const t of snapshot.objectTypes) {
       const { deprecated, ...rest } = t;
