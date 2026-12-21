@@ -271,3 +271,12 @@ test('ontology query: null query/options objects are rejected as invalid_query, 
   assert.strictEqual(codeOf(() => q.traverse('session', 's1', null)), 'invalid_query');
   assert.strictEqual(codeOf(() => q.paths({ type: 'session', key: 's1' }, { type: 'session', key: 's3' }, null)), 'invalid_query');
 });
+
+test('ontology query: null/malformed paths endpoints are rejected as invalid_query, not a TypeError', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const ok = { type: 'session', key: 's1' };
+  assert.strictEqual(codeOf(() => q.paths(null, ok)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths(ok, undefined)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.paths(ok, { key: 's3' })), 'invalid_query');
+});

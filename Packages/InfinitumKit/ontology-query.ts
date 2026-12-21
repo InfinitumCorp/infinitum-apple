@@ -373,6 +373,9 @@ export class QueryEngine {
    * shortest first. Stops at maxPaths (default 10) or after a fixed expansion budget.
    */
   paths(from: NodeRef, to: NodeRef, options: TraverseOptions & { maxPaths?: number } = {}, principal?: Principal): { paths: Path[]; truncated: boolean } {
+    for (const [label, ref] of [["from", from], ["to", to]] as const) {
+      if (ref === null || typeof ref !== "object" || typeof ref.type !== "string") throw new OntologyError("invalid_query", "paths is invalid", [`${label} must be an object with a type and key`]);
+    }
     const { linkTypes, direction, maxDepth } = this.checkTraverse(options, 3);
     const maxPaths = options.maxPaths ?? 10;
     if (!Number.isInteger(maxPaths) || maxPaths < 1 || maxPaths > MAX_LIMIT) throw new OntologyError("invalid_query", `maxPaths must be an integer 1..${MAX_LIMIT}`);
