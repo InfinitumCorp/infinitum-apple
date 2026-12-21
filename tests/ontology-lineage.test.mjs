@@ -239,3 +239,13 @@ test('fromJSON rejects non-string edge endpoints as invalid_snapshot', () => {
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap({ ...e, from: 5 }))), 'invalid_snapshot');
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap({ ...e, to: null }))), 'invalid_snapshot');
 });
+
+test('fromJSON rejects unknown node/edge origin as invalid_snapshot', () => {
+  const t = '2026-12-20T13:00:00.000Z';
+  const n = (id, o = {}) => ({ id, origin: 'declared', createdAt: t, updatedAt: t, ...o });
+  const e = { from: 'source:a', to: 'source:b', kind: 'feeds', origin: 'declared', createdAt: t };
+  const snap = (nodes, edges = []) => ({ format: 'infinitum-ontology/lineage', formatVersion: 1, nodes, edges, events: [] });
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([n('source:a', { origin: 'bogus' })]))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([n('source:a'), n('source:b')], [{ ...e, origin: undefined }]))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([n('source:a'), n('source:b')], [e]))), null);
+});

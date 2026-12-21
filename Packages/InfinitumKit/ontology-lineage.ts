@@ -414,6 +414,9 @@ export class LineageGraph {
       if (badStamp(e.createdAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" needs an ISO createdAt string`);
       if (e.transform !== undefined && typeof e.transform !== "string") throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" transform must be a string`);
     }
+    for (const x of [...(snapshot.nodes ?? []), ...(snapshot.edges ?? [])]) {
+      if (x.origin !== "registry" && x.origin !== "declared") throw new OntologyError("invalid_snapshot", `lineage snapshot entry has invalid origin ${JSON.stringify(x.origin)}; expected "registry" or "declared"`);
+    }
     const OPS = ["addNode", "updateNode", "removeNode", "addEdge", "removeEdge", "sync"];
     for (const e of snapshot.events ?? []) {
       if (typeof e.id !== "string" || !OPS.includes(e.op as string) || badStamp(e.at) || (e.actor !== undefined && typeof e.actor !== "string")) {
