@@ -408,6 +408,12 @@ export class LineageGraph {
     const badStamp = (v: unknown) => typeof v !== "string" || Number.isNaN(Date.parse(v));
     for (const n of snapshot.nodes ?? []) {
       if (typeof n.id !== "string") throw new OntologyError("invalid_snapshot", "lineage snapshot node id must be a string");
+      for (const f of ["description", "owner"] as const) {
+        if (n[f] !== undefined && typeof n[f] !== "string") throw new OntologyError("invalid_snapshot", `lineage snapshot node "${n.id}" ${f} must be a string`);
+      }
+      if (n.metadata !== undefined && (!n.metadata || typeof n.metadata !== "object" || Array.isArray(n.metadata) || Object.values(n.metadata).some((v) => typeof v !== "string"))) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot node "${n.id}" metadata must be an object of string values`);
+      }
       if (badStamp(n.createdAt) || badStamp(n.updatedAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot node "${String(n.id)}" needs ISO createdAt/updatedAt strings`);
     }
     for (const e of snapshot.edges ?? []) {
