@@ -124,6 +124,8 @@ test('ontology query: neighbours honour direction, link types and undirected lin
   assert.strictEqual(codeOf(() => q.neighbours('session', 'zz')), 'not_found');
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { linkTypes: ['nope'] })), 'invalid_query');
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', { direction: 'sideways' })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', null)), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.neighbours('session', 's1', 'out')), 'invalid_query');
 });
 
 test('ontology query: multi-hop traversal and paths respect depth limits and are shortest-first', () => {

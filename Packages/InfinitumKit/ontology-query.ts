@@ -327,6 +327,7 @@ export class QueryEngine {
 
   /** Directly linked objects the principal may read. */
   neighbours(type: string, key: Key, options: { linkTypes?: string[]; direction?: Direction } = {}, principal?: Principal): Neighbour[] {
+    if (options === null || typeof options !== "object") throw new OntologyError("invalid_query", "traversal is invalid", ["options must be an object"]);
     const { linkTypes, direction } = this.checkTraverse({ ...options, maxDepth: 1 }, 1);
     this.start(type, key, principal);
     const out: Neighbour[] = [];
