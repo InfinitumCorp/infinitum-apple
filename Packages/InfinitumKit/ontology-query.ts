@@ -255,7 +255,8 @@ export class QueryEngine {
       if (def.type === "array" || def.type === "json") continue;
       const idx = this.eqIndex(type.id, f.property);
       const values = f.op === "eq" ? [f.value] : (f.value as unknown[]);
-      const hits = values.flatMap((v) => idx.get(valueId(v)) ?? []);
+      // Distinct values only: a repeated value in an `in` list must not return its rows twice.
+      const hits = [...new Set(values.map(valueId))].flatMap((k) => idx.get(k) ?? []);
       if (!candidates || hits.length < candidates.length) {
         candidates = hits;
         index = `${type.id}.${f.property}`;

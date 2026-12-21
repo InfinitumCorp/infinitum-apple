@@ -237,3 +237,12 @@ test('ontology query: results survive a save/load round trip of the store', () =
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('ontology query: a repeated value in an `in` filter does not duplicate rows or inflate the total', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.search({ type: 'session', where: [{ property: 'team', op: 'in', value: ['labs', 'labs', 'core', 'labs'] }] });
+  assert.deepStrictEqual(keys(res), ['s1', 's2', 's3', 's4', 's5']);
+  assert.strictEqual(res.total, 5);
+  assert.strictEqual(res.index, 'session.team');
+});
