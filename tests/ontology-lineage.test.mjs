@@ -270,3 +270,13 @@ test('fromJSON rejects malformed node description/owner/metadata as invalid_snap
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap(n({ metadata: { k: 1 } })))), 'invalid_snapshot');
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap(n({ description: 'd', owner: 'o', metadata: { k: 'v' } })))), null);
 });
+
+test('fromJSON rejects non-contiguous or non-numeric event seq as invalid_snapshot', () => {
+  const t = '2026-12-20T13:00:00.000Z';
+  const ev = (seq) => ({ seq, at: t, op: 'addNode', id: 'source:a' });
+  const snap = (events) => ({ format: 'infinitum-ontology/lineage', formatVersion: 1, nodes: [], edges: [], events });
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev(2)]))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev(1), ev(3)]))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev('1')]))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev(1), ev(2)]))), null);
+});
