@@ -170,3 +170,14 @@ Error codes added here: `route_not_found`, `method_not_allowed`, `unknown_tool`,
   `ProductAnalytics`, `Handoff`, `SessionStore`; metrics -> `agent:architect`.
 - **Policies** (`defaultRules()`): `admin` everything; `app` and `agent` read with `secret` hidden;
   agents also lose `pii` on sessions. Extra rules can be passed via `options.rules`.
+
+## Persistence bootstrap
+
+`seedAppOntology({ dataDir })` makes the app ontology durable. With a `dataDir`:
+
+- `audit.jsonl` is appended per entry (hash-chained, verified on boot; a tampered log throws `audit_corrupt`).
+- `persist()` writes `store.json` (registry, objects, links) and `lineage.json` atomically (temp file + rename, mode 0600).
+- If `store.json` exists on the next boot, the store and lineage are restored from it instead of re-seeded from `Apps/*/Product.json` (`restored: true`). Actions, policies, query engine and API are re-wired on top, so new audit entries continue the same chain.
+- A corrupt `store.json` throws `invalid_snapshot`; nothing is written until `persist()` is called. `persist()` without a `dataDir` throws.
+
+To pick up new `Product.json` changes after a restore, delete `store.json` (the app domain re-seeds; sessions are session state and are lost) or `put()` the changed products.

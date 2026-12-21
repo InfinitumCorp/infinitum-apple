@@ -43,6 +43,12 @@ export interface SeedOptions {
   auditPath?: string;
   /** Extra policy rules appended after the defaults (deny still wins). */
   rules?: PolicyRule[];
+  /**
+   * Directory for persistence (store.json, lineage.json, audit.jsonl). When store.json exists the
+   * ontology is restored from it instead of re-seeded, so sessions and edits survive restarts;
+   * call persist() to write it. The audit log is appended per entry when this is set.
+   */
+  dataDir?: string;
 }
 
 /** Read every Apps/<name>/Product.json in a stable (sorted) order. */
@@ -145,16 +151,30 @@ export interface AppOntology {
   api: ReturnType<typeof createOntologyApi>;
   /** Link every appSession to its product and issuer from its properties. Returns links created. */
   syncSessionLinks(): number;
+  /** Write store.json and lineage.json under dataDir (atomic). Throws if no dataDir was given. */
+  persist(): void;
+  /** True when this ontology was restored from dataDir rather than freshly seeded. */
+  restored: boolean;
 }
 
 /** Build the complete app ontology: types, instances, lineage, actions, policies, query and API. */
 export function seedAppOntology(options: SeedOptions = {}): AppOntology {
   const now = options.now;
-  const registry = new Registry(now ? { now } : {});
-  registerAppDomain(registry);
-  const store = new ObjectStore(registry, now ? { now } : {});
+  const storePath = options.dataDir ? join(options.dataDir, "store.json") : undefined;
+  const lineagePath = options.dataDir ? join(options.dataDir, "lineage.json") : undefined;
+  const restored = !!storePath && existsSync(storePath);
+  let store: ObjectStore;
+  let registry: Registry;
+  if (restored) {
+    store = ObjectStore.load(storePath!, now ? { now } : {});
+    registry = store.registry;
+  } else {
+    registry = new Registry(now ? { now } : {});
+    registerAppDomain(registry);
+    store = new ObjectStore(registry, now ? { now } : {});
+  }
 
-  const products = options.products ?? loadProductConfigs(options.appsDir ?? join(import.meta.dirname, "..", "..", "Apps"));
+  const products = restored ? [] : options.products ?? loadProductConfigs(options.appsDir ?? join(import.meta.dirname, "..", "..", "Apps"));
   for (const p of products) {
     const optional: Record<string, unknown> = {};
     for (const k of ["tagline", "signInOptional", "browser", "safariExtension"] as const) if (p[k] !== undefined) optional[k] = p[k];
@@ -182,7 +202,8 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
   }
 
   const policies = new PolicyEngine(registry, [...defaultRules(), ...(options.rules ?? [])]);
-  const audit = new AuditLog({ ...(now ? { now } : {}), ...(options.auditPath ? { path: options.auditPath } : {}) });
+  const auditPath = options.auditPath ?? (options.dataDir ? join(options.dataDir, "audit.jsonl") : undefined);
+  const audit = new AuditLog({ ...(now ? { now } : {}), ...(auditPath ? { path: auditPath } : {}) });
   const actions = new ActionRegistry(store, policies, audit);
   actions.register({
     id: "signInSession", objectType: "appSession", kind: "create",
@@ -216,7 +237,10 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
     preconditions: [{ property: "analytics", op: "eq", value: true }],
   });
 
-  const lineage = new LineageGraph({ registry, ...(now ? { now } : {}) });
+  const lineageRestored = restored && !!lineagePath && existsSync(lineagePath);
+  const lineage = lineageRestored ? LineageGraph.load(lineagePath!, { registry, ...(now ? { now } : {}) }) : new LineageGraph({ registry, ...(now ? { now } : {}) });
+  if (!lineageRestored) buildLineage();
+  function buildLineage() {
   lineage.syncFromRegistry();
   const src = (n: string, description: string) => lineage.addNode(lineageId.of("source", n), { description });
   const tf = (n: string, description: string) => lineage.addNode(lineageId.of("transform", n), { description });
@@ -244,6 +268,7 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
   lineage.addEdge(lineageId.object("appSession"), T("consumer", "SessionStore"), "reads");
   lineage.addEdge(T("consumer", "AppModel"), lineageId.object("appSession"), "writes");
   for (const m of registry.listMetrics()) lineage.addEdge(lineageId.metric(m.id), T("agent", "architect"), "reads");
+  }
 
   const query = new QueryEngine(store, { policies });
   const api = createOntologyApi({ query, actions, lineage });
@@ -262,5 +287,11 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
     return made;
   };
 
-  return { registry, store, policies, audit, actions, lineage, query, api, syncSessionLinks };
+  const persist = (): void => {
+    if (!storePath || !lineagePath) throw new Error("persist() needs the dataDir option");
+    store.save(storePath);
+    lineage.save(lineagePath);
+  };
+
+  return { registry, store, policies, audit, actions, lineage, query, api, syncSessionLinks, persist, restored };
 }
