@@ -399,6 +399,12 @@ export class LineageGraph {
     if (!snapshot || snapshot.format !== "infinitum-ontology/lineage" || snapshot.formatVersion !== 1) {
       throw new OntologyError("invalid_snapshot", "not an infinitum-ontology/lineage v1 snapshot");
     }
+    for (const key of ["nodes", "edges", "events"] as const) {
+      const list = (snapshot as any)[key];
+      if (list !== undefined && (!Array.isArray(list) || list.some((x: unknown) => !x || typeof x !== "object" || Array.isArray(x)))) {
+        throw new OntologyError("invalid_snapshot", `lineage snapshot ${key} must be an array of objects`);
+      }
+    }
     const g = new LineageGraph(options);
     for (const n of snapshot.nodes ?? []) {
       g.addNode(n.id, { description: n.description, owner: n.owner, metadata: n.metadata }, n.origin === "registry" ? "registry" : "declared");

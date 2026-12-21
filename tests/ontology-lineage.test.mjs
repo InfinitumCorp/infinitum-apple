@@ -181,3 +181,10 @@ test('Lineage: save/load round-trip is atomic and re-validated', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('fromJSON rejects malformed nodes/edges/events collections as invalid_snapshot', () => {
+  const base = { format: 'infinitum-ontology/lineage', formatVersion: 1 };
+  for (const bad of [{ nodes: 5 }, { nodes: [null] }, { edges: [null] }, { edges: {} }, { events: [null] }, { events: 'x' }, { events: [[]] }]) {
+    assert.equal(codeOf(() => LineageGraph.fromJSON({ ...base, ...bad })), 'invalid_snapshot', JSON.stringify(bad));
+  }
+});
