@@ -246,6 +246,10 @@ test('audit log is append-only, hash-chained, redacted and tamper-evident', () =
     assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
     writeFileSync(path, 'not json\n');
     assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
+    for (const bad of ['null', '42', '"x"', '[1]']) {
+      writeFileSync(path, bad + '\n');
+      assert.strictEqual(codeOf(() => new AuditLog({ path })), 'audit_corrupt');
+    }
     // canonical JSON does not depend on key order
     assert.strictEqual(canonicalJSON({ b: 1, a: { d: [1, { y: 2, x: 1 }], c: null } }), canonicalJSON({ a: { c: null, d: [1, { x: 1, y: 2 }] }, b: 1 }));
   } finally {
