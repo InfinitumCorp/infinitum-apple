@@ -149,6 +149,11 @@ export class LineageGraph {
     if (!p) throw new OntologyError("invalid_lineage", `invalid lineage node id "${id}"`, [`expected <kind>:<name>, kind one of ${KINDS.join("/")}`]);
     const problem = this.checkRegistryRef(p.kind, p.name);
     if (problem) throw new OntologyError("invalid_lineage", `lineage node "${id}" does not match the registry`, [problem]);
+    for (const f of ["description", "owner"] as const) {
+      const v = (info as any)?.[f];
+      if (v !== undefined && typeof v !== "string") throw new OntologyError("invalid_lineage", `lineage node "${id}" ${f} must be a string`);
+    }
+    if ((info as any).metadata === null) throw new OntologyError("invalid_lineage", `lineage node "${id}" metadata must be string -> string`);
     const metadata = info.metadata ?? {};
     if (typeof metadata !== "object" || Array.isArray(metadata) || Object.values(metadata).some((v) => typeof v !== "string")) {
       throw new OntologyError("invalid_lineage", `lineage node "${id}" metadata must be string -> string`);

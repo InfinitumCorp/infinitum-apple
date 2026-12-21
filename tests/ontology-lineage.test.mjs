@@ -70,6 +70,9 @@ test('Lineage: node ids, registry refs, missing ends, self-loops and cycles are 
   assert.strictEqual(codeOf(() => g.addNode('metric:nope')), 'invalid_lineage');
   assert.strictEqual(codeOf(() => g.addNode('source:x', { metadata: { n: 1 } })), 'invalid_lineage');
   assert.strictEqual(codeOf(() => g.addNode('source:x', { metadata: ['a'] })), 'invalid_lineage', 'array metadata is not string -> string');
+  assert.strictEqual(codeOf(() => g.addNode('source:x', { metadata: null })), 'invalid_lineage', 'null metadata is rejected');
+  assert.strictEqual(codeOf(() => g.addNode('source:x', { description: 5 })), 'invalid_lineage');
+  assert.strictEqual(codeOf(() => g.addNode('source:x', { owner: {} })), 'invalid_lineage');
   assert.strictEqual(codeOf(() => g.addEdge('source:SessionStore', 'source:missing')), 'not_found');
   assert.strictEqual(codeOf(() => g.addEdge('agent:architect', 'agent:architect')), 'invalid_lineage');
   assert.strictEqual(codeOf(() => g.addEdge('consumer:costDashboard', 'source:SessionStore')), 'lineage_cycle');
