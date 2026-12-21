@@ -231,7 +231,7 @@ export class QueryEngine {
     this.requirePrincipal(principal);
     if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", "query is invalid", ["query must be an object"]);
     const type = this.describe(query.type);
-    const where = query.where ?? [];
+    const where = query.where === undefined ? [] : query.where;
     const errors: string[] = [];
     if (query.orderBy !== undefined && !Array.isArray(query.orderBy)) errors.push("orderBy must be an array");
     if (query.select !== undefined && !Array.isArray(query.select)) errors.push("select must be an array of property names");
@@ -431,9 +431,9 @@ export class QueryEngine {
     const metric = this.store.registry.getMetric(metricId);
     if (!metric) throw new OntologyError("unknown_metric", `metric "${metricId}" is not registered`);
     if (query === null || typeof query !== "object" || Array.isArray(query)) throw new OntologyError("invalid_query", `aggregate of ${metric.id} is invalid`, ["query must be an object"]);
-    const groupBy = query.groupBy ?? [];
+    const groupBy = query.groupBy === undefined ? [] : query.groupBy;
     if (!Array.isArray(groupBy) || groupBy.some((g) => typeof g !== "string")) throw new OntologyError("invalid_query", "groupBy must be a list of property names");
-    const where = query.where ?? [];
+    const where = query.where === undefined ? [] : query.where;
     const groups = this.metricGroups(metric, groupBy, where, principal, new Set());
     const rows = [...groups.values()].sort((a, b) => {
       for (const g of groupBy) {

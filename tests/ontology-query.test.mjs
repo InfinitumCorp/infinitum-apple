@@ -302,3 +302,12 @@ test('ontology query: array query/options objects are rejected as invalid_query'
   assert.strictEqual(codeOf(() => q.neighbours('session', 's1', [])), 'invalid_query');
   assert.strictEqual(codeOf(() => q.traverse('session', 's1', [])), 'invalid_query');
 });
+
+test('ontology query: explicit null where/groupBy is invalid_query, not silently ignored', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', where: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { where: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.aggregate('sessionCount', { groupBy: null })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', where: undefined })), null);
+});
