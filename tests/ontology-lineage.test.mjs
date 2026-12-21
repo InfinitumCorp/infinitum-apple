@@ -221,3 +221,12 @@ test('fromJSON rejects duplicate edges as invalid_snapshot', () => {
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([e, { ...e }]))), 'invalid_snapshot');
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([e]))), null);
 });
+
+test('fromJSON rejects non-string edge transform as invalid_snapshot', () => {
+  const t = '2026-12-20T13:00:00.000Z';
+  const n = (id) => ({ id, origin: 'declared', createdAt: t, updatedAt: t });
+  const e = { from: 'source:a', to: 'source:b', kind: 'feeds', origin: 'declared', createdAt: t };
+  const snap = (edge) => ({ format: 'infinitum-ontology/lineage', formatVersion: 1, nodes: [n('source:a'), n('source:b')], edges: [edge], events: [] });
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap({ ...e, transform: 5 }))), 'invalid_snapshot');
+  assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap({ ...e, transform: 'SUM(x)' }))), null);
+});

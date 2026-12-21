@@ -411,6 +411,7 @@ export class LineageGraph {
     }
     for (const e of snapshot.edges ?? []) {
       if (badStamp(e.createdAt)) throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" needs an ISO createdAt string`);
+      if (e.transform !== undefined && typeof e.transform !== "string") throw new OntologyError("invalid_snapshot", `lineage snapshot edge "${String(e.from)}" -> "${String(e.to)}" transform must be a string`);
     }
     const OPS = ["addNode", "updateNode", "removeNode", "addEdge", "removeEdge", "sync"];
     for (const e of snapshot.events ?? []) {
