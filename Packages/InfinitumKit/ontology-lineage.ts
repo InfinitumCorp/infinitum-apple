@@ -423,6 +423,12 @@ export class LineageGraph {
       if (seenNodes.has(n.id)) throw new OntologyError("invalid_snapshot", `lineage snapshot has duplicate node "${String(n.id)}"`);
       seenNodes.add(n.id);
     }
+    const seenEdges = new Set<string>();
+    for (const e of snapshot.edges ?? []) {
+      const k = JSON.stringify([e.from, e.to, e.kind]);
+      if (seenEdges.has(k)) throw new OntologyError("invalid_snapshot", `lineage snapshot has duplicate edge "${String(e.from)}" -> "${String(e.to)}" (${String(e.kind)})`);
+      seenEdges.add(k);
+    }
     const g = new LineageGraph(options);
     for (const n of snapshot.nodes ?? []) {
       g.addNode(n.id, { description: n.description, owner: n.owner, metadata: n.metadata }, n.origin === "registry" ? "registry" : "declared");
