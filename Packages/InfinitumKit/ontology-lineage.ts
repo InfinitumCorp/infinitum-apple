@@ -150,7 +150,7 @@ export class LineageGraph {
     const problem = this.checkRegistryRef(p.kind, p.name);
     if (problem) throw new OntologyError("invalid_lineage", `lineage node "${id}" does not match the registry`, [problem]);
     const metadata = info.metadata ?? {};
-    if (typeof metadata !== "object" || Object.values(metadata).some((v) => typeof v !== "string")) {
+    if (typeof metadata !== "object" || Array.isArray(metadata) || Object.values(metadata).some((v) => typeof v !== "string")) {
       throw new OntologyError("invalid_lineage", `lineage node "${id}" metadata must be string -> string`);
     }
     const prev = this.nodes.get(id);
