@@ -654,3 +654,13 @@ test('ontology API over HTTP: routing, JSON bodies, principal hook, limits and e
     await new Promise((resolve) => guarded.close(resolve));
   }
 });
+
+test('ontology API: tool calls enforce traversal depth bounds and reject bad argument types', () => {
+  const { api } = setup();
+  for (const maxDepth of [0, 7, 1.5, '2']) {
+    const res = post(api, '/ontology/tools/call', { name: 'ontology_traverse', arguments: { type: 'session', key: 's1', maxDepth } }, { principal: alice });
+    assert.strictEqual(res.status, 400, `maxDepth ${JSON.stringify(maxDepth)} must be rejected`);
+  }
+  const ok = post(api, '/ontology/tools/call', { name: 'ontology_traverse', arguments: { type: 'session', key: 's1', maxDepth: 1 } }, { principal: alice });
+  assert.strictEqual(ok.status, 200);
+});
