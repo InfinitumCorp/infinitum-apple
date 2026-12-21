@@ -189,3 +189,15 @@ To pick up new `Product.json` changes after a restore, delete `store.json` (the 
 - Library: `startAppOntologyServer({ tokens, dataDir?, port?, host? })` returns `{ ontology, server, url, close() }`; `close()` persists when a `dataDir` is set. At least one token is required; unknown or missing tokens get 401. Token comparison is constant-time.
 - CLI: `ONTOLOGY_TOKENS='{"<token>":{"id":"agent:a","roles":["agent"]}}' node Packages/InfinitumKit/ontology-server.ts` (optional `ONTOLOGY_DATA_DIR`, `ONTOLOGY_PORT` default 8787, `ONTOLOGY_HOST` default 127.0.0.1). Tokens are never logged.
 - Reuse in other products: call `createOntologyApi`/`createOntologyHttpServer` with that product's own registry, store, policies and actions; only `ontology-seed.ts` is app-specific.
+
+## Extending the ontology
+
+1. **Add an object type.** In `registerAppDomain()` (`ontology-seed.ts`) call `r.registerObjectType({ id, primaryKey, properties, tags })`. Mark sensitive properties with `pii`/`secret` tags so default policies mask them. Changing a registered type bumps its schema version; removals should be deprecated, not deleted.
+2. **Add a link type.** `r.registerLinkType({ id, source, target, cardinality })`; source/target types and cardinality are enforced on every write.
+3. **Add a metric.** Register one canonical computation per metric; consumers call `query.aggregate(id, filters, principal)` or `POST /metrics/:id/aggregate`.
+4. **Add lineage.** Add nodes and edges to the `LineageGraph` (source -> transform -> object/field -> consumer) so `/lineage/impact` covers the new field.
+5. **Add an action.** Register an Action Type bound to an object type with typed params, preconditions and a policy rule. Set `agentCallable: true` only if agents may run it; every run, including dry runs that are denied, lands in the hash-chained audit log.
+6. **Add a test** in `tests/ontology-*.test.mjs`; `npm test` picks it up automatically.
+
+### Reuse in other products
+The modules under `Packages/InfinitumKit/ontology*.ts` have no app-specific imports except `ontology-seed.ts`. A sibling product supplies its own `registerXDomain()` and reuses the registry, store, lineage, actions, query engine, API and server unchanged.
