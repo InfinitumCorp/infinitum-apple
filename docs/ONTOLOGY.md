@@ -150,3 +150,23 @@ const { url } = await listenOntologyServer(server, { port: 8787 });
 ```
 
 Error codes added here: `route_not_found`, `method_not_allowed`, `unknown_tool`, `invalid_json`, `payload_too_large`, `lineage_unavailable`, `unauthenticated` (from a `resolvePrincipal` hook).
+
+## App domain seed (`ontology-seed.ts`)
+
+`seedAppOntology({ appsDir })` builds the whole stack for this product's real data model and returns
+`{ registry, store, policies, audit, actions, lineage, query, api, syncSessionLinks }`.
+
+- **Object types**: `product` (Swift `ProductConfig`, loaded from every `Apps/<name>/Product.json`),
+  `endpoint` (home, mirror, in-app host), `issuer` (Cumulus ID issuer), `appSession` (`CumulusSession`
+  facts; the bearer token is never stored, `displayName`/`profileJSON` are `pii`, `tokenFingerprint` is `secret`).
+- **Links**: `endpointOf` (endpoint -> product), `trustsIssuer` (product <-> issuer, many-to-many),
+  `sessionFor`, `issuedBy`. `syncSessionLinks()` links sessions from their properties.
+- **Metrics**: `productCount`, `analyticsProducts`, `analyticsShare`, `endpointCount`, `mirrorCount`,
+  `mirrorsPerProduct`, `activeSessions`.
+- **Actions**: `signInSession` and `signOutSession` (app role only, not agent-callable) and
+  `disableProductAnalytics` (agents may switch analytics off, never on; there is no enable action).
+- **Lineage**: `source:Product.json` -> `transform:ProductConfig.decode` -> product/endpoint/issuer;
+  `source:cumulus-id-token` -> `transform:CumulusID.parseToken` -> `appSession`; consumers `AppModel`,
+  `ProductAnalytics`, `Handoff`, `SessionStore`; metrics -> `agent:architect`.
+- **Policies** (`defaultRules()`): `admin` everything; `app` and `agent` read with `secret` hidden;
+  agents also lose `pii` on sessions. Extra rules can be passed via `options.rules`.
