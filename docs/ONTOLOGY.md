@@ -105,3 +105,68 @@ Policies apply to every read. Rows the principal can't read are not returned, ar
 There is no separate query store. Data is persisted with `ObjectStore.save()`/`load()`, and a reloaded store gives the same query results; the tests check this.
 
 Error codes: `invalid_query`, `unknown_type`, `unknown_metric`, `forbidden`, `forbidden_column`, `not_found`.
+
+## HTTP and agent surface (implemented: `Packages/InfinitumKit/ontology-api.ts`)
+
+`createOntologyApi({ query, actions, lineage?, basePath? })` turns the query engine, action registry and optional lineage graph into a transport-neutral JSON API. `createOntologyHttpServer(api, { resolvePrincipal?, maxBodyBytes?, onError? })` wraps it in a `node:http` server (GET for reads, POST with a JSON body for queries and actions) and `listenOntologyServer(server, { port?, host? })` binds it (default `127.0.0.1`, ephemeral port) and resolves `{ url, port }`.
+
+Every response uses one envelope: `{ ok: true, data }` or `{ ok: false, error: { code, message, details? } }`. A failed action call also returns the full `ActionResult` in `data` (plan and audit entry included). Errors map to HTTP statuses: `forbidden`/`forbidden_column`/`denied` 403, `unauthenticated` 401, `not_found`/`unknown_type`/`unknown_metric`/`unknown_tool`/`route_not_found` 404, `invalid_query`/`invalid_metric`/`invalid_object`/`invalid_json` 400, `method_not_allowed` 405, `conflict` 409, `payload_too_large` 413, `rejected` 422, `lineage_unavailable` 501, other ontology errors 400, anything else 500 (`internal_error`, message hidden). `errorStatus(code)` exposes the table.
+
+Routes (relative to `basePath`, default `/ontology`):
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/schema` | Everything an agent needs first: object types, link types, metrics, actions and tools |
+| GET | `/types`, `/types/:id` | Object type list / one type with its typed properties and tags |
+| GET | `/links`, `/metrics`, `/actions` | Link types, governed metrics, action types |
+| POST | `/query/search` | `SearchQuery` body -> `{ objects, total, scanned, index? }` |
+| GET | `/objects/:type/:key` | One policy-filtered object (unreadable looks like `not_found`) |
+| GET | `/objects/:type/:key/neighbours` | `?linkTypes=a,b&direction=out\|in\|both` |
+| GET | `/objects/:type/:key/traverse` | `?maxDepth=&limit=&linkTypes=&direction=` (depth capped at 6) |
+| POST | `/paths` | `{ from: {type,key}, to: {type,key}, maxDepth?, maxPaths?, linkTypes?, direction? }` |
+| POST | `/metrics/:id/aggregate` | `{ groupBy?, where? }` -> governed metric rows |
+| POST | `/actions/:id/run` | `{ params, dryRun?, expectedVersion? }` -> `ActionResult` |
+| GET | `/tools` | MCP-style tool descriptors (reads + agent-callable actions) |
+| POST | `/tools/call` | `{ name, arguments }` -> dispatches to a read tool or an action |
+| GET | `/audit` | `?limit=&objectType=&key=&actor=&action=` -> the tail of the hash-chained audit log with `total` and `head` |
+| GET | `/lineage/impact` | `?type=&property=&depth=` -> impact report (needs a lineage graph) |
+| GET | `/lineage/upstream`, `/lineage/downstream` | `?id=object:session&depth=` |
+| GET | `/lineage/history` | `?id=` -> lineage change events |
+
+Numeric primary keys are coerced from URL path segments (an `integer` key `7` is looked up as the number 7). Query strings on an in-process `api.handle({ path: "/ontology/lineage/impact?type=session" })` call are parsed too; an explicit `query` object wins over the path.
+
+**Identity.** The caller's `Principal` always comes from the transport: `ApiRequest.principal` in-process, or the `resolvePrincipal(req)` hook over HTTP (verify a bearer token there, e.g. a Cumulus ID token, and return `{ id, roles, attributes }`). It is never read from the request body. A hook that throws `OntologyError("unauthenticated", ...)` yields 401. Anonymous calls are allowed only when no `PolicyEngine` is attached to the query engine; with policies they get `forbidden`, and every read, traversal, metric and tool call is row- and column-filtered exactly as the Query Engine section describes.
+
+**Actions over this surface always run with `viaAgent: true`.** Actions with `agentCallable: false` are denied (403) on both `/actions/:id/run` and `/tools/call`, and are not listed in `/tools`. Trusted in-process services that need those actions call `ActionRegistry.run()` directly.
+
+**Agent tools.** `api.tools()` (also `GET /tools` and `/schema`) returns JSON Schema descriptors: `ontology_list_types`, `ontology_describe_type`, `ontology_search`, `ontology_get`, `ontology_neighbours`, `ontology_traverse`, `ontology_paths`, `ontology_aggregate`, `ontology_impact` (only when a lineage graph is attached), plus `ontology_action_<id>` for each non-deprecated agent-callable action. `POST /tools/call { name, arguments }` runs the tool for the transport principal; an action tool's `arguments` are the action's parameters.
+
+**HTTP adapter limits.** Bodies are capped at `maxBodyBytes` (default 1 MiB, `payload_too_large` beyond it; a declared `Content-Length` over the cap is refused before reading). Malformed JSON gives `invalid_json`. Responses are `application/json; charset=utf-8` with `cache-control: no-store` and `x-content-type-options: nosniff`. Unexpected errors go to `onError` and return a generic 500.
+
+```ts
+const api = createOntologyApi({ query, actions, lineage });
+const server = createOntologyHttpServer(api, { resolvePrincipal: verifyToken });
+const { url } = await listenOntologyServer(server, { port: 8787 });
+```
+
+Error codes added here: `route_not_found`, `method_not_allowed`, `unknown_tool`, `invalid_json`, `payload_too_large`, `lineage_unavailable`, `unauthenticated` (from a `resolvePrincipal` hook).
+
+## App domain seed (`ontology-seed.ts`)
+
+`seedAppOntology({ appsDir })` builds the whole stack for this product's real data model and returns
+`{ registry, store, policies, audit, actions, lineage, query, api, syncSessionLinks }`.
+
+- **Object types**: `product` (Swift `ProductConfig`, loaded from every `Apps/<name>/Product.json`),
+  `endpoint` (home, mirror, in-app host), `issuer` (Cumulus ID issuer), `appSession` (`CumulusSession`
+  facts; the bearer token is never stored, `displayName`/`profileJSON` are `pii`, `tokenFingerprint` is `secret`).
+- **Links**: `endpointOf` (endpoint -> product), `trustsIssuer` (product <-> issuer, many-to-many),
+  `sessionFor`, `issuedBy`. `syncSessionLinks()` links sessions from their properties.
+- **Metrics**: `productCount`, `analyticsProducts`, `analyticsShare`, `endpointCount`, `mirrorCount`,
+  `mirrorsPerProduct`, `activeSessions`.
+- **Actions**: `signInSession` and `signOutSession` (app role only, not agent-callable) and
+  `disableProductAnalytics` (agents may switch analytics off, never on; there is no enable action).
+- **Lineage**: `source:Product.json` -> `transform:ProductConfig.decode` -> product/endpoint/issuer;
+  `source:cumulus-id-token` -> `transform:CumulusID.parseToken` -> `appSession`; consumers `AppModel`,
+  `ProductAnalytics`, `Handoff`, `SessionStore`; metrics -> `agent:architect`.
+- **Policies** (`defaultRules()`): `admin` everything; `app` and `agent` read with `secret` hidden;
+  agents also lose `pii` on sessions. Extra rules can be passed via `options.rules`.
