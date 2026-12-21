@@ -255,7 +255,7 @@ export class QueryEngine {
       if (def.type === "array" || def.type === "json") continue;
       const idx = this.eqIndex(type.id, f.property);
       const values = f.op === "eq" ? [f.value] : (f.value as unknown[]);
-      const hits = values.flatMap((v) => idx.get(valueId(v)) ?? []);
+      const hits = [...new Set(values.map((v) => valueId(v)))].flatMap((id) => idx.get(id) ?? []);
       if (!candidates || hits.length < candidates.length) {
         candidates = hits;
         index = `${type.id}.${f.property}`;

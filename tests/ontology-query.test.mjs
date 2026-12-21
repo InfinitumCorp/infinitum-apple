@@ -237,3 +237,11 @@ test('ontology query: results survive a save/load round trip of the store', () =
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('ontology query: "in" filters with repeated values do not return duplicate objects', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.search({ type: 'session', where: [{ property: 'status', op: 'in', value: ['failed', 'failed', 'done'] }] });
+  assert.deepStrictEqual(keys(res), ['s1', 's2', 's4', 's5']);
+  assert.strictEqual(res.total, 4);
+});
