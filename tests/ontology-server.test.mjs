@@ -30,3 +30,17 @@ test('server: close persists to dataDir and a restart restores it', async () => 
   const b = await startAppOntologyServer({ tokens, appsDir, dataDir });
   try { assert.strictEqual(b.ontology.restored, true); } finally { await b.close(); }
 });
+
+test('server: non-Bearer schemes and oversized bodies are rejected', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const basic = await fetch(`${r.url}/ontology/types`, { headers: { authorization: 'Basic tok-admin' } });
+    assert.strictEqual(basic.status, 401);
+    const big = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json' },
+      body: JSON.stringify({ pad: 'x'.repeat(1024 * 1024 + 10) }),
+    }).catch(() => null);
+    if (big) assert.ok([400, 413].includes(big.status), `status ${big.status}`);
+  } finally { await r.close(); }
+});
