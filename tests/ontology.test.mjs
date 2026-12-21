@@ -194,6 +194,8 @@ test('Registry.fromJSON rejects malformed snapshot sections as invalid_snapshot'
     { ...base, metrics: [null] },
     { ...base, history: 'x' },
     { ...base, metrics: [{ id: 'd', kind: 'derived' }] },
+    { ...base, history: [{}] },
+    { ...base, objectTypes: [{ id: 'a', name: 'A', version: '1.0.0', schema: { x: 'string' }, deprecated: 5 }] },
   ]) {
     assert.strictEqual(codeOf(() => Registry.fromJSON(bad)), 'invalid_snapshot');
   }
