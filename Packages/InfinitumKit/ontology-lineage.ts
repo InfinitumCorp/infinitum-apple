@@ -456,7 +456,12 @@ export class LineageGraph {
     events.forEach((e, i) => {
       if (e.seq !== i + 1) throw new OntologyError("invalid_snapshot", `lineage event log is not contiguous at seq ${e.seq}`);
     });
-    g.events = events.map((e) => Object.freeze({ ...e }));
+    g.events = events.map((e) => {
+      // Copy only known fields so unvalidated extras in a snapshot never enter the audit log.
+      const ev: LineageEvent = { seq: e.seq, at: e.at, op: e.op, id: e.id };
+      if (e.actor !== undefined) ev.actor = e.actor;
+      return Object.freeze(ev);
+    });
     return g;
   }
 

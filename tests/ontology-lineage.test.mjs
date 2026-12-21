@@ -280,3 +280,10 @@ test('fromJSON rejects non-contiguous or non-numeric event seq as invalid_snapsh
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev('1')]))), 'invalid_snapshot');
   assert.strictEqual(codeOf(() => LineageGraph.fromJSON(snap([ev(1), ev(2)]))), null);
 });
+
+test('fromJSON drops unknown fields from restored events', () => {
+  const t = '2026-12-20T13:00:00.000Z';
+  const snap = { format: 'infinitum-ontology/lineage', formatVersion: 1, nodes: [], edges: [], events: [{ seq: 1, at: t, op: 'addNode', id: 'source:a', actor: 'me', injected: 'x' }] };
+  const g = LineageGraph.fromJSON(snap);
+  assert.deepStrictEqual(g.toJSON().events, [{ seq: 1, at: t, op: 'addNode', id: 'source:a', actor: 'me' }]);
+});
