@@ -277,3 +277,14 @@ test('ontology query: traverse rejects out-of-range depth and limit', () => {
     assert.strictEqual(codeOf(() => q.traverse('approval', 'a1', { limit })), 'invalid_query', `limit ${limit}`);
   }
 });
+
+test('ontology query: derived ratio over an empty filtered group does not throw or yield NaN/Infinity', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.aggregate('failureRate', { where: [{ property: 'team', op: 'eq', value: 'no-such-team' }] });
+  const rows = res.rows ?? res.groups ?? [];
+  for (const row of rows) {
+    const v = row.value;
+    assert.ok(v === null || (typeof v === 'number' && Number.isFinite(v)), `unexpected value ${v}`);
+  }
+});
