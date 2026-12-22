@@ -192,3 +192,16 @@ test('Lineage: depth limit bounds downstream hits and cycles are rejected', () =
   assert.strictEqual(codeOf(() => g.addEdge('consumer:d', 'transform:b')), 'lineage_cycle');
   assert.strictEqual(g.downstream('source:a').length, 3);
 });
+
+test('removeNode drops touching edges so impact no longer traverses them; removeEdge/removeNode on unknowns return false', () => {
+  const g = new LineageGraph({ now: clock });
+  g.addNode('source:a'); g.addNode('transform:b'); g.addNode('object:c');
+  g.addEdge('source:a', 'transform:b'); g.addEdge('transform:b', 'object:c');
+  assert.ok(g.downstream('source:a').some((h) => h.node.id === 'object:c'));
+  assert.strictEqual(g.removeNode('transform:b', 'tester'), true);
+  assert.strictEqual(g.downstream('source:a').length, 0);
+  assert.strictEqual(g.upstream('object:c').length, 0);
+  assert.strictEqual(g.listEdges().length, 0);
+  assert.strictEqual(g.removeNode('transform:b'), false);
+  assert.strictEqual(g.removeEdge('source:a', 'object:c'), false);
+});
