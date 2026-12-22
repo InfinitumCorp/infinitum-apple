@@ -245,3 +245,15 @@ test('ontology query: "in" filters with repeated values do not return duplicate 
   assert.deepStrictEqual(keys(res), ['s1', 's2', 's4', 's5']);
   assert.strictEqual(res.total, 4);
 });
+
+test('ontology query: pagination rejects non-integer limit/offset and pages do not overlap', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const bad of [{ limit: 0 }, { limit: -1 }, { limit: 1.5 }, { limit: NaN }, { limit: '2' }, { offset: 0.5 }, { offset: NaN }, { offset: '1' }]) {
+    assert.strictEqual(codeOf(() => q.search({ type: 'session', ...bad })), 'invalid_query', JSON.stringify(bad));
+  }
+  const all = keys(q.search({ type: 'session', orderBy: [{ property: 'sessionId' }] }));
+  const pages = [];
+  for (let offset = 0; offset < all.length; offset += 2) pages.push(...keys(q.search({ type: 'session', orderBy: [{ property: 'sessionId' }], limit: 2, offset })));
+  assert.deepStrictEqual(pages, all);
+});
