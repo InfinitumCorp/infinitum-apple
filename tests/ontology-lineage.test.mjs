@@ -178,7 +178,7 @@ test('Lineage: save/load round-trip is atomic and re-validated', () => {
   }
 });
 
-test('Lineage: depth limit bounds downstream hits and cycles terminate', () => {
+test('Lineage: depth limit bounds downstream hits and cycles are rejected', () => {
   const g = new LineageGraph({ now: clock });
   for (const id of ['source:a', 'transform:b', 'transform:c', 'consumer:d']) g.addNode(id);
   g.addEdge('source:a', 'transform:b');
@@ -188,9 +188,7 @@ test('Lineage: depth limit bounds downstream hits and cycles terminate', () => {
   assert.deepStrictEqual(ids(g.downstream('source:a', { depth: 1 })), ['transform:b']);
   assert.deepStrictEqual(ids(g.downstream('source:a', { depth: 2 })), ['transform:b', 'transform:c']);
   assert.strictEqual(g.downstream('source:a').length, 3);
-  // Introduce a cycle; traversal must still terminate without repeats.
-  g.addEdge('consumer:d', 'transform:b');
-  const all = ids(g.downstream('source:a'));
-  assert.strictEqual(new Set(all).size, all.length);
-  assert.ok(!all.includes('source:a'));
+  // Cycles are rejected at write time, so traversal can never loop.
+  assert.strictEqual(codeOf(() => g.addEdge('consumer:d', 'transform:b')), 'lineage_cycle');
+  assert.strictEqual(g.downstream('source:a').length, 3);
 });
