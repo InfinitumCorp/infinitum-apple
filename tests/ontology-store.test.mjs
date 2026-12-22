@@ -136,3 +136,15 @@ test('Store: save/load round-trips through a JSON file and re-validates', () => 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Store: optimistic concurrency, null-clearing patch and immutable primary key', () => {
+  const s = setup();
+  s.put('session', { sessionId: 'c1', status: 'running', costUsd: 1 });
+  assert.strictEqual(codeOf(() => s.put('session', { sessionId: 'c1', status: 'done' }, { expectedVersion: 5 })), 'conflict');
+  assert.strictEqual(codeOf(() => s.put('session', { sessionId: 'new', status: 'done' }, { expectedVersion: 1 })), 'conflict');
+  const ok = s.patch('session', 'c1', { costUsd: null }, { expectedVersion: 1 });
+  assert.strictEqual(ok.version, 2);
+  assert.ok(!('costUsd' in ok.properties));
+  assert.strictEqual(codeOf(() => s.patch('session', 'c1', { sessionId: 'other' })), 'invalid_object');
+  assert.strictEqual(s.get('session', 'c1').version, 2);
+});
