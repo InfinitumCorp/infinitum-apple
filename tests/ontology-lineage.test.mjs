@@ -205,3 +205,12 @@ test('removeNode drops touching edges so impact no longer traverses them; remove
   assert.strictEqual(g.removeNode('transform:b'), false);
   assert.strictEqual(g.removeEdge('source:a', 'object:c'), false);
 });
+
+test('syncFromRegistry is idempotent: second sync adds and removes nothing', () => {
+  const { g } = graph();
+  const before = JSON.stringify(g.listEdges().map((e) => [e.from, e.to, e.kind]).sort());
+  const res = g.syncFromRegistry();
+  assert.strictEqual(res.added, 0);
+  assert.strictEqual(res.removed, 0);
+  assert.strictEqual(JSON.stringify(g.listEdges().map((e) => [e.from, e.to, e.kind]).sort()), before);
+});
