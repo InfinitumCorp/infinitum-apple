@@ -266,3 +266,41 @@ test('agent tool descriptors expose only agent-callable actions with JSON Schema
   const cancel = tools.find((t) => t.name === 'ontology_action_cancelSession');
   assert.deepStrictEqual(cancel.inputSchema.required, ['sessionId']);
 });
+
+test('persisted audit log reloads, continues the chain, and rejects dropped or edited lines', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ont-audit-'));
+  try {
+    const path = join(dir, 'audit.jsonl');
+    const a = new AuditLog({ path, now: clock });
+    const base = { actor: 'root', action: 'x', objectType: 'session', key: 's1', outcome: 'ok' };
+    a.append(base); a.append(base); a.append(base);
+    const b = new AuditLog({ path, now: clock });
+    assert.strictEqual(b.head(), a.head());
+    const e4 = b.append(base);
+    assert.strictEqual(e4.seq, 4);
+    assert.strictEqual(e4.prevHash, a.head());
+    assert.deepStrictEqual(new AuditLog({ path, now: clock }).verify(), []);
+
+    const lines = readFileSync(path, 'utf8').split('\n').filter(Boolean);
+    writeFileSync(path, lines.slice(1).join('\n') + '\n');
+    assert.throws(() => new AuditLog({ path }), (e) => e instanceof OntologyError && e.code === 'audit_corrupt');
+    writeFileSync(path, lines.map((l, i) => (i === 1 ? l.replace('"ok"', '"denied"') : l)).join('\n') + '\n');
+    assert.throws(() => new AuditLog({ path }), (e) => e instanceof OntologyError && e.code === 'audit_corrupt');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('failed precondition leaves the object untouched and is audited, including under dry run', () => {
+  const { actions, store, audit } = setup();
+  assert.ok(actions.run('startSession', { sessionId: 'p1', team: 'core' }, alice).ok);
+  assert.ok(actions.run('cancelSession', { sessionId: 'p1' }, alice).ok);
+  const before = JSON.stringify(store.toJSON());
+  const entries = audit.list({ key: 'p1' }).length;
+  for (const opts of [undefined, { dryRun: true }]) {
+    const res = actions.run('cancelSession', { sessionId: 'p1' }, alice, opts);
+    assert.strictEqual(res.ok, false);
+    assert.strictEqual(store.get('session', 'p1').properties.status, 'cancelled');
+  }
+  assert.strictEqual(JSON.stringify(store.toJSON()), before);
+  assert.ok(audit.list({ key: 'p1' }).length > entries);
+  assert.deepStrictEqual(audit.verify(), []);
+});

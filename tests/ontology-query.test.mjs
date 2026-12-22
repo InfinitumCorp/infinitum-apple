@@ -266,3 +266,14 @@ test('ontology query: empty "in" list matches nothing; unknown filter property i
   assert.deepStrictEqual(keys(res), []);
   assert.ok(codeOf(() => q.search({ type: 'session', where: [{ property: 'nope', op: 'eq', value: 1 }] })));
 });
+
+test('ontology query: traverse rejects out-of-range depth and limit', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const maxDepth of [0, -1, 1.5, MAX_DEPTH + 1]) {
+    assert.strictEqual(codeOf(() => q.traverse('approval', 'a1', { maxDepth })), 'invalid_query', `maxDepth ${maxDepth}`);
+  }
+  for (const limit of [0, -3, 2.5]) {
+    assert.strictEqual(codeOf(() => q.traverse('approval', 'a1', { limit })), 'invalid_query', `limit ${limit}`);
+  }
+});
