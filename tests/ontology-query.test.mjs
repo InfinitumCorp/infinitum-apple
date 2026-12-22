@@ -257,3 +257,12 @@ test('ontology query: pagination rejects non-integer limit/offset and pages do n
   for (let offset = 0; offset < all.length; offset += 2) pages.push(...keys(q.search({ type: 'session', orderBy: [{ property: 'sessionId' }], limit: 2, offset })));
   assert.deepStrictEqual(pages, all);
 });
+
+test('ontology query: empty "in" list matches nothing; unknown filter property is rejected', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.search({ type: 'session', where: [{ property: 'status', op: 'in', value: [] }] });
+  assert.strictEqual(res.total, 0);
+  assert.deepStrictEqual(keys(res), []);
+  assert.ok(codeOf(() => q.search({ type: 'session', where: [{ property: 'nope', op: 'eq', value: 1 }] })));
+});
