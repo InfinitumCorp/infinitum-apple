@@ -123,3 +123,10 @@ test('seed: persistence round-trip of the seeded store', () => {
   assert.ok(existsSync(join(dir, 'store.json')));
   assert.ok(JSON.parse(readFileSync(join(dir, 'store.json'), 'utf8')));
 });
+
+test('seed: seeding twice with the same clock yields identical object counts per type', () => {
+  const a = seedAppOntology({ appsDir, now: () => new Date(Date.UTC(2026, 11, 22, 1, 0, 0)) });
+  const b = seedAppOntology({ appsDir, now: () => new Date(Date.UTC(2026, 11, 22, 1, 0, 0)) });
+  assert.strictEqual(a.store.count('product'), b.store.count('product'));
+  assert.deepStrictEqual(a.store.get('product', 'scalvs'), b.store.get('product', 'scalvs'));
+});
