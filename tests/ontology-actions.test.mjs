@@ -288,3 +288,19 @@ test('persisted audit log reloads, continues the chain, and rejects dropped or e
     assert.throws(() => new AuditLog({ path }), (e) => e instanceof OntologyError && e.code === 'audit_corrupt');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('failed precondition leaves the object untouched and is audited, including under dry run', () => {
+  const { actions, store, audit } = setup();
+  assert.ok(actions.run('startSession', { sessionId: 'p1', team: 'core' }, alice).ok);
+  assert.ok(actions.run('cancelSession', { sessionId: 'p1' }, alice).ok);
+  const before = JSON.stringify(store.toJSON());
+  const entries = audit.list({ key: 'p1' }).length;
+  for (const opts of [undefined, { dryRun: true }]) {
+    const res = actions.run('cancelSession', { sessionId: 'p1' }, alice, opts);
+    assert.strictEqual(res.ok, false);
+    assert.strictEqual(store.get('session', 'p1').properties.status, 'cancelled');
+  }
+  assert.strictEqual(JSON.stringify(store.toJSON()), before);
+  assert.ok(audit.list({ key: 'p1' }).length > entries);
+  assert.deepStrictEqual(audit.verify(), []);
+});
