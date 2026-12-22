@@ -664,3 +664,13 @@ test('ontology API: tool calls enforce traversal depth bounds and reject bad arg
   const ok = post(api, '/ontology/tools/call', { name: 'ontology_traverse', arguments: { type: 'session', key: 's1', maxDepth: 1 } }, { principal: alice });
   assert.strictEqual(ok.status, 200);
 });
+
+test('api: malformed percent-encoding is a 400 and encoded slashes stay inside one key', () => {
+  const { api } = setup();
+  let res = get(api, '/ontology/objects/session/%E0%A4%A', { principal: admin });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(errorOf(res), 'invalid_query');
+  res = get(api, '/ontology/objects/session/..%2F..%2Fschema', { principal: admin });
+  assert.strictEqual(res.status, 404);
+  assert.strictEqual(errorOf(res), 'not_found');
+});
