@@ -44,3 +44,17 @@ test('server: non-Bearer schemes and oversized bodies are rejected', async () =>
     if (big) assert.ok([400, 413].includes(big.status), `status ${big.status}`);
   } finally { await r.close(); }
 });
+
+test('server: wrong HTTP method on a route yields 405 and unknown route 404', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = { authorization: 'Bearer tok-admin' };
+    const del = await fetch(`${r.url}/ontology/types`, { method: 'DELETE', headers: h });
+    assert.strictEqual(del.status, 405);
+    const post = await fetch(`${r.url}/ontology/types`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
+    assert.strictEqual(post.status, 405);
+    assert.strictEqual((await post.json()).ok, false);
+    const nf = await fetch(`${r.url}/ontology/no-such-route`, { headers: h });
+    assert.strictEqual(nf.status, 404);
+  } finally { await r.close(); }
+});
