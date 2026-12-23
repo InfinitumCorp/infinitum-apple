@@ -316,3 +316,17 @@ test('ontology query: ne, lt/lte and exists:false are mutually consistent with t
   assert.ok(lt1.every((k) => lte1.includes(k)));
   assert.ok(lte1.every((k) => withCost.includes(k)));
 });
+
+test('ontology query: offset/limit paginate consistently and total ignores the page window', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const base = { type: 'session', orderBy: [{ property: 'sessionId' }] };
+  const full = q.search(base);
+  const p1 = q.search({ ...base, limit: 2, offset: 0 });
+  const p2 = q.search({ ...base, limit: 2, offset: 2 });
+  const p3 = q.search({ ...base, limit: 2, offset: 4 });
+  assert.strictEqual(p1.total, full.total);
+  assert.strictEqual(p3.total, full.total);
+  assert.deepStrictEqual([...keys(p1), ...keys(p2), ...keys(p3)], keys(full));
+  assert.deepStrictEqual(keys(q.search({ ...base, offset: 100 })), []);
+});
