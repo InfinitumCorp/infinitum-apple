@@ -248,3 +248,15 @@ test('lineageId helpers build canonical ids', () => {
   assert.strictEqual(lineageId.metric('m'), 'metric:m');
   assert.strictEqual(lineageId.of('source', 'db'), 'source:db');
 });
+
+test('addNode rejects non-string metadata and updates keep createdAt, description and metadata', () => {
+  const g = new LineageGraph({ now: clock });
+  assert.equal(codeOf(() => g.addNode('source:X', { metadata: { a: 1 } })), 'invalid_lineage');
+  const first = g.addNode('source:X', { description: 'desc', metadata: { k: 'v' } });
+  const second = g.addNode('source:X', { owner: 'team' });
+  assert.equal(second.createdAt, first.createdAt);
+  assert.notEqual(second.updatedAt, first.updatedAt);
+  assert.equal(second.description, 'desc');
+  assert.equal(second.owner, 'team');
+  assert.deepEqual({ ...second.metadata }, { k: 'v' });
+});
