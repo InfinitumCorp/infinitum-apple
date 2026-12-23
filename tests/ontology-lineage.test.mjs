@@ -226,3 +226,8 @@ test('Lineage: downstream/upstream depth limit bounds distance and shortens resu
   assert.ok(upOne.every((h) => h.distance <= 1));
   assert.ok(upOne.some((h) => h.node.id === 'transform:sessionImport'));
 });
+
+test('removeEdge returns false for a non-existent edge', () => {
+  const { g } = graph();
+  assert.strictEqual(g.removeEdge('nope:a', 'nope:b'), false);
+});

@@ -185,3 +185,16 @@ test('Registry: snapshot round-trip through JSON keeps types, links, metrics, de
   assert.ok(back.describeObjectType('run').deprecated);
   assert.strictEqual(codeOf(() => Registry.fromJSON({ format: 'other' })), 'invalid_snapshot');
 });
+
+test('deprecateObjectType: needs reason, known replacement; hidden from default list', () => {
+  const r = new Registry({ now: fixed });
+  r.registerObjectType(session());
+  r.registerObjectType(session({ id: 'session2', displayName: 'Session v2' }));
+  assert.throws(() => r.deprecateObjectType('session', ''), (e) => e.code === 'invalid_deprecation');
+  assert.throws(() => r.deprecateObjectType('session', 'old', 'nope'), (e) => e.code === 'unknown_object_type');
+  assert.throws(() => r.deprecateObjectType('missing', 'old'), (e) => e.code === 'unknown_object_type');
+  r.deprecateObjectType('session', 'superseded', 'session2');
+  assert.deepStrictEqual(r.listObjectTypes().map((t) => t.id), ['session2']);
+  assert.strictEqual(r.listObjectTypes({ includeDeprecated: true }).length, 2);
+  assert.strictEqual(r.describeObjectType('session').deprecated.replacedBy, 'session2');
+});

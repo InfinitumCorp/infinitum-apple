@@ -130,3 +130,28 @@ test('seed: seeding twice with the same clock yields identical object counts per
   assert.strictEqual(a.store.count('product'), b.store.count('product'));
   assert.deepStrictEqual(a.store.get('product', 'scalvs'), b.store.get('product', 'scalvs'));
 });
+
+test('seed: loadProductConfigs tolerates a missing dir and skips folders without Product.json', async () => {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  assert.deepStrictEqual(loadProductConfigs(join(tmpdir(), 'no-such-apps-dir-xyz')), []);
+  const dir = mkdtempSync(join(tmpdir(), 'apps-'));
+  mkdirSync(join(dir, 'Empty'));
+  mkdirSync(join(dir, 'Real'));
+  writeFileSync(join(dir, 'Real', 'Product.json'), JSON.stringify({ name: 'X' }));
+  const out = loadProductConfigs(dir);
+  assert.strictEqual(out.length, 1);
+  assert.strictEqual(out[0].name, 'X');
+});
+
+test('seed: persist throws without dataDir and restored flag reflects dataDir state', () => {
+  const fresh = seedAppOntology({ appsDir });
+  assert.strictEqual(fresh.restored, false);
+  assert.throws(() => fresh.persist());
+  const dir = mkdtempSync(join(tmpdir(), 'onto-'));
+  const first = seedAppOntology({ appsDir, dataDir: dir });
+  assert.strictEqual(first.restored, false);
+  first.persist();
+  const second = seedAppOntology({ appsDir, dataDir: dir });
+  assert.strictEqual(second.restored, true);
+  assert.strictEqual(second.store.count('product'), first.store.count('product'));
+});
