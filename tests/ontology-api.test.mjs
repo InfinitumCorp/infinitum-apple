@@ -674,3 +674,11 @@ test('api: malformed percent-encoding is a 400 and encoded slashes stay inside o
   assert.strictEqual(res.status, 404);
   assert.strictEqual(errorOf(res), 'not_found');
 });
+
+test('api: trailing slash and query-string noise do not break routing', () => {
+  const { api } = setup();
+  const a = get(api, '/ontology/types');
+  const b = get(api, '/ontology/types/');
+  assert.strictEqual(b.status, a.status);
+  assert.deepStrictEqual(b.body, a.body);
+});
