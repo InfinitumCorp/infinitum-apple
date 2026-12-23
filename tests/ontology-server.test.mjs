@@ -58,3 +58,14 @@ test('server: wrong HTTP method on a route yields 405 and unknown route 404', as
     assert.strictEqual(nf.status, 404);
   } finally { await r.close(); }
 });
+
+test('server: bearer scheme is case-insensitive, but Basic and multi-token headers are rejected', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = (v) => fetch(`${r.url}/ontology/types`, { headers: { authorization: v } });
+    assert.strictEqual((await h('bearer tok-admin')).status, 200);
+    assert.strictEqual((await h('Basic tok-admin')).status, 401);
+    assert.strictEqual((await h('Bearer tok-admin extra')).status, 401);
+    assert.strictEqual((await h('Bearer ')).status, 401);
+  } finally { await r.close(); }
+});
