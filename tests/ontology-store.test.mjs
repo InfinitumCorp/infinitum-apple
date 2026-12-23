@@ -148,3 +148,16 @@ test('Store: optimistic concurrency, null-clearing patch and immutable primary k
   assert.strictEqual(codeOf(() => s.patch('session', 'c1', { sessionId: 'other' })), 'invalid_object');
   assert.strictEqual(s.get('session', 'c1').version, 2);
 });
+
+test('Store: failed writes do not bump revision; patch honours expectedVersion', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's9', status: 'running' });
+  const rev = s.revision;
+  assert.strictEqual(codeOf(() => s.put('session', { sessionId: 's9', status: 'bogus' })), 'invalid_object');
+  assert.strictEqual(codeOf(() => s.patch('session', 's9', { status: 'done' }, { expectedVersion: 7 })), 'conflict');
+  assert.strictEqual(s.revision, rev);
+  assert.strictEqual(s.get('session', 's9').version, 1);
+  const ok = s.patch('session', 's9', { status: 'done' }, { expectedVersion: 1 });
+  assert.strictEqual(ok.version, 2);
+  assert.ok(s.revision > rev);
+});

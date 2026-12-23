@@ -205,3 +205,24 @@ test('removeNode drops touching edges so impact no longer traverses them; remove
   assert.strictEqual(g.removeNode('transform:b'), false);
   assert.strictEqual(g.removeEdge('source:a', 'object:c'), false);
 });
+
+test('syncFromRegistry is idempotent: second sync adds and removes nothing', () => {
+  const { g } = graph();
+  const before = JSON.stringify(g.listEdges().map((e) => [e.from, e.to, e.kind]).sort());
+  const res = g.syncFromRegistry();
+  assert.strictEqual(res.added, 0);
+  assert.strictEqual(res.removed, 0);
+  assert.strictEqual(JSON.stringify(g.listEdges().map((e) => [e.from, e.to, e.kind]).sort()), before);
+});
+
+test('Lineage: downstream/upstream depth limit bounds distance and shortens results', () => {
+  const { g } = graph();
+  const all = g.downstream('source:SessionStore');
+  const one = g.downstream('source:SessionStore', { depth: 1 });
+  assert.ok(all.length > one.length);
+  assert.ok(one.every((h) => h.distance === 1));
+  assert.ok(all.every((h, i) => i === 0 || h.distance >= all[i - 1].distance), 'nearest first');
+  const upOne = g.upstream('field:session.costUsd', { depth: 1 });
+  assert.ok(upOne.every((h) => h.distance <= 1));
+  assert.ok(upOne.some((h) => h.node.id === 'transform:sessionImport'));
+});

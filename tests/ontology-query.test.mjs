@@ -277,3 +277,42 @@ test('ontology query: traverse rejects out-of-range depth and limit', () => {
     assert.strictEqual(codeOf(() => q.traverse('approval', 'a1', { limit })), 'invalid_query', `limit ${limit}`);
   }
 });
+
+test('ontology query: derived ratio over an empty filtered group does not throw or yield NaN/Infinity', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const res = q.aggregate('failureRate', { where: [{ property: 'team', op: 'eq', value: 'no-such-team' }] });
+  const rows = res.rows ?? res.groups ?? [];
+  for (const row of rows) {
+    const v = row.value;
+    assert.ok(v === null || (typeof v === 'number' && Number.isFinite(v)), `unexpected value ${v}`);
+  }
+});
+
+test('ontology query: multi-key orderBy applies secondary key and descending direction', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  // team asc (core, labs), then costUsd desc within team (rows with a cost only).
+  assert.deepStrictEqual(
+    keys(q.search({ type: 'session', where: [{ property: 'costUsd', op: 'exists', value: true }], orderBy: [{ property: 'team' }, { property: 'costUsd', direction: 'desc' }] })),
+    ['s1', 's2', 's3', 's4'],
+  );
+});
+
+test('ontology query: ne, lt/lte and exists:false are mutually consistent with their complements', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const ids = (where) => keys(q.search({ type: 'session', where, orderBy: [{ property: 'sessionId' }] }));
+  const all = ids([]);
+  const eqDone = ids([{ property: 'status', op: 'eq', value: 'done' }]);
+  const neDone = ids([{ property: 'status', op: 'ne', value: 'done' }]);
+  assert.deepStrictEqual([...eqDone, ...neDone].sort(), [...all].sort());
+  assert.ok(eqDone.every((k) => !neDone.includes(k)));
+  const withCost = ids([{ property: 'costUsd', op: 'exists', value: true }]);
+  const noCost = ids([{ property: 'costUsd', op: 'exists', value: false }]);
+  assert.deepStrictEqual([...withCost, ...noCost].sort(), [...all].sort());
+  const lt1 = ids([{ property: 'costUsd', op: 'lt', value: 1 }]);
+  const lte1 = ids([{ property: 'costUsd', op: 'lte', value: 1 }]);
+  assert.ok(lt1.every((k) => lte1.includes(k)));
+  assert.ok(lte1.every((k) => withCost.includes(k)));
+});
