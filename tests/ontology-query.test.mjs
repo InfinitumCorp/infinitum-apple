@@ -330,3 +330,10 @@ test('ontology query: offset/limit paginate consistently and total ignores the p
   assert.deepStrictEqual([...keys(p1), ...keys(p2), ...keys(p3)], keys(full));
   assert.deepStrictEqual(keys(q.search({ ...base, offset: 100 })), []);
 });
+
+test('ontology query: aggregate of an unknown metric and groupBy of an unknown property are rejected', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.aggregate('noSuchMetric')) !== null);
+  assert.ok(codeOf(() => q.aggregate('sessionCount', { groupBy: ['colour'] })) !== null);
+});
