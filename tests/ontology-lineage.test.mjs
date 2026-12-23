@@ -241,3 +241,10 @@ test('addEdge refuses self-loops and cycles', () => {
   assert.ok(codeOf(() => g.addEdge('source:B', 'source:A', 'feeds')));
   assert.strictEqual(g.listEdges().length, 1);
 });
+
+test('lineageId helpers build canonical ids', () => {
+  assert.strictEqual(lineageId.object('session'), 'object:session');
+  assert.strictEqual(lineageId.field('session', 'status'), 'field:session.status');
+  assert.strictEqual(lineageId.metric('m'), 'metric:m');
+  assert.strictEqual(lineageId.of('source', 'db'), 'source:db');
+});
