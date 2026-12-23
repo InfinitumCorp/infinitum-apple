@@ -311,3 +311,7 @@ test('matchesFilters: in requires an array and matches membership', () => {
   assert.ok(!matchesFilters({ s: 'done' }, [{ property: 's', op: 'in', value: 'done' }]));
   assert.ok(!matchesFilters({}, [{ property: 's', op: 'in', value: ['done'] }]));
 });
+
+test('canonicalJSON is independent of key insertion order', () => {
+  assert.strictEqual(canonicalJSON({ b: 1, a: { d: 2, c: [1, { z: 1, y: 2 }] } }), canonicalJSON({ a: { c: [1, { y: 2, z: 1 }], d: 2 }, b: 1 }));
+});
