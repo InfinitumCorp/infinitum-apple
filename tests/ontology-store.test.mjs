@@ -180,3 +180,15 @@ test('Store: unlinking a missing link returns false and leaves revision unchange
   assert.strictEqual(s.unlink('pairedWith', 'nope-a', 'nope-b'), false);
   assert.strictEqual(s.revision, before);
 });
+
+test('Store: linksOfObject sees links from both ends and unlink removes them', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  s.put('approval', { id: 'a1', tool: 'shell' });
+  s.link('requests', 's1', 'a1');
+  assert.strictEqual(s.linksOfObject('session', 's1').length, 1);
+  assert.strictEqual(s.linksOfObject('approval', 'a1').length, 1);
+  assert.strictEqual(s.unlink('requests', 's1', 'a1'), true);
+  assert.strictEqual(s.linksOfObject('session', 's1').length, 0);
+  assert.strictEqual(s.allLinks().length, 0);
+});
