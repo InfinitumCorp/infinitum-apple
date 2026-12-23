@@ -198,3 +198,15 @@ test('deprecateObjectType: needs reason, known replacement; hidden from default 
   assert.strictEqual(r.listObjectTypes({ includeDeprecated: true }).length, 2);
   assert.strictEqual(r.describeObjectType('session').deprecated.replacedBy, 'session2');
 });
+
+test('checkValue: arrays, timestamps, null and required handling', () => {
+  assert.strictEqual(checkValue('a', { type: 'array', items: 'integer' }, [1, 2]), null);
+  assert.strictEqual(checkValue('a', { type: 'array', items: 'integer' }, [1, 1.5]), '"a" items must be integer');
+  assert.strictEqual(checkValue('a', { type: 'array', items: 'string' }, 'x'), '"a" must be an array');
+  assert.strictEqual(checkValue('t', { type: 'timestamp' }, '2026-12-20T11:40:00Z'), null);
+  assert.strictEqual(checkValue('t', { type: 'timestamp' }, 'yesterday'), '"t" must be timestamp');
+  assert.strictEqual(checkValue('r', { type: 'string', required: true }, undefined), '"r" is required');
+  assert.strictEqual(checkValue('r', { type: 'string', required: true }, null), '"r" may not be null');
+  assert.strictEqual(checkValue('r', { type: 'string', required: true, nullable: true }, null), null);
+  assert.strictEqual(checkValue('n', { type: 'number' }, NaN), '"n" must be number');
+});
