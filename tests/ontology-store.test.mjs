@@ -161,3 +161,15 @@ test('Store: failed writes do not bump revision; patch honours expectedVersion',
   assert.strictEqual(ok.version, 2);
   assert.ok(s.revision > rev);
 });
+
+test('Store: count/list filter by type and get on missing key is undefined', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  s.put('session', { sessionId: 's2', status: 'done' });
+  s.put('device', { id: 'd1' });
+  assert.equal(s.count(), 3);
+  assert.equal(s.count('session'), 2);
+  assert.equal(s.list('device').length, 1);
+  assert.equal(s.get('session', 'nope'), undefined);
+  assert.equal(s.count('approval'), 0);
+});
