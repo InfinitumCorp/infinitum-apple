@@ -173,3 +173,10 @@ test('Store: count/list filter by type and get on missing key is undefined', () 
   assert.equal(s.get('session', 'nope'), undefined);
   assert.equal(s.count('approval'), 0);
 });
+
+test('Store: unlinking a missing link returns false and leaves revision unchanged', () => {
+  const s = setup();
+  const before = s.revision;
+  assert.strictEqual(s.unlink('pairedWith', 'nope-a', 'nope-b'), false);
+  assert.strictEqual(s.revision, before);
+});
