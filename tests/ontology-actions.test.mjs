@@ -304,3 +304,10 @@ test('failed precondition leaves the object untouched and is audited, including 
   assert.ok(audit.list({ key: 'p1' }).length > entries);
   assert.deepStrictEqual(audit.verify(), []);
 });
+
+test('matchesFilters: in requires an array and matches membership', () => {
+  assert.ok(matchesFilters({ s: 'done' }, [{ property: 's', op: 'in', value: ['done', 'failed'] }]));
+  assert.ok(!matchesFilters({ s: 'running' }, [{ property: 's', op: 'in', value: ['done', 'failed'] }]));
+  assert.ok(!matchesFilters({ s: 'done' }, [{ property: 's', op: 'in', value: 'done' }]));
+  assert.ok(!matchesFilters({}, [{ property: 's', op: 'in', value: ['done'] }]));
+});
