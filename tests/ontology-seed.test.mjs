@@ -142,3 +142,16 @@ test('seed: loadProductConfigs tolerates a missing dir and skips folders without
   assert.strictEqual(out.length, 1);
   assert.strictEqual(out[0].name, 'X');
 });
+
+test('seed: persist throws without dataDir and restored flag reflects dataDir state', () => {
+  const fresh = seedAppOntology({ appsDir });
+  assert.strictEqual(fresh.restored, false);
+  assert.throws(() => fresh.persist());
+  const dir = mkdtempSync(join(tmpdir(), 'onto-'));
+  const first = seedAppOntology({ appsDir, dataDir: dir });
+  assert.strictEqual(first.restored, false);
+  first.persist();
+  const second = seedAppOntology({ appsDir, dataDir: dir });
+  assert.strictEqual(second.restored, true);
+  assert.strictEqual(second.store.count('product'), first.store.count('product'));
+});
