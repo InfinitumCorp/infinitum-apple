@@ -231,3 +231,13 @@ test('removeEdge returns false for a non-existent edge', () => {
   const { g } = graph();
   assert.strictEqual(g.removeEdge('nope:a', 'nope:b'), false);
 });
+
+test('addEdge refuses self-loops and cycles', () => {
+  const g = new LineageGraph({ now: clock });
+  g.addNode('source:A');
+  g.addNode('source:B');
+  g.addEdge('source:A', 'source:B', 'feeds');
+  assert.ok(codeOf(() => g.addEdge('source:A', 'source:A', 'feeds')));
+  assert.ok(codeOf(() => g.addEdge('source:B', 'source:A', 'feeds')));
+  assert.strictEqual(g.listEdges().length, 1);
+});
