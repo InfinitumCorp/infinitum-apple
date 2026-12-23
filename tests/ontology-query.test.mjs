@@ -298,3 +298,21 @@ test('ontology query: multi-key orderBy applies secondary key and descending dir
     ['s1', 's2', 's3', 's4'],
   );
 });
+
+test('ontology query: ne, lt/lte and exists:false are mutually consistent with their complements', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const ids = (where) => keys(q.search({ type: 'session', where, orderBy: [{ property: 'sessionId' }] }));
+  const all = ids([]);
+  const eqDone = ids([{ property: 'status', op: 'eq', value: 'done' }]);
+  const neDone = ids([{ property: 'status', op: 'ne', value: 'done' }]);
+  assert.deepStrictEqual([...eqDone, ...neDone].sort(), [...all].sort());
+  assert.ok(eqDone.every((k) => !neDone.includes(k)));
+  const withCost = ids([{ property: 'costUsd', op: 'exists', value: true }]);
+  const noCost = ids([{ property: 'costUsd', op: 'exists', value: false }]);
+  assert.deepStrictEqual([...withCost, ...noCost].sort(), [...all].sort());
+  const lt1 = ids([{ property: 'costUsd', op: 'lt', value: 1 }]);
+  const lte1 = ids([{ property: 'costUsd', op: 'lte', value: 1 }]);
+  assert.ok(lt1.every((k) => lte1.includes(k)));
+  assert.ok(lte1.every((k) => withCost.includes(k)));
+});
