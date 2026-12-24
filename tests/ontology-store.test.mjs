@@ -203,3 +203,15 @@ test('patch with stale expectedVersion is rejected and count reflects objects', 
   assert.strictEqual(s.get('session', 'a').properties.status, 'done');
   assert.strictEqual(s.count('session'), 1);
 });
+
+test('toJSON/fromJSON round-trips objects and links; bad format rejected', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  s.put('approval', { id: 'a1', tool: 'shell' });
+  s.link('requests', 's1', 'a1');
+  const r = ObjectStore.fromJSON(JSON.parse(JSON.stringify(s.toJSON())));
+  assert.strictEqual(r.count('session'), 1);
+  assert.strictEqual(r.get('session', 's1').properties.status, 'running');
+  assert.strictEqual(r.allLinks().length, 1);
+  assert.strictEqual(codeOf(() => ObjectStore.fromJSON({ format: 'nope' })), 'invalid_snapshot');
+});
