@@ -337,3 +337,9 @@ test('ontology query: aggregate of an unknown metric and groupBy of an unknown p
   assert.ok(codeOf(() => q.aggregate('noSuchMetric')) !== null);
   assert.ok(codeOf(() => q.aggregate('sessionCount', { groupBy: ['colour'] })) !== null);
 });
+
+test('ontology query: search on an unknown type is rejected', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.search({ type: 'noSuchType' })) !== null);
+});
