@@ -343,3 +343,11 @@ test('ontology query: search on an unknown type is rejected', () => {
   const q = new QueryEngine(s);
   assert.ok(codeOf(() => q.search({ type: 'noSuchType' })) !== null);
 });
+
+test('ontology query: traverse with a link-type filter never crosses other link types', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const reach = q.traverse('device', 'pad1', { linkTypes: ['pairedWith'], maxDepth: 3 });
+  assert.deepStrictEqual(reach.map((x) => `${x.depth}:${x.object.key}`).sort(), ['1:phone1', '2:mac1']);
+  assert.ok(reach.every((x) => x.via.steps.every((st) => st.linkType === 'pairedWith')));
+});
