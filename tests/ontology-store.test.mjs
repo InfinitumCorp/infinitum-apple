@@ -192,3 +192,14 @@ test('Store: linksOfObject sees links from both ends and unlink removes them', (
   assert.strictEqual(s.linksOfObject('session', 's1').length, 0);
   assert.strictEqual(s.allLinks().length, 0);
 });
+
+test('patch with stale expectedVersion is rejected and count reflects objects', () => {
+  const s = setup();
+  s.put('session', { sessionId: 'a', status: 'running' });
+  s.patch('session', 'a', { status: 'done' }, { expectedVersion: 1 });
+  let threw = false;
+  try { s.patch('session', 'a', { status: 'failed' }, { expectedVersion: 1 }); } catch (e) { threw = true; assert.ok(e instanceof OntologyError); }
+  assert.ok(threw);
+  assert.strictEqual(s.get('session', 'a').properties.status, 'done');
+  assert.strictEqual(s.count('session'), 1);
+});
