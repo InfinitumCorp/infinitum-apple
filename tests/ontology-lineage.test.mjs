@@ -260,3 +260,14 @@ test('addNode rejects non-string metadata and updates keep createdAt, descriptio
   assert.equal(second.owner, 'team');
   assert.deepEqual({ ...second.metadata }, { k: 'v' });
 });
+
+test('removeNode drops its edges and reports false for unknown ids', () => {
+  const g = new LineageGraph({ now: clock });
+  for (const n of ['source:A', 'source:B', 'source:C']) g.addNode(n);
+  g.addEdge('source:A', 'source:B');
+  g.addEdge('source:B', 'source:C');
+  assert.equal(g.removeNode('source:B'), true);
+  assert.equal(g.removeNode('source:B'), false);
+  assert.equal(g.listEdges().length, 0);
+  assert.deepEqual(g.downstream('source:A'), []);
+});
