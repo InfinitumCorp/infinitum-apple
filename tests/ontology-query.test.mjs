@@ -351,3 +351,12 @@ test('ontology query: traverse with a link-type filter never crosses other link 
   assert.deepStrictEqual(reach.map((x) => `${x.depth}:${x.object.key}`).sort(), ['1:phone1', '2:mac1']);
   assert.ok(reach.every((x) => x.via.steps.every((st) => st.linkType === 'pairedWith')));
 });
+
+test('ontology query: out-of-range limit and traverse depth are rejected', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.search({ type: 'session', limit: 0 })) !== null);
+  assert.ok(codeOf(() => q.search({ type: 'session', limit: 1001 })) !== null);
+  assert.ok(codeOf(() => q.traverse('device', 'pad1', { maxDepth: MAX_DEPTH + 1 })) !== null);
+  assert.ok(codeOf(() => q.traverse('device', 'pad1', { maxDepth: 0 })) !== null);
+});
