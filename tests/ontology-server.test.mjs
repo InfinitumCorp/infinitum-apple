@@ -69,3 +69,12 @@ test('server: bearer scheme is case-insensitive, but Basic and multi-token heade
     assert.strictEqual((await h('Bearer ')).status, 401);
   } finally { await r.close(); }
 });
+
+test('server: unknown route returns a non-2xx error envelope for authenticated callers', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const res = await get(`${r.url}/ontology/does-not-exist`, 'tok-admin');
+    assert.ok(res.status >= 400 && res.status < 500);
+    assert.strictEqual((await res.json()).ok, false);
+  } finally { await r.close(); }
+});

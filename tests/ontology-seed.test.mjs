@@ -155,3 +155,16 @@ test('seed: persist throws without dataDir and restored flag reflects dataDir st
   assert.strictEqual(second.restored, true);
   assert.strictEqual(second.store.count('product'), first.store.count('product'));
 });
+
+test('seed: defaultRules has unique ids, only admins hold wildcard, and agents never get write actions beyond analytics disable', async () => {
+  const { defaultRules } = await import('../Packages/InfinitumKit/ontology-seed.ts');
+  const rules = defaultRules();
+  const ids = rules.map((r) => r.id);
+  assert.strictEqual(new Set(ids).size, ids.length);
+  for (const r of rules) {
+    if (r.operations.includes('*')) assert.deepStrictEqual(r.roles, ['admin']);
+    if (r.roles.includes('agent')) {
+      for (const op of r.operations) assert.ok(op === 'read' || op === 'action:disableProductAnalytics', op);
+    }
+  }
+});
