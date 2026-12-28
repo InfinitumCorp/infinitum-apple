@@ -110,3 +110,21 @@ test('server: success, 401 and 404 responses all carry no-store/nosniff headers 
     }
   } finally { await r.close(); }
 });
+
+test('server: a principal or roles smuggled in the request body never overrides the bearer identity', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const baseline = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-agent', 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'nonexistent-type-xyz' }),
+    });
+    const spoof = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-agent', 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'nonexistent-type-xyz', principal: { id: 'root', roles: ['admin'] }, roles: ['admin'] }),
+    });
+    assert.strictEqual(spoof.status, baseline.status);
+    assert.deepStrictEqual(await spoof.json(), await baseline.json());
+  } finally { await r.close(); }
+});
