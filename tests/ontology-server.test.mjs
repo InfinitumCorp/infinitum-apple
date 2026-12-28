@@ -128,3 +128,26 @@ test('server: a principal or roles smuggled in the request body never overrides 
     assert.deepStrictEqual(await spoof.json(), await baseline.json());
   } finally { await r.close(); }
 });
+
+test('server: a body over the 1 MiB cap gets a 413 envelope, a body under it is processed, and the server keeps serving', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const post = (body) => fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json' },
+      body,
+    });
+    let big;
+    try { big = await post(JSON.stringify({ pad: 'x'.repeat(1024 * 1024 + 10) })); } catch { big = null; }
+    // The server may either answer 413 or drop the socket once the cap is hit; it must never accept.
+    if (big) {
+      assert.strictEqual(big.status, 413);
+      const env = await big.json();
+      assert.strictEqual(env.ok, false);
+    }
+    const small = await post(JSON.stringify({ pad: 'x'.repeat(1000) }));
+    assert.notStrictEqual(small.status, 413);
+    const after = await get(`${r.url}/ontology/types`, 'tok-admin');
+    assert.strictEqual(after.status, 200);
+  } finally { await r.close(); }
+});
