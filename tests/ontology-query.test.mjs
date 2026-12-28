@@ -407,3 +407,13 @@ test('ontology query: limit and maxPaths upper bounds are enforced and accepted 
   assert.ok(q.search({ type: 'session' }).objects.length <= DEFAULT_LIMIT);
   assert.strictEqual(codeOf(() => q.traverse('session', 's1', { limit: MAX_LIMIT + 1 })), 'invalid_query');
 });
+
+test('ontology query: paths rejects out-of-range maxPaths', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const a = { type: 'session', key: 's1' };
+  const b = { type: 'session', key: 's3' };
+  for (const bad of [0, -1, 1.5, MAX_LIMIT + 1]) {
+    assert.strictEqual(codeOf(() => q.paths(a, b, { maxDepth: 3, maxPaths: bad })), 'invalid_query');
+  }
+});
