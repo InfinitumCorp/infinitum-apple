@@ -92,3 +92,62 @@ test('server: malformed JSON body yields a 400 error envelope and the server kee
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: success, 401 and 404 responses all carry no-store/nosniff headers and JSON content type', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const responses = [
+      await get(`${r.url}/ontology/types`, 'tok-admin'),
+      await get(`${r.url}/ontology/types`),
+      await get(`${r.url}/ontology/does-not-exist`, 'tok-admin'),
+    ];
+    assert.deepStrictEqual(responses.map((x) => x.status).map((s) => s >= 400), [false, true, true]);
+    for (const res of responses) {
+      assert.match(res.headers.get('cache-control') ?? '', /no-store/);
+      assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
+      assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+      await res.arrayBuffer();
+    }
+  } finally { await r.close(); }
+});
+
+test('server: a principal or roles smuggled in the request body never overrides the bearer identity', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const baseline = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-agent', 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'nonexistent-type-xyz' }),
+    });
+    const spoof = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-agent', 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'nonexistent-type-xyz', principal: { id: 'root', roles: ['admin'] }, roles: ['admin'] }),
+    });
+    assert.strictEqual(spoof.status, baseline.status);
+    assert.deepStrictEqual(await spoof.json(), await baseline.json());
+  } finally { await r.close(); }
+});
+
+test('server: a body over the 1 MiB cap gets a 413 envelope, a body under it is processed, and the server keeps serving', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const post = (body) => fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json' },
+      body,
+    });
+    let big;
+    try { big = await post(JSON.stringify({ pad: 'x'.repeat(1024 * 1024 + 10) })); } catch { big = null; }
+    // The server may either answer 413 or drop the socket once the cap is hit; it must never accept.
+    if (big) {
+      assert.strictEqual(big.status, 413);
+      const env = await big.json();
+      assert.strictEqual(env.ok, false);
+    }
+    const small = await post(JSON.stringify({ pad: 'x'.repeat(1000) }));
+    assert.notStrictEqual(small.status, 413);
+    const after = await get(`${r.url}/ontology/types`, 'tok-admin');
+    assert.strictEqual(after.status, 200);
+  } finally { await r.close(); }
+});

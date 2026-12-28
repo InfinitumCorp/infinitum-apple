@@ -177,3 +177,14 @@ test('seed: referential integrity - every endpoint links to a product and every 
   const trusted = new Set(o.store.linksOfType('trustsIssuer').map((l) => l.target));
   for (const i of o.store.list('issuer')) assert.ok(trusted.has(i.properties.host), `untrusted issuer ${i.properties.host}`);
 });
+
+test('seed: lineage graph has no dangling edges and every edge endpoint is a node', () => {
+  const o = seedAppOntology({ appsDir, now: clock });
+  const ids = new Set(o.lineage.listNodes().map((n) => n.id));
+  const edges = o.lineage.listEdges();
+  assert.ok(edges.length > 0);
+  for (const e of edges) {
+    assert.ok(ids.has(e.from), `missing from ${e.from}`);
+    assert.ok(ids.has(e.to), `missing to ${e.to}`);
+  }
+});

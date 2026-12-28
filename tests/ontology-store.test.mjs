@@ -215,3 +215,38 @@ test('toJSON/fromJSON round-trips objects and links; bad format rejected', () =>
   assert.strictEqual(r.allLinks().length, 1);
   assert.strictEqual(codeOf(() => ObjectStore.fromJSON({ format: 'nope' })), 'invalid_snapshot');
 });
+
+test('fromJSON re-validates: a tampered snapshot with an invalid enum is rejected', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  const snap = JSON.parse(JSON.stringify(s.toJSON()));
+  const obj = snap.objects.find((o) => o.type === 'session');
+  assert.ok(obj, 'snapshot has the session object');
+  obj.properties.status = 'bogus';
+  assert.throws(() => ObjectStore.fromJSON(snap), (e) => e instanceof OntologyError);
+});
+
+test('delete: refused while links exist, cascade removes them and reports them', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  s.put('approval', { id: 'a1', tool: 'shell' });
+  s.link('requests', 's1', 'a1');
+  assert.throws(() => s.delete('approval', 'a1'), (e) => e instanceof OntologyError);
+  assert.strictEqual(s.allLinks().length, 1);
+  const removed = s.delete('approval', 'a1', { cascade: true });
+  assert.strictEqual(removed.length, 1);
+  assert.strictEqual(s.get('approval', 'a1'), undefined);
+  assert.strictEqual(s.allLinks().length, 0);
+});
+
+test('Store: stored objects are isolated from caller input and frozen against mutation', () => {
+  const s = setup();
+  const input = { sessionId: 's-iso', status: 'running', costUsd: 1 };
+  const stored = s.put('session', input);
+  input.status = 'failed';
+  assert.strictEqual(s.get('session', 's-iso').properties.status, 'running');
+  assert.ok(Object.isFrozen(stored));
+  assert.ok(Object.isFrozen(stored.properties));
+  assert.throws(() => { 'use strict'; stored.properties.status = 'done'; }, TypeError);
+  assert.strictEqual(s.get('session', 's-iso').properties.status, 'running');
+});

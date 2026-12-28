@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Registry, OntologyError } from '../Packages/InfinitumKit/ontology.ts';
 import { ObjectStore } from '../Packages/InfinitumKit/ontology-store.ts';
 import { PolicyEngine } from '../Packages/InfinitumKit/ontology-actions.ts';
-import { QueryEngine, MAX_DEPTH } from '../Packages/InfinitumKit/ontology-query.ts';
+import { QueryEngine, MAX_DEPTH, MAX_LIMIT, DEFAULT_LIMIT } from '../Packages/InfinitumKit/ontology-query.ts';
 
 let tick = 0;
 const clock = () => new Date(Date.UTC(2026, 11, 20, 15, 0, tick++));
@@ -371,4 +371,39 @@ test('ontology query: aggregate where-filter narrows groups and multi-key groupB
   assert.strictEqual(combo.rows.length, new Set(combo.rows.map((r) => JSON.stringify(r.group))).size);
   const none = q.aggregate('sessionCount', { where: [{ property: 'team', op: 'eq', value: 'nobody' }] });
   assert.ok(none.rows.every((r) => r.value === 0));
+});
+
+test('ontology query: range filters never match objects missing the property, and exists=false finds them', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  // s3 has no tokens, s5 has no cost: range/ne comparisons must not surface absent values as matches.
+  const gt = keys(q.search({ type: 'session', where: [{ property: 'tokens', op: 'gt', value: 0 }], orderBy: [{ property: 'sessionId' }] }));
+  assert.ok(!gt.includes('s3'));
+  const lt = keys(q.search({ type: 'session', where: [{ property: 'costUsd', op: 'lt', value: 100 }], orderBy: [{ property: 'sessionId' }] }));
+  assert.ok(!lt.includes('s5'));
+  const missing = keys(q.search({ type: 'session', where: [{ property: 'tokens', op: 'exists', value: false }] }));
+  assert.deepStrictEqual(missing, ['s3']);
+});
+
+test('ontology query: traverse from a missing start object or unknown type fails with a typed error', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.traverse('approval', 'no-such-approval', { maxDepth: 2 })) !== null);
+  assert.ok(codeOf(() => q.traverse('no-such-type', 'x', { maxDepth: 2 })) !== null);
+});
+
+test('ontology query: aggregate of an unknown metric or grouping by an unknown property fails with a typed error', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.aggregate('no-such-metric')) !== null);
+  assert.ok(codeOf(() => q.aggregate('sessionCount', { groupBy: ['no_such_property'] })) !== null);
+});
+
+test('ontology query: limit and maxPaths upper bounds are enforced and accepted at the cap', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: MAX_LIMIT + 1 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: MAX_LIMIT })), null);
+  assert.ok(q.search({ type: 'session' }).objects.length <= DEFAULT_LIMIT);
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { limit: MAX_LIMIT + 1 })), 'invalid_query');
 });
