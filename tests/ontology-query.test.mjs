@@ -372,3 +372,15 @@ test('ontology query: aggregate where-filter narrows groups and multi-key groupB
   const none = q.aggregate('sessionCount', { where: [{ property: 'team', op: 'eq', value: 'nobody' }] });
   assert.ok(none.rows.every((r) => r.value === 0));
 });
+
+test('ontology query: range filters never match objects missing the property, and exists=false finds them', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  // s3 has no tokens, s5 has no cost: range/ne comparisons must not surface absent values as matches.
+  const gt = keys(q.search({ type: 'session', where: [{ property: 'tokens', op: 'gt', value: 0 }], orderBy: [{ property: 'sessionId' }] }));
+  assert.ok(!gt.includes('s3'));
+  const lt = keys(q.search({ type: 'session', where: [{ property: 'costUsd', op: 'lt', value: 100 }], orderBy: [{ property: 'sessionId' }] }));
+  assert.ok(!lt.includes('s5'));
+  const missing = keys(q.search({ type: 'session', where: [{ property: 'tokens', op: 'exists', value: false }] }));
+  assert.deepStrictEqual(missing, ['s3']);
+});
