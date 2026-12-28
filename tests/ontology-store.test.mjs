@@ -238,3 +238,15 @@ test('delete: refused while links exist, cascade removes them and reports them',
   assert.strictEqual(s.get('approval', 'a1'), undefined);
   assert.strictEqual(s.allLinks().length, 0);
 });
+
+test('Store: stored objects are isolated from caller input and frozen against mutation', () => {
+  const s = setup();
+  const input = { sessionId: 's-iso', status: 'running', costUsd: 1 };
+  const stored = s.put('session', input);
+  input.status = 'failed';
+  assert.strictEqual(s.get('session', 's-iso').properties.status, 'running');
+  assert.ok(Object.isFrozen(stored));
+  assert.ok(Object.isFrozen(stored.properties));
+  assert.throws(() => { 'use strict'; stored.properties.status = 'done'; }, TypeError);
+  assert.strictEqual(s.get('session', 's-iso').properties.status, 'running');
+});
