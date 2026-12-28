@@ -78,3 +78,17 @@ test('server: unknown route returns a non-2xx error envelope for authenticated c
     assert.strictEqual((await res.json()).ok, false);
   } finally { await r.close(); }
 });
+
+test('server: malformed JSON body yields a 400 error envelope and the server keeps serving', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const bad = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json' },
+      body: '{not json',
+    });
+    assert.strictEqual(bad.status, 400);
+    assert.strictEqual((await bad.json()).ok, false);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});

@@ -286,3 +286,16 @@ test('lineage: cycles and self-loops refused, duplicate edge is idempotent', () 
   assert.ok(codeOf(() => g.addEdge('source:a', 'source:a')));
   assert.strictEqual(g.listEdges().length, before);
 });
+
+test('lineage: invalid edge kind, missing endpoints, bad ids and bad metadata are refused', () => {
+  const g = new LineageGraph({ now: clock });
+  g.addNode('source:a');
+  g.addNode('source:b');
+  assert.equal(codeOf(() => g.addEdge('source:a', 'source:b', 'bogus')), 'invalid_lineage');
+  assert.ok(codeOf(() => g.addEdge('source:a', 'source:missing')));
+  assert.equal(codeOf(() => g.addNode('nocolon')), 'invalid_lineage');
+  assert.equal(codeOf(() => g.addNode('widget:x')), 'invalid_lineage');
+  assert.equal(codeOf(() => g.addNode('source:c', { metadata: { k: 1 } })), 'invalid_lineage');
+  assert.strictEqual(g.listEdges().length, 0);
+  assert.strictEqual(g.getNode('source:c'), undefined);
+});

@@ -682,3 +682,14 @@ test('api: trailing slash and query-string noise do not break routing', () => {
   assert.strictEqual(b.status, a.status);
   assert.deepStrictEqual(b.body, a.body);
 });
+
+test('api: non-boolean dryRun and unknown tool names are rejected; an agent tool call never escalates without a principal', () => {
+  const { api } = setup();
+  let res = post(api, '/ontology/actions/recordCost/run', { params: { sessionId: 's3', costUsd: 1 }, dryRun: 'yes' }, { principal: alice });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(errorOf(res), 'invalid_query');
+  res = post(api, '/ontology/tools/call', { name: 'ontology_does_not_exist', arguments: {} }, { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `unknown tool must be a 4xx, got ${res.status}`);
+  const anon = post(api, '/ontology/tools/call', { name: 'ontology_get', arguments: { type: 'session', key: 's1' } });
+  assert.notStrictEqual(anon.status, 200, 'a tool read with no principal must not succeed');
+});
