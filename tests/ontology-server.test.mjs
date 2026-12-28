@@ -92,3 +92,21 @@ test('server: malformed JSON body yields a 400 error envelope and the server kee
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: success, 401 and 404 responses all carry no-store/nosniff headers and JSON content type', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const responses = [
+      await get(`${r.url}/ontology/types`, 'tok-admin'),
+      await get(`${r.url}/ontology/types`),
+      await get(`${r.url}/ontology/does-not-exist`, 'tok-admin'),
+    ];
+    assert.deepStrictEqual(responses.map((x) => x.status).map((s) => s >= 400), [false, true, true]);
+    for (const res of responses) {
+      assert.match(res.headers.get('cache-control') ?? '', /no-store/);
+      assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
+      assert.match(res.headers.get('content-type') ?? '', /application\/json/);
+      await res.arrayBuffer();
+    }
+  } finally { await r.close(); }
+});
