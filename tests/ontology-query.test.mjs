@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Registry, OntologyError } from '../Packages/InfinitumKit/ontology.ts';
 import { ObjectStore } from '../Packages/InfinitumKit/ontology-store.ts';
 import { PolicyEngine } from '../Packages/InfinitumKit/ontology-actions.ts';
-import { QueryEngine, MAX_DEPTH } from '../Packages/InfinitumKit/ontology-query.ts';
+import { QueryEngine, MAX_DEPTH, MAX_LIMIT, DEFAULT_LIMIT } from '../Packages/InfinitumKit/ontology-query.ts';
 
 let tick = 0;
 const clock = () => new Date(Date.UTC(2026, 11, 20, 15, 0, tick++));
@@ -397,4 +397,13 @@ test('ontology query: aggregate of an unknown metric or grouping by an unknown p
   const q = new QueryEngine(s);
   assert.ok(codeOf(() => q.aggregate('no-such-metric')) !== null);
   assert.ok(codeOf(() => q.aggregate('sessionCount', { groupBy: ['no_such_property'] })) !== null);
+});
+
+test('ontology query: limit and maxPaths upper bounds are enforced and accepted at the cap', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: MAX_LIMIT + 1 })), 'invalid_query');
+  assert.strictEqual(codeOf(() => q.search({ type: 'session', limit: MAX_LIMIT })), null);
+  assert.ok(q.search({ type: 'session' }).objects.length <= DEFAULT_LIMIT);
+  assert.strictEqual(codeOf(() => q.traverse('session', 's1', { limit: MAX_LIMIT + 1 })), 'invalid_query');
 });
