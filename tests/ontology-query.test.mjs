@@ -384,3 +384,10 @@ test('ontology query: range filters never match objects missing the property, an
   const missing = keys(q.search({ type: 'session', where: [{ property: 'tokens', op: 'exists', value: false }] }));
   assert.deepStrictEqual(missing, ['s3']);
 });
+
+test('ontology query: traverse from a missing start object or unknown type fails with a typed error', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.traverse('approval', 'no-such-approval', { maxDepth: 2 })) !== null);
+  assert.ok(codeOf(() => q.traverse('no-such-type', 'x', { maxDepth: 2 })) !== null);
+});
