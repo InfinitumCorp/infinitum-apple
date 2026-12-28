@@ -360,3 +360,15 @@ test('ontology query: out-of-range limit and traverse depth are rejected', () =>
   assert.ok(codeOf(() => q.traverse('device', 'pad1', { maxDepth: MAX_DEPTH + 1 })) !== null);
   assert.ok(codeOf(() => q.traverse('device', 'pad1', { maxDepth: 0 })) !== null);
 });
+
+test('ontology query: aggregate where-filter narrows groups and multi-key groupBy yields one row per combination', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const narrowed = q.aggregate('sessionCount', { where: [{ property: 'team', op: 'eq', value: 'core' }] });
+  assert.deepStrictEqual(narrowed.rows, [{ group: {}, value: 3, count: 3 }]);
+  const combo = q.aggregate('sessionCount', { groupBy: ['team', 'status'] });
+  assert.strictEqual(combo.rows.reduce((n, r) => n + r.value, 0), 5);
+  assert.strictEqual(combo.rows.length, new Set(combo.rows.map((r) => JSON.stringify(r.group))).size);
+  const none = q.aggregate('sessionCount', { where: [{ property: 'team', op: 'eq', value: 'nobody' }] });
+  assert.ok(none.rows.every((r) => r.value === 0));
+});
