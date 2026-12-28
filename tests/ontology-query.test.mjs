@@ -391,3 +391,10 @@ test('ontology query: traverse from a missing start object or unknown type fails
   assert.ok(codeOf(() => q.traverse('approval', 'no-such-approval', { maxDepth: 2 })) !== null);
   assert.ok(codeOf(() => q.traverse('no-such-type', 'x', { maxDepth: 2 })) !== null);
 });
+
+test('ontology query: aggregate of an unknown metric or grouping by an unknown property fails with a typed error', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  assert.ok(codeOf(() => q.aggregate('no-such-metric')) !== null);
+  assert.ok(codeOf(() => q.aggregate('sessionCount', { groupBy: ['no_such_property'] })) !== null);
+});
