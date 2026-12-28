@@ -271,3 +271,18 @@ test('removeNode drops its edges and reports false for unknown ids', () => {
   assert.equal(g.listEdges().length, 0);
   assert.deepEqual(g.downstream('source:A'), []);
 });
+
+test('lineage: cycles and self-loops refused, duplicate edge is idempotent', () => {
+  const g = new LineageGraph({ now: clock });
+  g.addNode('source:a');
+  g.addNode('source:b');
+  g.addNode('source:c');
+  g.addEdge('source:a', 'source:b');
+  g.addEdge('source:b', 'source:c');
+  const before = g.listEdges().length;
+  g.addEdge('source:a', 'source:b');
+  assert.strictEqual(g.listEdges().length, before);
+  assert.ok(codeOf(() => g.addEdge('source:c', 'source:a')));
+  assert.ok(codeOf(() => g.addEdge('source:a', 'source:a')));
+  assert.strictEqual(g.listEdges().length, before);
+});
