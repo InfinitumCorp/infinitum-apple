@@ -299,3 +299,14 @@ test('lineage: invalid edge kind, missing endpoints, bad ids and bad metadata ar
   assert.strictEqual(g.listEdges().length, 0);
   assert.strictEqual(g.getNode('source:c'), undefined);
 });
+
+test('Lineage: edge events carry the actor and history(id) matches both ends of an edge', () => {
+  const { g } = graph();
+  g.addNode('consumer:auditReport');
+  g.addEdge('source:SessionStore', 'consumer:auditReport', 'feeds', { actor: 'alice' });
+  const forSource = g.history('source:SessionStore').filter((e) => e.id.endsWith('consumer:auditReport'));
+  assert.strictEqual(forSource.length, 1);
+  assert.strictEqual(forSource[0].actor, 'alice');
+  assert.strictEqual(g.history('consumer:auditReport').filter((e) => e.id.includes(' -> ')).at(-1).actor, 'alice');
+  assert.strictEqual(g.history('consumer:neverSeen').length, 0);
+});
