@@ -215,3 +215,13 @@ test('toJSON/fromJSON round-trips objects and links; bad format rejected', () =>
   assert.strictEqual(r.allLinks().length, 1);
   assert.strictEqual(codeOf(() => ObjectStore.fromJSON({ format: 'nope' })), 'invalid_snapshot');
 });
+
+test('fromJSON re-validates: a tampered snapshot with an invalid enum is rejected', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  const snap = JSON.parse(JSON.stringify(s.toJSON()));
+  const obj = snap.objects.find((o) => o.type === 'session');
+  assert.ok(obj, 'snapshot has the session object');
+  obj.properties.status = 'bogus';
+  assert.throws(() => ObjectStore.fromJSON(snap), (e) => e instanceof OntologyError);
+});
