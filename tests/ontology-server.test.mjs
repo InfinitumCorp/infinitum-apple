@@ -151,3 +151,16 @@ test('server: a body over the 1 MiB cap gets a 413 envelope, a body under it is 
     assert.strictEqual(after.status, 200);
   } finally { await r.close(); }
 });
+
+test('server: malformed and non-object JSON bodies yield a 4xx error envelope, server stays up', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = { authorization: 'Bearer tok-admin', 'content-type': 'application/json' };
+    for (const body of ['{not json', '[1,2,3]', '"str"', '42']) {
+      const res = await fetch(`${r.url}/ontology/query`, { method: 'POST', headers: h, body });
+      assert.ok(res.status >= 400 && res.status < 500, `body ${body} -> ${res.status}`);
+      assert.strictEqual((await res.json()).ok, false);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
