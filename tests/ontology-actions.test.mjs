@@ -315,3 +315,17 @@ test('matchesFilters: in requires an array and matches membership', () => {
 test('canonicalJSON is independent of key insertion order', () => {
   assert.strictEqual(canonicalJSON({ b: 1, a: { d: 2, c: [1, { z: 1, y: 2 }] } }), canonicalJSON({ a: { c: [1, { y: 2, z: 1 }], d: 2 }, b: 1 }));
 });
+
+test('dry-run and denied entries stay hash-chained and verifiable', () => {
+  const { actions, audit } = setup();
+  assert.ok(actions.run('startSession', { sessionId: 'c1', team: 'core' }, alice).ok);
+  actions.run('cancelSession', { sessionId: 'c1' }, alice, { dryRun: true });
+  actions.run('cancelSession', { sessionId: 'c1' }, bob, { dryRun: true });
+  const entries = audit.list();
+  assert.deepStrictEqual(entries.map((e) => e.outcome), ['committed', 'dry_run', 'denied']);
+  assert.strictEqual(entries[0].prevHash, GENESIS_HASH);
+  assert.strictEqual(entries[1].prevHash, entries[0].hash);
+  assert.strictEqual(entries[2].prevHash, entries[1].hash);
+  assert.strictEqual(audit.head(), entries[2].hash);
+  assert.deepStrictEqual(audit.verify(), []);
+});
