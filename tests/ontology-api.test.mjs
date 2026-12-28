@@ -693,3 +693,10 @@ test('api: non-boolean dryRun and unknown tool names are rejected; an agent tool
   const anon = post(api, '/ontology/tools/call', { name: 'ontology_get', arguments: { type: 'session', key: 's1' } });
   assert.notStrictEqual(anon.status, 200, 'a tool read with no principal must not succeed');
 });
+
+test('api: unknown routes are 4xx errors with an error envelope, never a 200', () => {
+  const { api } = setup();
+  const res = get(api, '/ontology/definitely-not-a-route', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+});
