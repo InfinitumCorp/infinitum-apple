@@ -225,3 +225,16 @@ test('fromJSON re-validates: a tampered snapshot with an invalid enum is rejecte
   obj.properties.status = 'bogus';
   assert.throws(() => ObjectStore.fromJSON(snap), (e) => e instanceof OntologyError);
 });
+
+test('delete: refused while links exist, cascade removes them and reports them', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's1', status: 'running' });
+  s.put('approval', { id: 'a1', tool: 'shell' });
+  s.link('requests', 's1', 'a1');
+  assert.throws(() => s.delete('approval', 'a1'), (e) => e instanceof OntologyError);
+  assert.strictEqual(s.allLinks().length, 1);
+  const removed = s.delete('approval', 'a1', { cascade: true });
+  assert.strictEqual(removed.length, 1);
+  assert.strictEqual(s.get('approval', 'a1'), undefined);
+  assert.strictEqual(s.allLinks().length, 0);
+});
