@@ -168,3 +168,12 @@ test('seed: defaultRules has unique ids, only admins hold wildcard, and agents n
     }
   }
 });
+
+test('seed: referential integrity - every endpoint links to a product and every issuer is trusted by one', () => {
+  const o = seedAppOntology({ appsDir, now: clock });
+  const eo = o.store.linksOfType('endpointOf');
+  assert.strictEqual(eo.length, o.store.count('endpoint'));
+  for (const l of eo) assert.ok(o.store.get('product', l.target), `dangling endpointOf target ${l.target}`);
+  const trusted = new Set(o.store.linksOfType('trustsIssuer').map((l) => l.target));
+  for (const i of o.store.list('issuer')) assert.ok(trusted.has(i.properties.host), `untrusted issuer ${i.properties.host}`);
+});
