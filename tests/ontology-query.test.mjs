@@ -417,3 +417,17 @@ test('ontology query: paths rejects out-of-range maxPaths', () => {
     assert.strictEqual(codeOf(() => q.paths(a, b, { maxDepth: 3, maxPaths: bad })), 'invalid_query');
   }
 });
+
+test('ontology query: search rejects unknown type, unknown filter/order/select property and unknown op', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const bad of [
+    { type: 'nope' },
+    { type: 'session', where: [{ property: 'nope', op: 'eq', value: 1 }] },
+    { type: 'session', orderBy: [{ property: 'nope' }] },
+    { type: 'session', select: ['nope'] },
+    { type: 'session', where: [{ property: 'status', op: 'bogus', value: 'done' }] },
+  ]) {
+    assert.ok(codeOf(() => q.search(bad)) !== null, JSON.stringify(bad));
+  }
+});
