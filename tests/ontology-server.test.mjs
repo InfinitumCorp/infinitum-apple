@@ -164,3 +164,19 @@ test('server: malformed and non-object JSON bodies yield a 4xx error envelope, s
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: PUT/PATCH are 405 error envelopes, HEAD never returns a body, and the server keeps serving', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = { authorization: 'Bearer tok-admin' };
+    for (const method of ['PUT', 'PATCH']) {
+      const res = await fetch(`${r.url}/ontology/types`, { method, headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
+      assert.strictEqual(res.status, 405, method);
+      assert.strictEqual((await res.json()).ok, false);
+    }
+    const head = await fetch(`${r.url}/ontology/types`, { method: 'HEAD', headers: h });
+    assert.ok(head.status >= 200 && head.status < 600);
+    assert.strictEqual((await head.text()).length, 0);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
