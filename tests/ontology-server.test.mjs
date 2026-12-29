@@ -198,3 +198,14 @@ test('server: close() is safe to call twice and the port stops accepting connect
   await r.close();
   await assert.rejects(get(`${r.url}/ontology/types`, 'tok-admin'));
 });
+
+test('server: an empty or whitespace-only bearer value never authenticates', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const h of ['Bearer ', 'Bearer    ', 'Bearer']) {
+      const res = await fetch(`${r.url}/ontology/types`, { headers: { authorization: h } });
+      assert.strictEqual(res.status, 401, `header ${JSON.stringify(h)}`);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
