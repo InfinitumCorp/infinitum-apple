@@ -250,3 +250,15 @@ test('Store: stored objects are isolated from caller input and frozen against mu
   assert.throws(() => { 'use strict'; stored.properties.status = 'done'; }, TypeError);
   assert.strictEqual(s.get('session', 's-iso').properties.status, 'running');
 });
+
+test('failed optimistic-lock write leaves object and revision unchanged', () => {
+  const s = setup();
+  s.put('session', { sessionId: 's-lock', status: 'running' });
+  const rev = s.revision;
+  assert.strictEqual(codeOf(() => s.put('session', { sessionId: 's-lock', status: 'done' }, { expectedVersion: 7 })), 'conflict');
+  assert.strictEqual(codeOf(() => s.patch('session', 's-lock', { status: 'done' }, { expectedVersion: 0 })), 'conflict');
+  assert.strictEqual(s.revision, rev);
+  const o = s.get('session', 's-lock');
+  assert.strictEqual(o.version, 1);
+  assert.strictEqual(o.properties.status, 'running');
+});

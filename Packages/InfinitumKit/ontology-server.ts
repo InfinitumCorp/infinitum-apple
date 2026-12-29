@@ -53,13 +53,17 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
   const ontology = seedAppOntology(seed);
   const server = createOntologyHttpServer(ontology.api, { resolvePrincipal: bearerResolver(tokens) });
   const listening = await listenOntologyServer(server, { port, host });
+  let closing: Promise<void> | undefined;
   return {
     ontology,
     server,
     url: listening.url,
-    close: async () => {
-      await new Promise<void>((res, rej) => server.close((e) => (e ? rej(e) : res())));
-      if (seed.dataDir) ontology.persist();
+    close: () => {
+      closing ??= (async () => {
+        await new Promise<void>((res, rej) => server.close((e) => (e ? rej(e) : res())));
+        if (seed.dataDir) ontology.persist();
+      })();
+      return closing;
     },
   };
 }

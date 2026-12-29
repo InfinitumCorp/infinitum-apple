@@ -151,3 +151,61 @@ test('server: a body over the 1 MiB cap gets a 413 envelope, a body under it is 
     assert.strictEqual(after.status, 200);
   } finally { await r.close(); }
 });
+
+test('server: malformed and non-object JSON bodies yield a 4xx error envelope, server stays up', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = { authorization: 'Bearer tok-admin', 'content-type': 'application/json' };
+    for (const body of ['{not json', '[1,2,3]', '"str"', '42']) {
+      const res = await fetch(`${r.url}/ontology/query`, { method: 'POST', headers: h, body });
+      assert.ok(res.status >= 400 && res.status < 500, `body ${body} -> ${res.status}`);
+      assert.strictEqual((await res.json()).ok, false);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
+
+test('server: PUT/PATCH are 405 error envelopes, HEAD never returns a body, and the server keeps serving', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const h = { authorization: 'Bearer tok-admin' };
+    for (const method of ['PUT', 'PATCH']) {
+      const res = await fetch(`${r.url}/ontology/types`, { method, headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
+      assert.strictEqual(res.status, 405, method);
+      assert.strictEqual((await res.json()).ok, false);
+    }
+    const head = await fetch(`${r.url}/ontology/types`, { method: 'HEAD', headers: h });
+    assert.ok(head.status >= 200 && head.status < 600);
+    assert.strictEqual((await head.text()).length, 0);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
+
+test('server: bearer tokens named after Object.prototype keys never authenticate', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const t of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf']) {
+      assert.strictEqual((await get(`${r.url}/ontology/types`, t)).status, 401, t);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
+
+test('server: close() is safe to call twice and the port stops accepting connections', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  await r.close();
+  await r.close();
+  await assert.rejects(get(`${r.url}/ontology/types`, 'tok-admin'));
+});
+
+test('server: an empty or whitespace-only bearer value never authenticates', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const h of ['Bearer ', 'Bearer    ', 'Bearer']) {
+      const res = await fetch(`${r.url}/ontology/types`, { headers: { authorization: h } });
+      assert.strictEqual(res.status, 401, `header ${JSON.stringify(h)}`);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});

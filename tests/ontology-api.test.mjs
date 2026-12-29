@@ -693,3 +693,31 @@ test('api: non-boolean dryRun and unknown tool names are rejected; an agent tool
   const anon = post(api, '/ontology/tools/call', { name: 'ontology_get', arguments: { type: 'session', key: 's1' } });
   assert.notStrictEqual(anon.status, 200, 'a tool read with no principal must not succeed');
 });
+
+test('api: unknown routes are 4xx errors with an error envelope, never a 200', () => {
+  const { api } = setup();
+  const res = get(api, '/ontology/definitely-not-a-route', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+});
+
+test('api: audit route rejects a non-integer limit and filters by actor', () => {
+  const { api } = setup();
+  let res = get(api, '/ontology/audit?limit=1.5', { principal: alice });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(errorOf(res), 'invalid_query');
+  res = get(api, '/ontology/audit?actor=nobody-here', { principal: alice });
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.body.data.total, 0);
+  assert.deepStrictEqual(res.body.data.entries, []);
+});
+
+test('api: neighbours on an unknown type is a 4xx error and never leaks, missing key is not a 200 with data', () => {
+  const { api } = setup();
+  let res = get(api, '/ontology/objects/nosuchtype/s1/neighbours', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+  res = get(api, '/ontology/objects/session/does-not-exist/neighbours', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+});

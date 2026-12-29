@@ -407,3 +407,27 @@ test('ontology query: limit and maxPaths upper bounds are enforced and accepted 
   assert.ok(q.search({ type: 'session' }).objects.length <= DEFAULT_LIMIT);
   assert.strictEqual(codeOf(() => q.traverse('session', 's1', { limit: MAX_LIMIT + 1 })), 'invalid_query');
 });
+
+test('ontology query: paths rejects out-of-range maxPaths', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  const a = { type: 'session', key: 's1' };
+  const b = { type: 'session', key: 's3' };
+  for (const bad of [0, -1, 1.5, MAX_LIMIT + 1]) {
+    assert.strictEqual(codeOf(() => q.paths(a, b, { maxDepth: 3, maxPaths: bad })), 'invalid_query');
+  }
+});
+
+test('ontology query: search rejects unknown type, unknown filter/order/select property and unknown op', () => {
+  const { s } = setup();
+  const q = new QueryEngine(s);
+  for (const bad of [
+    { type: 'nope' },
+    { type: 'session', where: [{ property: 'nope', op: 'eq', value: 1 }] },
+    { type: 'session', orderBy: [{ property: 'nope' }] },
+    { type: 'session', select: ['nope'] },
+    { type: 'session', where: [{ property: 'status', op: 'bogus', value: 'done' }] },
+  ]) {
+    assert.ok(codeOf(() => q.search(bad)) !== null, JSON.stringify(bad));
+  }
+});
