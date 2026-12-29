@@ -329,3 +329,15 @@ test('dry-run and denied entries stay hash-chained and verifiable', () => {
   assert.strictEqual(audit.head(), entries[2].hash);
   assert.deepStrictEqual(audit.verify(), []);
 });
+
+test('deprecated actions are rejected, audited and hidden from the agent tool list', () => {
+  const { actions, store, audit } = setup();
+  actions.register({ id: 'oldCost', objectType: 'session', kind: 'modify', parameters: { costUsd: { type: 'number', required: true } }, deprecated: { reason: 'use recordCost' } });
+  assert.ok(actions.run('startSession', { sessionId: 'dep1', team: 'core' }, alice).ok);
+  const res = actions.run('oldCost', { sessionId: 'dep1', costUsd: 9 }, alice);
+  assert.strictEqual(res.outcome, 'rejected');
+  assert.match(res.errors.join(), /deprecated: use recordCost/);
+  assert.strictEqual(store.get('session', 'dep1').properties.costUsd, undefined);
+  assert.strictEqual(audit.list({ key: 'dep1' }).length, 1);
+  assert.strictEqual(audit.list({ actor: 'alice' }).at(-1).outcome, 'rejected');
+});
