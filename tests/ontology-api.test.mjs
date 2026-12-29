@@ -700,3 +700,14 @@ test('api: unknown routes are 4xx errors with an error envelope, never a 200', (
   assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
   assert.notStrictEqual(res.body?.ok, true);
 });
+
+test('api: audit route rejects a non-integer limit and filters by actor', () => {
+  const { api } = setup();
+  let res = get(api, '/ontology/audit?limit=1.5', { principal: alice });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(errorOf(res), 'invalid_query');
+  res = get(api, '/ontology/audit?actor=nobody-here', { principal: alice });
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.body.data.total, 0);
+  assert.deepStrictEqual(res.body.data.entries, []);
+});
