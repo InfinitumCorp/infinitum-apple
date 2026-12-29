@@ -711,3 +711,13 @@ test('api: audit route rejects a non-integer limit and filters by actor', () => 
   assert.strictEqual(res.body.data.total, 0);
   assert.deepStrictEqual(res.body.data.entries, []);
 });
+
+test('api: neighbours on an unknown type is a 4xx error and never leaks, missing key is not a 200 with data', () => {
+  const { api } = setup();
+  let res = get(api, '/ontology/objects/nosuchtype/s1/neighbours', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+  res = get(api, '/ontology/objects/session/does-not-exist/neighbours', { principal: alice });
+  assert.ok(res.status >= 400 && res.status < 500, `got ${res.status}`);
+  assert.notStrictEqual(res.body?.ok, true);
+});
