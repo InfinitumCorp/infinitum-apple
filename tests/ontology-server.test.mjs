@@ -190,3 +190,11 @@ test('server: bearer tokens named after Object.prototype keys never authenticate
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: close() is safe to call twice and the port stops accepting connections', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  await r.close();
+  await r.close();
+  await assert.rejects(get(`${r.url}/ontology/types`, 'tok-admin'));
+});
