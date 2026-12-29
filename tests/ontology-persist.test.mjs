@@ -64,3 +64,11 @@ test('persist: a corrupt store or tampered audit log is refused on boot', () => 
   writeFileSync(join(dataDir, 'store.json'), '{not json');
   assert.throws(() => seedAppOntology({ appsDir, dataDir, now: clock }), (e) => e.code === 'invalid_snapshot');
 });
+
+test('persist: a corrupt lineage.json is refused on boot rather than silently re-seeded', () => {
+  const dataDir = dir();
+  const a = seedAppOntology({ appsDir, dataDir, now: clock });
+  a.persist();
+  writeFileSync(join(dataDir, 'lineage.json'), '{not json');
+  assert.throws(() => seedAppOntology({ appsDir, dataDir, now: clock }));
+});
