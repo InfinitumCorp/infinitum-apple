@@ -180,3 +180,13 @@ test('server: PUT/PATCH are 405 error envelopes, HEAD never returns a body, and 
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: bearer tokens named after Object.prototype keys never authenticate', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const t of ['__proto__', 'constructor', 'toString', 'hasOwnProperty', 'valueOf']) {
+      assert.strictEqual((await get(`${r.url}/ontology/types`, t)).status, 401, t);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
