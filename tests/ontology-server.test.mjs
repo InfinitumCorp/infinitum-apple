@@ -209,3 +209,13 @@ test('server: an empty or whitespace-only bearer value never authenticates', asy
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: binds to loopback by default so it is not exposed on other interfaces', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const addr = r.server.address();
+    assert.strictEqual(typeof addr, 'object');
+    assert.ok(['127.0.0.1', '::1'].includes(addr.address), `unexpected bind address ${addr.address}`);
+    assert.match(r.url, /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+/);
+  } finally { await r.close(); }
+});
