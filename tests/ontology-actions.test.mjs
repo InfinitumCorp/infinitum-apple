@@ -42,7 +42,7 @@ function setup(auditPath) {
   const audit = new AuditLog({ now: clock, path: auditPath });
   const actions = new ActionRegistry(store, policies, audit);
   actions.register({
-    id: 'startSession', objectType: 'session', kind: 'create', description: 'Start an Architect session',
+    id: 'startSession', objectType: 'session', kind: 'create', description: 'Start a Conductor session',
     parameters: { sessionId: { type: 'string', required: true }, team: { type: 'string', required: true }, goal: { type: 'string', tags: ['pii'] } },
     edits: { sessionId: { param: 'sessionId' }, team: { param: 'team' }, goal: { param: 'goal' }, status: { value: 'running' } },
   });

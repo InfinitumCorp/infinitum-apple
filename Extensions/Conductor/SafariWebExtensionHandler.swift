@@ -1,6 +1,6 @@
 import SafariServices
 
-/// Native side of the :\ARCHITECT\ Safari Web Extension. The extension does all its work in
+/// Native side of the /CNDCTR/ Safari Web Extension. The extension does all its work in
 /// JavaScript; this only answers browser.runtime.sendNativeMessage so Safari can load it.
 final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     func beginRequest(with context: NSExtensionContext) {

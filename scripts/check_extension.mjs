@@ -1,4 +1,4 @@
-// Checks the shipped :\ARCHITECT\ Safari extension without Xcode: the Safari overlay is in sync,
+// Checks the shipped /CNDCTR/ Safari extension without Xcode: the Safari overlay is in sync,
 // every script parses, the manifest points at real files and asks for nothing Safari lacks, and the UI is black, white and grey only.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 import { colouredValues } from "./colors.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
-const out = join(root, "Extensions/Architect/Resources");
-const overlay = join(root, "Extensions/Architect/safari");
+const out = join(root, "Extensions/Conductor/Resources");
+const overlay = join(root, "Extensions/Conductor/safari");
 const problems = [];
 
 for (const name of readdirSync(overlay)) {

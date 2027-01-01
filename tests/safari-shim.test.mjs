@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-const SRC = "../Extensions/Architect/Resources/src";
+const SRC = "../Extensions/Conductor/Resources/src";
 const RETURN = "https://rchtch.app/cid-return";
 
 const event = () => {
@@ -135,7 +135,7 @@ test("background sign-in trades the code with PKCE and stores the session", asyn
     return new Response(JSON.stringify({ access_token: "test-session", expires_in: 60 }), { status: 200 });
   };
   try {
-    chrome.runtime.onMessage.emit({ type: "architect-safari-signin" });
+    chrome.runtime.onMessage.emit({ type: "conductor-safari-signin" });
     assert.equal((await stored).token, "test-session");
   } finally {
     tabs.create = create;
@@ -167,7 +167,7 @@ test("a failed background sign-in leaves its reason for the popup", async () => 
     };
   });
   try {
-    chrome.runtime.onMessage.emit({ type: "architect-safari-signin" });
+    chrome.runtime.onMessage.emit({ type: "conductor-safari-signin" });
     assert.equal((await reported).message, "Cumulus ID had a problem. Please try again in a moment.");
   } finally {
     tabs.create = create;

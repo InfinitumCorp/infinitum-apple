@@ -24,7 +24,7 @@ globalThis.chrome = {
   storage: { local: {} },
 };
 
-await import("../Extensions/Architect/Resources/src/safari-shim.js");
+await import("../Extensions/Conductor/Resources/src/safari-shim.js");
 const url = "https://id.cumuluscloud.app/api/id/authorize?prompt=create";
 const launch = () => chrome.identity.launchWebAuthFlow({ url });
 const at = (pathname) => (globalThis.location = { pathname });
@@ -34,7 +34,7 @@ test("the popup hands the sign-in to the background", async () => {
   let settled = false;
   launch().finally(() => (settled = true));
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(sent, [{ type: "architect-safari-signin", create: true }]);
+  assert.deepEqual(sent, [{ type: "conductor-safari-signin", create: true }]);
   assert.equal(opened.length, 0);
   assert.equal(settled, false);
 });

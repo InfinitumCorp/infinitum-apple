@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { colouredValues } from "../scripts/colors.mjs";
 
-const resources = fileURLToPath(new URL("../Extensions/Architect/Resources", import.meta.url));
+const resources = fileURLToPath(new URL("../Extensions/Conductor/Resources", import.meta.url));
 
 test("colouredValues finds hues in hex, functions and names", () => {
   const css = "a:hover { color: #2454dd } b { border: 1px solid rgb(10, 20, 30); background: hsl(0 50% 50%); outline-color: Red }";
@@ -32,7 +32,7 @@ test("every shipped stylesheet and page is monochrome, and native controls are t
 
 test("the port script turns upstream hex colours grey and leaves entities alone", () => {
   const scripts = fileURLToPath(new URL("../scripts", import.meta.url));
-  const code = "import sys; sys.path.insert(0, sys.argv[1]); from port_architect_extension import HEX, grey; print(HEX.sub(grey, sys.argv[2]), end='')";
+  const code = "import sys; sys.path.insert(0, sys.argv[1]); from port_conductor_extension import HEX, grey; print(HEX.sub(grey, sys.argv[2]), end='')";
   const input = "a{color:#2454dd;border-color:#B3261E80;background:#fff;outline-color:#00f} &#8593;";
   const out = execFileSync("python3", ["-B", "-c", code, scripts, input], { encoding: "utf8" });
   assert.equal(out, "a{color:#555555;border-color:#4f4f4f80;background:#fff;outline-color:#1d1d1d} &#8593;");

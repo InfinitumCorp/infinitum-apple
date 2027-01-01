@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Builds the Safari copy of the :\\ARCHITECT\\ extension from InfinitumCorp/architect.
+"""Builds the Safari copy of the /CNDCTR/ extension from InfinitumCorp/conductor.
 
-    git clone --depth 1 https://github.com/InfinitumCorp/architect.git /tmp/architect
-    python3 scripts/port_architect_extension.py /tmp/architect
+    git clone --depth 1 https://github.com/InfinitumCorp/conductor.git /tmp/conductor
+    python3 scripts/port_conductor_extension.py /tmp/conductor
     python3 scripts/generate.py
 
-Copies architect/extension into Extensions/Architect/Resources and adapts it for Safari:
+Copies conductor/extension into Extensions/Conductor/Resources and adapts it for Safari:
 the side panel becomes the toolbar popup, Chrome-only permissions are dropped, and the shim in
-Extensions/Architect/safari/ is loaded first in every page and in the background. Hex colours in
+Extensions/Conductor/safari/ is loaded first in every page and in the background. Hex colours in
 stylesheets and pages are turned into grey (the product UI is black, white and grey only).
 
 This repository has its own changes on top of the port. The new copy is built aside first; if it
@@ -24,8 +24,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "Extensions" / "Architect" / "Resources"
-SHIM = ROOT / "Extensions" / "Architect" / "safari"
+OUT = ROOT / "Extensions" / "Conductor" / "Resources"
+SHIM = ROOT / "Extensions" / "Conductor" / "safari"
 SKIP = {"README.md", "i18n.config.json"}
 # The Cumulus ID mirror (reachable from Russia without a VPN); matches CID_ISSUERS in src/cid.js.
 ID_MIRROR = "https://ru.id.cumuluscloud.app"
@@ -132,4 +132,4 @@ def build(src: Path, out: Path) -> None:
 
 if __name__ == "__main__":
     paths = [a for a in sys.argv[1:] if a != "--overwrite"]
-    sys.exit(main(paths[0] if paths else "../architect", overwrite="--overwrite" in sys.argv[1:]))
+    sys.exit(main(paths[0] if paths else "../conductor", overwrite="--overwrite" in sys.argv[1:]))

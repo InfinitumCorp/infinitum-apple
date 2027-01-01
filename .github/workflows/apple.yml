@@ -87,10 +87,10 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Check the Safari extension is inside :\ARCHITECT\
+      - name: Check the Safari extension is inside /CNDCTR/
         run: |
-          test -f "build/Build/Products/Release/Architect.app/Contents/PlugIns/ArchitectSafari.appex/Contents/Resources/manifest.json"
-          test -f "build/Build/Products/Debug-iphonesimulator/Architect.app/PlugIns/ArchitectSafari.appex/manifest.json"
+          test -f "build/Build/Products/Release/Conductor.app/Contents/PlugIns/ConductorSafari.appex/Contents/Resources/manifest.json"
+          test -f "build/Build/Products/Debug-iphonesimulator/Conductor.app/PlugIns/ConductorSafari.appex/manifest.json"
 
       - uses: actions/upload-artifact@v4
         with:

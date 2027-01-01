@@ -64,7 +64,7 @@ $("check").addEventListener(
       await createClient({ base: DEFAULT_BASE, token: s.token }).runs(1);
       say("Connected.");
     } catch (err) {
-      say(err instanceof ApiError ? errorText(err) : errorText(err, "Couldn't reach Architect. Please try again."));
+      say(err instanceof ApiError ? errorText(err) : errorText(err, "Couldn't reach Conductor. Please try again."));
     }
   }),
 );

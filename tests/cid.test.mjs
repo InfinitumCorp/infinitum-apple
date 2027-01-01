@@ -30,7 +30,7 @@ globalThis.chrome = {
   },
 };
 
-const cid = await import("../Extensions/Architect/Resources/src/cid.js");
+const cid = await import("../Extensions/Conductor/Resources/src/cid.js");
 
 const calls = [];
 const fakeFetch = (status, body) => async (url, init) => {
@@ -276,13 +276,13 @@ test("sign-out never sends the token to an unknown stored issuer", async () => {
 
 test("the manifest and the apps allow exactly the extension's issuers", () => {
   const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  const manifest = JSON.parse(read("Extensions/Architect/Resources/manifest.json"));
+  const manifest = JSON.parse(read("Extensions/Conductor/Resources/manifest.json"));
   const connect = manifest.content_security_policy.extension_pages.match(/connect-src ([^;]+)/)[1].split(" ");
   for (const issuer of cid.CID_ISSUERS) {
     assert.ok(manifest.host_permissions.includes(`${issuer}/*`), issuer);
     assert.ok(connect.includes(issuer), issuer);
   }
-  assert.deepEqual(JSON.parse(read("Apps/Architect/Product.json")).issuers, cid.CID_ISSUERS);
+  assert.deepEqual(JSON.parse(read("Apps/Conductor/Product.json")).issuers, cid.CID_ISSUERS);
 });
 
 test("a page probes for the mirror, but the Safari popup leaves that to the background", async () => {

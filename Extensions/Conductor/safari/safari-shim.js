@@ -1,4 +1,4 @@
-// Safari stand-ins for the Chrome-only APIs the :\ARCHITECT\ extension uses. Loaded first in every
+// Safari stand-ins for the Chrome-only APIs the /CNDCTR/ extension uses. Loaded first in every
 // extension page and in the background. Chrome is unaffected: this file only ships in the Safari build.
 //
 //  - sidePanel: Safari has none; the toolbar button opens src/panel.html as a popup instead.
@@ -11,7 +11,7 @@
 //    The Options page is a tab and stays open, so it finishes the sign-in itself.
 
 const RETURN = "https://rchtch.app/cid-return";
-export const SIGN_IN_MESSAGE = "architect-safari-signin";
+export const SIGN_IN_MESSAGE = "conductor-safari-signin";
 const isBackground = (() => {
   if (typeof document === "undefined") return true; // service worker
   try {

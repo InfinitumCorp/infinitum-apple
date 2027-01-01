@@ -80,30 +80,30 @@ targets:
         ENABLE_APP_SANDBOX: YES
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
         ENABLE_HARDENED_RUNTIME: YES
-  Architect:
+  Conductor:
     type: application
     supportedDestinations: [iOS, macOS]
     scheme: {}
     sources:
       - path: Shell
-      - path: Apps/Architect
+      - path: Apps/Conductor
     dependencies:
       - package: InfinitumKit
-      - target: ArchitectSafari
+      - target: ConductorSafari
     info:
-      path: Generated/Architect-Info.plist
+      path: Generated/Conductor-Info.plist
       properties:
-        CFBundleDisplayName: ":\\ARCHITECT\\™"
+        CFBundleDisplayName: "/CNDCTR/™"
         AmplitudeAPIKey: $(AMPLITUDE_API_KEY)
         UILaunchScreen: {}
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
-          - CFBundleURLName: app.infinitum.architect.cid
+          - CFBundleURLName: app.infinitum.conductor.cid
             CFBundleURLSchemes: [architect]
     settings:
       base:
-        PRODUCT_NAME: Architect
-        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.architect
+        PRODUCT_NAME: Conductor
+        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.conductor
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
@@ -113,33 +113,33 @@ targets:
         ENABLE_APP_SANDBOX: YES
         ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
         ENABLE_HARDENED_RUNTIME: YES
-  ArchitectSafari:
+  ConductorSafari:
     type: app-extension
     supportedDestinations: [iOS, macOS]
     sources:
-      - path: Extensions/Architect/SafariWebExtensionHandler.swift
-      - path: Extensions/Architect/Resources/manifest.json
+      - path: Extensions/Conductor/SafariWebExtensionHandler.swift
+      - path: Extensions/Conductor/Resources/manifest.json
         buildPhase: resources
-      - path: Extensions/Architect/Resources/_locales
+      - path: Extensions/Conductor/Resources/_locales
         type: folder
         buildPhase: resources
-      - path: Extensions/Architect/Resources/icons
+      - path: Extensions/Conductor/Resources/icons
         type: folder
         buildPhase: resources
-      - path: Extensions/Architect/Resources/src
+      - path: Extensions/Conductor/Resources/src
         type: folder
         buildPhase: resources
     info:
-      path: Generated/ArchitectSafari-Info.plist
+      path: Generated/ConductorSafari-Info.plist
       properties:
-        CFBundleDisplayName: ":\\ARCHITECT\\™"
+        CFBundleDisplayName: "/CNDCTR/™"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
     settings:
       base:
-        PRODUCT_NAME: ArchitectSafari
-        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.architect.safari
+        PRODUCT_NAME: ConductorSafari
+        PRODUCT_BUNDLE_IDENTIFIER: app.infinitum.conductor.safari
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         SKIP_INSTALL: YES

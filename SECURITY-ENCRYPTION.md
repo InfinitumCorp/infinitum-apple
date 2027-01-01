@@ -13,7 +13,7 @@ Apple implementation byte-identically at upstream commit `6d7b7751354059ee594cf3
 | Cumulus ID session (OAuth access token, profile JSON, expiry) | Keychain generic-password item, `Packages/InfinitumKit/Sources/InfinitumKit/SessionStore.swift` | Sealed as an INF5 AES-256-GCM envelope (`Packages/Inf5`, alg 1) under the device master before it is written to the Keychain; AAD binds header + info string |
 | Device master key (64 random bytes) | Its own Keychain generic-password item (`<bundle-id>.inf512` / account `inf512-v1-master`), `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, created from `SecRandomCopyBytes` on first use — `AtRest.swift` `MasterKeyStore` | Keychain protection class; never committed, never synced (`ThisDeviceOnly`) |
 
-Both apply to every product built from this repo (SCALVS.ai, METATRON¹⁰⁰™, :\ARCHITECT\™, FabriC++™,
+Both apply to every product built from this repo (SCALVS.ai, METATRON¹⁰⁰™, /CNDCTR/™, FabriC++™,
 $FIRM Wallet™, $Firmament Network™, VEIL</>™ and VEIL</>™ VPN) because they all share the
 `InfinitumKit` shell.
 
@@ -59,8 +59,8 @@ Behavior without a configured keystore is unchanged from the pre-inf512 build.
   (VEIL, a browser: only the product's and Cumulus ID's data, so other sites stay signed in).
 - **Searchable fields.** Nothing stored by this repo needs server-side search, so there are none —
   but anything future products add for search should not be sealed blindly into the same envelope.
-- **Vendored Safari extension internals** (`Extensions/Architect/Resources/**`, JavaScript, owned
-  by `InfinitumCorp/architect`) — its `chrome.storage` data is out of scope here.
+- **Vendored Safari extension internals** (`Extensions/Conductor/Resources/**`, JavaScript, owned
+  by `InfinitumCorp/conductor`) — its `chrome.storage` data is out of scope here.
 - **Bundled config.** `Product.json` and assets are public-by-design product metadata, not secrets.
 - **Metadata.** Envelope sizes, info strings and timing are visible.
 - **Per-envelope MAC does not stop whole-envelope rollback/reordering.**
