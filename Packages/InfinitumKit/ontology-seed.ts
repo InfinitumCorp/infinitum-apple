@@ -253,7 +253,7 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
   consumer("ProductAnalytics", "ProductAnalytics.swift: Amplitude only when product.analytics");
   consumer("Handoff", "Handoff.swift: web handoff of the session");
   consumer("SessionStore", "SessionStore.swift: Keychain session storage");
-  lineage.addNode(lineageId.of("agent", "architect"), { description: "Architect agent reading the ontology" });
+  lineage.addNode(lineageId.of("agent", "conductor"), { description: "Conductor agent reading the ontology" });
   const T = (k: Parameters<typeof lineageId.of>[0], n: string) => lineageId.of(k, n);
   lineage.addEdge(T("source", "Product.json"), T("transform", "ProductConfig.decode"), "feeds");
   lineage.addEdge(T("transform", "ProductConfig.decode"), lineageId.object("product"), "feeds", { transform: "decode" });
@@ -267,7 +267,7 @@ export function seedAppOntology(options: SeedOptions = {}): AppOntology {
   lineage.addEdge(lineageId.object("appSession"), T("consumer", "Handoff"), "reads");
   lineage.addEdge(lineageId.object("appSession"), T("consumer", "SessionStore"), "reads");
   lineage.addEdge(T("consumer", "AppModel"), lineageId.object("appSession"), "writes");
-  for (const m of registry.listMetrics()) lineage.addEdge(lineageId.metric(m.id), T("agent", "architect"), "reads");
+  for (const m of registry.listMetrics()) lineage.addEdge(lineageId.metric(m.id), T("agent", "conductor"), "reads");
   }
 
   const query = new QueryEngine(store, { policies });

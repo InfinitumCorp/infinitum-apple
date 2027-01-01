@@ -1,7 +1,7 @@
 {
-  "id": "architect",
-  "name": ":\\ARCHITECT\\™",
-  "tagline": "Describe an outcome. Architect plans it, does it, and proves it is done.",
+  "id": "conductor",
+  "name": "/CNDCTR/™",
+  "tagline": "Describe an outcome. Conductor plans it, does it, and proves it is done.",
   "clientId": "architect",
   "home": "https://rchtch.app",
   "mirrors": [],
@@ -19,5 +19,5 @@
   "handoffFragment": true,
   "returnURL": "https://rchtch.app/cid-return?to=desktop",
   "callbackScheme": "architect",
-  "safariExtension": "app.infinitum.architect.safari"
+  "safariExtension": "app.infinitum.conductor.safari"
 }

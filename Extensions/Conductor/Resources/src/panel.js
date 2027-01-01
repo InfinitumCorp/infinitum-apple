@@ -120,7 +120,7 @@ function renderRuns(runs) {
     if (view.commentable) {
       // Comments reach a performing run on its next turn, without stopping it.
       const key = `comment:${run.id}`;
-      const box = drafts.bind(key, el("input", { className: "input", placeholder: "Comment for Architect" }));
+      const box = drafts.bind(key, el("input", { className: "input", placeholder: "Comment for Conductor" }));
       const send = action(key, async () => {
         const typed = box.value;
         await client.comment(run.id, typed);

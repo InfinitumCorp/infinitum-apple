@@ -16,18 +16,18 @@ function setup(t) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   };
-  for (const path of ["scripts/port_architect_extension.py", "Extensions/Architect/safari/safari-shim.js",
-    "Extensions/Architect/safari/safari-background.js", "Extensions/Architect/safari/safari.css"]) {
+  for (const path of ["scripts/port_conductor_extension.py", "Extensions/Conductor/safari/safari-shim.js",
+    "Extensions/Conductor/safari/safari-background.js", "Extensions/Conductor/safari/safari.css"]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(new URL(path, repo), join(root, path));
   }
-  write("architect/extension/manifest.json", JSON.stringify({ permissions: ["sidePanel", "storage"] }));
-  write("architect/extension/src/background.js", "// upstream\n");
-  write("architect/extension/src/panel.html", '<script src="panel.js"></script>\n');
-  write("architect/extension/src/options.html", '<style>a { color: #0000ff }</style>\n<script src="options.js"></script>\n');
+  write("conductor/extension/manifest.json", JSON.stringify({ permissions: ["sidePanel", "storage"] }));
+  write("conductor/extension/src/background.js", "// upstream\n");
+  write("conductor/extension/src/panel.html", '<script src="panel.js"></script>\n');
+  write("conductor/extension/src/options.html", '<style>a { color: #0000ff }</style>\n<script src="options.js"></script>\n');
   const run = (...args) =>
-    spawnSync("python3", ["-B", join(root, "scripts/port_architect_extension.py"), join(root, "architect"), ...args], { encoding: "utf8" });
-  const out = (path) => join(root, "Extensions/Architect/Resources", path);
+    spawnSync("python3", ["-B", join(root, "scripts/port_conductor_extension.py"), join(root, "conductor"), ...args], { encoding: "utf8" });
+  const out = (path) => join(root, "Extensions/Conductor/Resources", path);
   return { run, out, write };
 }
 
@@ -42,8 +42,8 @@ test("port: writes a fresh copy, and running it again changes nothing", (t) => {
 test("port: refuses to change or remove local work unless --overwrite", (t) => {
   const { run, out, write } = setup(t);
   assert.equal(run().status, 0);
-  write("Extensions/Architect/Resources/src/background.js", "// hardened here\n");
-  write("Extensions/Architect/Resources/src/local-only.js", "// ours\n");
+  write("Extensions/Conductor/Resources/src/background.js", "// hardened here\n");
+  write("Extensions/Conductor/Resources/src/local-only.js", "// ours\n");
 
   const refused = run();
   assert.equal(refused.status, 2);
@@ -59,13 +59,13 @@ test("port: refuses to change or remove local work unless --overwrite", (t) => {
 
 test("port: asks for the scripting permission only when a script uses it", (t) => {
   const { run, out, write } = setup(t);
-  write("architect/extension/manifest.json", JSON.stringify({ permissions: ["scripting", "storage"] }));
+  write("conductor/extension/manifest.json", JSON.stringify({ permissions: ["scripting", "storage"] }));
   const permissions = () => JSON.parse(readFileSync(out("manifest.json"), "utf8")).permissions;
 
   assert.equal(run().status, 0);
   assert.deepEqual(permissions(), ["storage", "tabs"]);
 
-  write("architect/extension/src/background.js", "chrome.scripting.executeScript({});\n");
+  write("conductor/extension/src/background.js", "chrome.scripting.executeScript({});\n");
   assert.equal(run("--overwrite").status, 0);
   assert.deepEqual(permissions(), ["scripting", "storage", "tabs"]);
 });

@@ -1,4 +1,4 @@
-// :\ARCHITECT\ API client (api.js), run against a fake fetch (no network).
+// /CNDCTR/ API client (api.js), run against a fake fetch (no network).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -11,7 +11,7 @@ import {
   readResponse,
   runLabel,
   runRequest,
-} from "../Extensions/Architect/Resources/src/api.js";
+} from "../Extensions/Conductor/Resources/src/api.js";
 
 const json = (status, body) => ({
   ok: status >= 200 && status < 300,
@@ -127,7 +127,7 @@ test("draftFrom, planWaiting and runLabel", () => {
 });
 
 test("pathId refuses unusable ids and encodes the rest", async () => {
-  const { pathId, ApiError: E } = await import("../Extensions/Architect/Resources/src/api.js");
+  const { pathId, ApiError: E } = await import("../Extensions/Conductor/Resources/src/api.js");
   assert.equal(pathId("run 1/../x"), "run%201%2F..%2Fx");
   assert.equal(pathId(42), "42");
   for (const id of [undefined, null, "", "  ", {}, -1, 1.5, "x".repeat(201)]) {
@@ -136,7 +136,7 @@ test("pathId refuses unusable ids and encodes the rest", async () => {
 });
 
 test("a dot-segment id can't move a call to another address", async () => {
-  const { createClient, pathId, ApiError: E } = await import("../Extensions/Architect/Resources/src/api.js");
+  const { createClient, pathId, ApiError: E } = await import("../Extensions/Conductor/Resources/src/api.js");
   const calls = [];
   const client = createClient({ fetchImpl: async (url) => calls.push(url) });
   for (const id of [".", ".."]) {
@@ -149,7 +149,7 @@ test("a dot-segment id can't move a call to another address", async () => {
 });
 
 test("client id routes reject without fetching; decide sends a strict boolean and a capped note", async () => {
-  const { createClient, noteText } = await import("../Extensions/Architect/Resources/src/api.js");
+  const { createClient, noteText } = await import("../Extensions/Conductor/Resources/src/api.js");
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, body: init.body ? JSON.parse(init.body) : undefined });
@@ -173,7 +173,7 @@ test("client id routes reject without fetching; decide sends a strict boolean an
 });
 
 test("createClient: a token that isn't one printable word is never put in a header", async () => {
-  const { createClient } = await import("../Extensions/Architect/Resources/src/api.js");
+  const { createClient } = await import("../Extensions/Conductor/Resources/src/api.js");
   for (const token of ["tok\r\nx-evil: 1", "two words", "ключ", "a".repeat(4097), 42]) {
     let seen;
     const client = createClient({ token, fetchImpl: async (url, init) => ((seen = init), new Response("{}", { headers: { "content-type": "application/json" } })) });

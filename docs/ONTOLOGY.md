@@ -167,7 +167,7 @@ Error codes added here: `route_not_found`, `method_not_allowed`, `unknown_tool`,
   `disableProductAnalytics` (agents may switch analytics off, never on; there is no enable action).
 - **Lineage**: `source:Product.json` -> `transform:ProductConfig.decode` -> product/endpoint/issuer;
   `source:cumulus-id-token` -> `transform:CumulusID.parseToken` -> `appSession`; consumers `AppModel`,
-  `ProductAnalytics`, `Handoff`, `SessionStore`; metrics -> `agent:architect`.
+  `ProductAnalytics`, `Handoff`, `SessionStore`; metrics -> `agent:conductor`.
 - **Policies** (`defaultRules()`): `admin` everything; `app` and `agent` read with `secret` hidden;
   agents also lose `pii` on sessions. Extra rules can be passed via `options.rules`.
 

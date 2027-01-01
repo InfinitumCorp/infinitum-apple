@@ -63,12 +63,12 @@ final class InfinitumKitTests: XCTestCase {
     }
 
     func testAuthorizeURLSystemUsesReturnPage() {
-        var architect = scalvs
-        architect.clientId = "architect"
-        architect.signIn = .system
-        architect.returnURL = URL(string: "https://rchtch.app/cid-return.html?to=desktop")
-        architect.callbackScheme = "architect"
-        let req = CumulusID(product: architect).authorizeRequest(issuer: architect.issuers[0], home: architect.home, create: false)
+        var conductor = scalvs
+        conductor.clientId = "conductor"
+        conductor.signIn = .system
+        conductor.returnURL = URL(string: "https://rchtch.app/cid-return.html?to=desktop")
+        conductor.callbackScheme = "conductor"
+        let req = CumulusID(product: conductor).authorizeRequest(issuer: conductor.issuers[0], home: conductor.home, create: false)
         XCTAssertEqual(req.redirectURI.absoluteString, "https://rchtch.app/cid-return.html?to=desktop")
         XCTAssertFalse(req.url.absoluteString.contains("prompt="))
     }
@@ -260,7 +260,7 @@ final class InfinitumKitTests: XCTestCase {
 
     func testOtherProductsKeepTheSignInScreen() throws {
         let apps = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../../Apps").standardizedFileURL
-        for name in ["Scalvs", "Metatron", "Architect", "Fabric", "FirmWallet", "Firmament", "VeilVPN"] {
+        for name in ["Scalvs", "Metatron", "Conductor", "Fabric", "FirmWallet", "Firmament", "VeilVPN"] {
             let p = try ProductConfig.decode(Data(contentsOf: apps.appendingPathComponent("\(name)/Product.json")))
             XCTAssertTrue(p.requiresSignIn, name)
             XCTAssertNotEqual(p.browser, true, name)

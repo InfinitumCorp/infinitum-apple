@@ -92,7 +92,7 @@ test('seed: lineage traces Product.json to agents and impact of product.analytic
   const o = seedAppOntology({ appsDir, now: clock });
   const impact = o.lineage.impact(lineageId.of('source', 'Product.json'));
   const ids = JSON.stringify(impact);
-  for (const want of ['object:product', 'consumer:AppModel', 'agent:architect']) assert.ok(ids.includes(want), want);
+  for (const want of ['object:product', 'consumer:AppModel', 'agent:conductor']) assert.ok(ids.includes(want), want);
   const field = JSON.stringify(o.lineage.impact(lineageId.field('product', 'analytics')));
   assert.ok(field.includes('consumer:ProductAnalytics'));
   assert.ok(field.includes('metric:analyticsProducts'));

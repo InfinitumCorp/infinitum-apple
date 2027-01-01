@@ -12,7 +12,7 @@ NEXUS_BRANCH="${INFINITUM_NEXUS_BRANCH:-main}"
 SRC="$HOME/src"
 DEST="$HOME/Applications/Infinitum"
 LOG="$SRC/infinitum-apple-build.log"
-APPS=(Scalvs Metatron Architect Fabric FirmWallet Firmament Veil VeilVPN)
+APPS=(Scalvs Metatron Conductor Fabric FirmWallet Firmament Veil VeilVPN)
 SIGN=(CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=)
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -90,7 +90,7 @@ fi
 say "Done"
 echo "Installed in $DEST: ${OK[*]:-none}"
 [ ${#FAILED[@]} -eq 0 ] || echo "Failed: ${FAILED[*]}  (full log: $LOG)"
-echo "Safari extension: open Architect, then Safari → Settings → Extensions → turn on :\\ARCHITECT\\."
+echo "Safari extension: open Conductor, then Safari → Settings → Extensions → turn on /CNDCTR/."
 echo "(Built ad hoc, so first turn on Safari → Develop → Allow Unsigned Extensions.)"
 open "$DEST"
 [ ${#FAILED[@]} -eq 0 ]

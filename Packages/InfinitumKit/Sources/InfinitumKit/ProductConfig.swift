@@ -34,7 +34,7 @@ public struct ProductConfig: Codable, Sendable, Equatable {
     public var callbackScheme: String?
     /// Amplitude page views and sessions. Off for excluded products (VEIL, internal, defense).
     public var analytics: Bool
-    /// The web app reads `#cid_handoff=` on first load (:\ARCHITECT\ Podium does).
+    /// The web app reads `#cid_handoff=` on first load (/CNDCTR/ Podium does).
     public var handoffFragment: Bool
     /// Bundle id of the Safari Web Extension shipped inside this app, if any.
     public var safariExtension: String?

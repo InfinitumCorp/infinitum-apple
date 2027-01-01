@@ -1,4 +1,4 @@
-// Pure helpers for the :\ARCHITECT\ Options page (options.js), kept DOM-free so Node can test them.
+// Pure helpers for the /CNDCTR/ Options page (options.js), kept DOM-free so Node can test them.
 
 const MAX_NAME = 120;
 const MAX_MESSAGE = 300;

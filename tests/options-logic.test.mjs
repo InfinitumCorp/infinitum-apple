@@ -1,4 +1,4 @@
-// :\ARCHITECT\ Options helpers (options-logic.js): account line, error text, one-at-a-time clicks.
+// /CNDCTR/ Options helpers (options-logic.js): account line, error text, one-at-a-time clicks.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -9,7 +9,7 @@ import {
   errorText,
   exclusive,
   oneLine,
-} from "../Extensions/Architect/Resources/src/options-logic.js";
+} from "../Extensions/Conductor/Resources/src/options-logic.js";
 
 test("signed out shows the sign-in invitation", () => {
   for (const s of [null, undefined, false]) assert.equal(accountLine(s), SIGNED_OUT_TEXT);

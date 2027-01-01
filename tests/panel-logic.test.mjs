@@ -1,4 +1,4 @@
-// :\ARCHITECT\ panel helpers (panel-logic.js): modes, refresh/polling decisions, "Use this tab".
+// /CNDCTR/ panel helpers (panel-logic.js): modes, refresh/polling decisions, "Use this tab".
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -18,8 +18,8 @@ import {
   singleFlight,
   tabStartUrl,
   createDrafts,
-} from "../Extensions/Architect/Resources/src/panel-logic.js";
-import { AUTONOMY, REVIEW } from "../Extensions/Architect/Resources/src/api.js";
+} from "../Extensions/Conductor/Resources/src/panel-logic.js";
+import { AUTONOMY, REVIEW } from "../Extensions/Conductor/Resources/src/api.js";
 
 test("every mode maps to a valid autonomy and review", () => {
   for (const [name, fields] of Object.entries(MODES)) {
@@ -84,8 +84,8 @@ test("Use this tab keeps only credential-free http(s) addresses without the frag
   }
 });
 
-import { runView, runWhen, statusToken } from "../Extensions/Architect/Resources/src/panel-logic.js";
-import { runLabel } from "../Extensions/Architect/Resources/src/api.js";
+import { runView, runWhen, statusToken } from "../Extensions/Conductor/Resources/src/panel-logic.js";
+import { runLabel } from "../Extensions/Conductor/Resources/src/api.js";
 
 test("statusToken only passes a single safe class token", () => {
   assert.equal(statusToken({ status: "performing" }), "performing");
@@ -145,7 +145,7 @@ test("runLabel only uses string goals", () => {
 });
 
 test("approvalView keeps well-formed approvals as before", async () => {
-  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const { approvalView } = await import("../Extensions/Conductor/Resources/src/panel-logic.js");
   const view = approvalView({ id: "ap_1", reason: "Submit the form?", tool: "click", risk: "high", input: { selector: "#go" } });
   assert.equal(view.reason, "Submit the form?");
   assert.equal(view.detail, "click · high");
@@ -156,9 +156,9 @@ test("approvalView keeps well-formed approvals as before", async () => {
 });
 
 test("approvalView tolerates non-string fields and huge inputs", async () => {
-  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const { approvalView } = await import("../Extensions/Conductor/Resources/src/panel-logic.js");
   const odd = approvalView({ id: "a", reason: { html: "<b>" }, tool: ["click"], risk: 5 });
-  assert.equal(odd.reason, "Architect is asking before it acts.");
+  assert.equal(odd.reason, "Conductor is asking before it acts.");
   assert.equal(odd.detail, "");
   assert.equal(approvalView({ id: "a", reason: "  two\n lines ", tool: "t", risk: { x: 1 } }).reason, "two lines");
   assert.equal(approvalView({ id: "a", tool: "t", risk: { x: 1 } }).detail, "t");
@@ -170,7 +170,7 @@ test("approvalView tolerates non-string fields and huge inputs", async () => {
 });
 
 test("approvalView only offers Approve/Decline with a usable id", async () => {
-  const { approvalView } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const { approvalView } = await import("../Extensions/Conductor/Resources/src/panel-logic.js");
   for (const id of [undefined, null, "", "   ", {}, [], -1, 1.5, "x".repeat(201), ".", ".."]) {
     assert.equal(approvalView({ id, reason: "r" }).decidable, false, String(id));
   }
@@ -198,7 +198,7 @@ test("a failed request frees its action so it can be tried again", async () => {
 
 /** A refresher over loads the test settles by hand, with a fake timer. */
 async function refresher() {
-  const { createRefresher } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const { createRefresher } = await import("../Extensions/Conductor/Resources/src/panel-logic.js");
   const loads = [];
   const drawn = [];
   const failed = [];
@@ -307,7 +307,7 @@ test("a failed refresh with nothing running is not retried", async () => {
 });
 
 test("a good poll clears its own error but keeps the error from an action", async () => {
-  const { createNotice } = await import("../Extensions/Architect/Resources/src/panel-logic.js");
+  const { createNotice } = await import("../Extensions/Conductor/Resources/src/panel-logic.js");
   let shown = null;
   const notice = createNotice((error) => { shown = error?.message ?? null; });
   notice.refreshFailed({ kind: "network", message: "offline" });

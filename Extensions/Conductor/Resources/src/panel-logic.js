@@ -1,4 +1,4 @@
-// Pure helpers for the :\ARCHITECT\ panel (panel.js), kept DOM-free so Node can test them.
+// Pure helpers for the /CNDCTR/ panel (panel.js), kept DOM-free so Node can test them.
 import { FINAL, draftUrl, planWaiting, usableId } from "./api.js";
 
 // Modes, as in the Podium: Shift+Tab in the message box cycles them.
@@ -254,7 +254,7 @@ export function approvalView(approval) {
   const tool = text(approval?.tool, 100);
   const risk = text(approval?.risk, 40);
   return {
-    reason: text(approval?.reason, 1000) || "Architect is asking before it acts.",
+    reason: text(approval?.reason, 1000) || "Conductor is asking before it acts.",
     detail: tool ? (risk ? `${tool} · ${risk}` : tool) : "",
     input: approvalInput(approval?.input),
     decidable: usableId(approval?.id),

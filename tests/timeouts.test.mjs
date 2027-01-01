@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ApiError, createClient } from "../Extensions/Architect/Resources/src/api.js";
-import * as cid from "../Extensions/Architect/Resources/src/cid.js";
+import { ApiError, createClient } from "../Extensions/Conductor/Resources/src/api.js";
+import * as cid from "../Extensions/Conductor/Resources/src/cid.js";
 
 const store = {};
 globalThis.chrome = {

@@ -80,7 +80,7 @@ function setup(options = {}) {
   const audit = new AuditLog({ now: clock });
   const actions = new ActionRegistry(store, policies, audit);
   actions.register({
-    id: 'startSession', objectType: 'session', kind: 'create', description: 'Start an Architect session',
+    id: 'startSession', objectType: 'session', kind: 'create', description: 'Start a Conductor session',
     parameters: { sessionId: { type: 'string', required: true }, team: { type: 'string', required: true }, goal: { type: 'string', tags: ['pii'] } },
     edits: { sessionId: { param: 'sessionId' }, team: { param: 'team' }, goal: { param: 'goal' }, status: { value: 'running' } },
   });
@@ -97,12 +97,12 @@ function setup(options = {}) {
 
   const lineage = new LineageGraph({ registry: r, now: clock });
   lineage.syncFromRegistry();
-  lineage.addNode(lineageId.of('source', 'architect-sessions'), { description: 'Architect session log' });
+  lineage.addNode(lineageId.of('source', 'architect-sessions'), { description: 'Conductor session log' });
   lineage.addEdge(lineageId.of('source', 'architect-sessions'), lineageId.object('session'), 'feeds');
   lineage.addNode(lineageId.of('consumer', 'architect-app'));
-  lineage.addNode(lineageId.of('agent', 'architect'));
+  lineage.addNode(lineageId.of('agent', 'conductor'));
   lineage.addEdge(lineageId.object('session'), lineageId.of('consumer', 'architect-app'), 'reads');
-  lineage.addEdge(lineageId.object('session'), lineageId.of('agent', 'architect'), 'reads');
+  lineage.addEdge(lineageId.object('session'), lineageId.of('agent', 'conductor'), 'reads');
 
   const query = new QueryEngine(store, { policies });
   const api = createOntologyApi(options.lineage === false ? { query, actions } : { query, actions, lineage });
@@ -467,7 +467,7 @@ test('ontology API: MCP-style tools list, call and dispatch to reads and actions
   res = post(api, '/ontology/tools/call', { name: 'ontology_impact', arguments: { type: 'session' } });
   assert.strictEqual(res.body.data.root, 'object:session');
   assert.ok(res.body.data.byKind.consumer.includes('consumer:architect-app'));
-  assert.ok(res.body.data.byKind.agent.includes('agent:architect'));
+  assert.ok(res.body.data.byKind.agent.includes('agent:conductor'));
 
   // Action tools run through the same governed path with viaAgent: true.
   res = post(api, '/ontology/tools/call', { name: `${ACTION_TOOL_PREFIX}startSession`, arguments: { sessionId: 's9', team: 'core', goal: 'from tool' } }, { principal: alice });

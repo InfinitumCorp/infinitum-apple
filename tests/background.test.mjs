@@ -1,8 +1,8 @@
-// :\ARCHITECT\ service worker (background.js), run against a fake chrome.* (no browser, no network).
+// /CNDCTR/ service worker (background.js), run against a fake chrome.* (no browser, no network).
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
-import { draftFrom, draftUrl } from "../Extensions/Architect/Resources/src/api.js";
+import { draftFrom, draftUrl } from "../Extensions/Conductor/Resources/src/api.js";
 
 const event = () => {
   const listeners = [];
@@ -45,7 +45,7 @@ globalThis.chrome = {
   tabs: { onUpdated: event(), onRemoved: event(), create: () => {}, remove: async () => {} },
 };
 
-await import("../Extensions/Architect/Resources/src/background.js");
+await import("../Extensions/Conductor/Resources/src/background.js");
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const click = (info, tab) => chrome.contextMenus.onClicked.emit(info, tab);
@@ -65,8 +65,8 @@ test("install: toolbar opens the panel and both menus are (re)created once", asy
   assert.deepEqual(
     calls.menus.map(({ id, title, contexts }) => [id, title, contexts]),
     [
-      ["architect-selection", "msg:menu_selection", ["selection"]],
-      ["architect-page", "msg:menu_page", ["page"]],
+      ["conductor-selection", "msg:menu_selection", ["selection"]],
+      ["conductor-page", "msg:menu_page", ["page"]],
     ],
   );
 });
@@ -74,7 +74,7 @@ test("install: toolbar opens the panel and both menus are (re)created once", asy
 test("selection menu stores a draft and opens the panel in the clicked window", async () => {
   const before = Date.now();
   click(
-    { menuItemId: "architect-selection", selectionText: "  compare prices  ", pageUrl: "https://shop.example/a#top" },
+    { menuItemId: "conductor-selection", selectionText: "  compare prices  ", pageUrl: "https://shop.example/a#top" },
     { windowId: 7, url: "https://shop.example/a#top", title: "Shop" },
   );
   await flush();
@@ -86,7 +86,7 @@ test("selection menu stores a draft and opens the panel in the clicked window", 
 });
 
 test("page menu ignores selection text and falls back to the tab address", async () => {
-  click({ menuItemId: "architect-page", selectionText: "ignored" }, { windowId: 1, url: "https://b.example/", title: "B" });
+  click({ menuItemId: "conductor-page", selectionText: "ignored" }, { windowId: 1, url: "https://b.example/", title: "B" });
   await flush();
   assert.equal(calls.session[0].draft.goal, 'Work on this page: "B".');
   assert.equal(calls.session[0].draft.startUrl, "https://b.example/");
@@ -96,7 +96,7 @@ test("other menu items do nothing; no window means no panel open", async () => {
   click({ menuItemId: "someone-else" }, { windowId: 1 });
   await flush();
   assert.equal(calls.session.length + calls.opened.length, 0);
-  click({ menuItemId: "architect-page", pageUrl: "https://c.example/" }, undefined);
+  click({ menuItemId: "conductor-page", pageUrl: "https://c.example/" }, undefined);
   await flush();
   assert.equal(calls.opened.length, 0);
   assert.equal(calls.session[0].draft.startUrl, "https://c.example/");
@@ -107,7 +107,7 @@ test("a storage failure is swallowed (no unhandled rejection)", async () => {
   let unhandled = null;
   const onUnhandled = (e) => (unhandled = e);
   process.once("unhandledRejection", onUnhandled);
-  click({ menuItemId: "architect-page", pageUrl: "https://d.example/" }, { windowId: 2 });
+  click({ menuItemId: "conductor-page", pageUrl: "https://d.example/" }, { windowId: 2 });
   await flush();
   await flush();
   process.removeListener("unhandledRejection", onUnhandled);
