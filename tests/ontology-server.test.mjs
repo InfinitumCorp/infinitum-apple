@@ -287,3 +287,24 @@ test('server: non-loopback bind refuses short bearer tokens', async () => {
   const r = await startAppOntologyServer({ tokens: long, appsDir, host: '127.0.0.1' });
   await r.close();
 });
+
+test('server: repeated failed auth from one client is throttled with 429, then even valid tokens wait', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir, authThrottle: { maxFailures: 3, windowMs: 60000 } });
+  try {
+    for (let i = 0; i < 3; i++) assert.strictEqual((await get(`${r.url}/ontology/types`, 'bad')).status, 401);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'bad')).status, 429);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 429);
+  } finally { await r.close(); }
+});
+
+test('throttleFailedAuth: window expiry releases the client; successes are not counted', async () => {
+  const { throttleFailedAuth } = await import('../Packages/InfinitumKit/ontology-server.ts');
+  let t = 0; let ok = false;
+  const res = throttleFailedAuth(() => { if (!ok) throw new Error('x'); return { id: 'p', roles: [] }; }, { maxFailures: 2, windowMs: 1000, now: () => t });
+  const req = { socket: { remoteAddress: '1.2.3.4' } };
+  assert.throws(() => res(req), /x/); assert.throws(() => res(req), /x/);
+  assert.throws(() => res(req), /too many/);
+  t = 1500; ok = true;
+  assert.strictEqual(res(req).id, 'p');
+  assert.strictEqual(res({ socket: { remoteAddress: '5.6.7.8' } }).id, 'p');
+});

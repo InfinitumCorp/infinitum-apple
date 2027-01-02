@@ -18,6 +18,8 @@ export interface ServerOptions extends SeedOptions {
   tokens: Record<string, Principal>;
   port?: number;
   host?: string;
+  /** Failed-auth throttle per client address (default 20 failures / 60s -> 429). */
+  authThrottle?: { maxFailures?: number; windowMs?: number };
 }
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
@@ -37,6 +39,41 @@ export function bearerResolver(tokens: Record<string, Principal>): (req: Incomin
   };
 }
 
+/**
+ * Wrap a resolver so repeated authentication failures from one client address are throttled:
+ * after `maxFailures` failures inside `windowMs`, that address gets 429 (even with a valid token)
+ * until the window passes. Successful auth does not reset the counter, so it cannot be used to
+ * launder a guessing run. Tracking is bounded in memory.
+ */
+export function throttleFailedAuth(
+  resolve: (req: IncomingMessage) => Principal | undefined,
+  opts: { maxFailures?: number; windowMs?: number; now?: () => number; maxTracked?: number } = {},
+): (req: IncomingMessage) => Principal | undefined {
+  const maxFailures = opts.maxFailures ?? 20;
+  const windowMs = opts.windowMs ?? 60_000;
+  const now = opts.now ?? Date.now;
+  const maxTracked = opts.maxTracked ?? 10_000;
+  const failures = new Map<string, number[]>();
+  return (req) => {
+    const key = req.socket?.remoteAddress ?? "unknown";
+    const t = now();
+    const recent = (failures.get(key) ?? []).filter((x) => t - x < windowMs);
+    if (recent.length >= maxFailures) {
+      failures.set(key, recent);
+      throw new OntologyError("rate_limited", "too many failed authentication attempts; retry later");
+    }
+    try {
+      return resolve(req);
+    } catch (e) {
+      recent.push(t);
+      failures.delete(key);
+      failures.set(key, recent);
+      if (failures.size > maxTracked) failures.delete(failures.keys().next().value as string);
+      throw e;
+    }
+  };
+}
+
 export interface RunningOntology {
   ontology: AppOntology;
   server: Server;
@@ -49,14 +86,14 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
   if (!options.tokens || Object.keys(options.tokens).length === 0) {
     throw new OntologyError("invalid_config", "at least one bearer token is required");
   }
-  const { tokens, port, host, ...seed } = options;
+  const { tokens, port, host, authThrottle: _t, ...seed } = options;
   // Exposing the surface beyond loopback demands high-entropy-looking tokens (>= 24 chars).
   const loopback = host === undefined || host === "127.0.0.1" || host === "::1" || host === "localhost";
   if (!loopback && Object.keys(tokens).some((t) => t.length < 24)) {
     throw new OntologyError("invalid_config", "bearer tokens must be at least 24 characters when binding a non-loopback host");
   }
   const ontology = seedAppOntology(seed);
-  const server = createOntologyHttpServer(ontology.api, { resolvePrincipal: bearerResolver(tokens) });
+  const server = createOntologyHttpServer(ontology.api, { resolvePrincipal: throttleFailedAuth(bearerResolver(tokens), options.authThrottle) });
   // Slow-client (slowloris) hardening: bound header/body time and idle keep-alive.
   server.headersTimeout = 10_000;
   server.requestTimeout = 30_000;

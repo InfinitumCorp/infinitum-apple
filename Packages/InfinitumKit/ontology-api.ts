@@ -81,6 +81,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   forbidden_column: 403,
   denied: 403,
   unauthenticated: 401,
+  rate_limited: 429,
   conflict: 409,
   method_not_allowed: 405,
   payload_too_large: 413,
