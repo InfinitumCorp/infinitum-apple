@@ -52,6 +52,10 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
   const { tokens, port, host, ...seed } = options;
   const ontology = seedAppOntology(seed);
   const server = createOntologyHttpServer(ontology.api, { resolvePrincipal: bearerResolver(tokens) });
+  // Slow-client (slowloris) hardening: bound header/body time and idle keep-alive.
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
   const listening = await listenOntologyServer(server, { port, host });
   let closing: Promise<void> | undefined;
   return {
@@ -60,7 +64,9 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
     url: listening.url,
     close: () => {
       closing ??= (async () => {
-        await new Promise<void>((res, rej) => server.close((e) => (e ? rej(e) : res())));
+        const done = new Promise<void>((res, rej) => server.close((e) => (e ? rej(e) : res())));
+        server.closeIdleConnections();
+        await done;
         if (seed.dataDir) ontology.persist();
       })();
       return closing;
@@ -68,17 +74,36 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
   };
 }
 
-function tokensFromEnv(raw: string | undefined): Record<string, Principal> {
-  if (!raw) throw new Error("ONTOLOGY_TOKENS is required (JSON map of bearer token -> principal)");
-  const parsed = JSON.parse(raw) as Record<string, Principal>;
-  return parsed;
+export function tokensFromEnv(raw: string | undefined): Record<string, Principal> {
+  if (!raw) throw new OntologyError("invalid_config", "ONTOLOGY_TOKENS is required (JSON map of bearer token -> principal)");
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new OntologyError("invalid_config", "ONTOLOGY_TOKENS is not valid JSON"); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new OntologyError("invalid_config", "ONTOLOGY_TOKENS must be a JSON object");
+  }
+  for (const [token, p] of Object.entries(parsed as Record<string, unknown>)) {
+    const pr = p as Partial<Principal> | null;
+    if (!token.trim() || !pr || typeof pr.id !== "string" || !pr.id || !Array.isArray(pr.roles) || !pr.roles.every((r) => typeof r === "string")) {
+      throw new OntologyError("invalid_config", "each ONTOLOGY_TOKENS entry needs a non-empty token and a principal with id and roles[]");
+    }
+  }
+  return parsed as Record<string, Principal>;
+}
+
+/** Validate ONTOLOGY_PORT: unset -> 8787; otherwise an integer 0-65535 (0 = ephemeral). */
+export function portFromEnv(raw: string | undefined): number {
+  if (raw === undefined || raw === "") return 8787;
+  if (!/^\d{1,5}$/.test(raw.trim()) || Number(raw) > 65535) {
+    throw new OntologyError("invalid_config", "ONTOLOGY_PORT must be an integer between 0 and 65535");
+  }
+  return Number(raw);
 }
 
 if (import.meta.main) {
   const running = await startAppOntologyServer({
     tokens: tokensFromEnv(process.env.ONTOLOGY_TOKENS),
     dataDir: process.env.ONTOLOGY_DATA_DIR,
-    port: Number(process.env.ONTOLOGY_PORT ?? 8787),
+    port: portFromEnv(process.env.ONTOLOGY_PORT),
     host: process.env.ONTOLOGY_HOST,
     appsDir: new URL("../../Apps", import.meta.url).pathname,
   });

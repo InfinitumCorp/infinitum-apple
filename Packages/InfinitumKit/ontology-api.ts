@@ -84,6 +84,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   conflict: 409,
   method_not_allowed: 405,
   payload_too_large: 413,
+  unsupported_media_type: 415,
   invalid_json: 400,
   invalid_query: 400,
   invalid_metric: 400,
@@ -744,6 +745,10 @@ export function createOntologyHttpServer(api: OntologyApi, options: HttpAdapterO
       let body: unknown;
       if (method !== "GET" && method !== "HEAD") {
         try {
+          const ct = req.headers["content-type"];
+          if (ct !== undefined && !/^application\/(?:[\w.+-]+\+)?json\s*(?:;|$)/i.test(String(ct))) {
+            throw new OntologyError("unsupported_media_type", "content-type must be application/json");
+          }
           body = await readJsonBody(req, maxBytes);
         } catch (e) {
           if (!(e instanceof OntologyError)) options.onError?.(e, req);

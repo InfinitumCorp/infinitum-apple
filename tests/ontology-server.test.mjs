@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startAppOntologyServer } from '../Packages/InfinitumKit/ontology-server.ts';
+import { startAppOntologyServer, portFromEnv } from '../Packages/InfinitumKit/ontology-server.ts';
 
 const appsDir = join(import.meta.dirname, '..', 'Apps');
 const tokens = { 'tok-agent': { id: 'agent:a', roles: ['agent'] }, 'tok-admin': { id: 'root', roles: ['admin'] } };
@@ -217,5 +217,66 @@ test('server: binds to loopback by default so it is not exposed on other interfa
     assert.strictEqual(typeof addr, 'object');
     assert.ok(['127.0.0.1', '::1'].includes(addr.address), `unexpected bind address ${addr.address}`);
     assert.match(r.url, /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+/);
+  } finally { await r.close(); }
+});
+
+test('server: tokensFromEnv validates the ONTOLOGY_TOKENS config', async () => {
+  const { tokensFromEnv } = await import('../Packages/InfinitumKit/ontology-server.ts');
+  assert.throws(() => tokensFromEnv(undefined), /required/);
+  assert.throws(() => tokensFromEnv('{nope'), /valid JSON/);
+  assert.throws(() => tokensFromEnv('[]'), /JSON object/);
+  assert.throws(() => tokensFromEnv('{"t":{"id":"","roles":[]}}'), /principal/);
+  assert.throws(() => tokensFromEnv('{"t":{"id":"a","roles":"admin"}}'), /principal/);
+  assert.throws(() => tokensFromEnv('{" ":{"id":"a","roles":[]}}'), /principal/);
+  assert.deepStrictEqual(tokensFromEnv('{"t":{"id":"a","roles":["agent"]}}'), { t: { id: 'a', roles: ['agent'] } });
+});
+
+test('server: close resolves promptly with an idle keep-alive connection', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  const ok = await get(`${r.url}/ontology/types`, 'tok-admin');
+  await ok.json();
+  const t = Date.now();
+  await r.close();
+  assert.ok(Date.now() - t < 3000);
+});
+
+test('server: POST with a non-JSON content-type is rejected with 415', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const bad = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'text/plain' },
+      body: '{}',
+    });
+    assert.strictEqual(bad.status, 415);
+    assert.strictEqual((await bad.json()).ok, false);
+    const good = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json; charset=utf-8' },
+      body: '{}',
+    });
+    assert.notStrictEqual(good.status, 415);
+  } finally { await r.close(); }
+});
+
+test('server: portFromEnv defaults to 8787 and rejects non-numeric or out-of-range ports', () => {
+  assert.strictEqual(portFromEnv(undefined), 8787);
+  assert.strictEqual(portFromEnv(''), 8787);
+  assert.strictEqual(portFromEnv('0'), 0);
+  assert.strictEqual(portFromEnv('65535'), 65535);
+  for (const bad of ['abc', '-1', '65536', '80.5', '1e3', '99999999']) {
+    assert.throws(() => portFromEnv(bad), /ONTOLOGY_PORT/, bad);
+  }
+});
+
+test('server: malformed percent-encoding gets 400 and oversized request line gets 431, server stays up', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const bad = await get(`${r.url}/ontology/types/%zz`, 'tok-admin');
+    assert.strictEqual(bad.status, 400);
+    assert.strictEqual((await bad.json()).error.code, 'invalid_query');
+    const huge = await get(`${r.url}/${'a'.repeat(20000)}`, 'tok-admin');
+    assert.strictEqual(huge.status, 431);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
