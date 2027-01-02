@@ -268,3 +268,15 @@ test('server: portFromEnv defaults to 8787 and rejects non-numeric or out-of-ran
     assert.throws(() => portFromEnv(bad), /ONTOLOGY_PORT/, bad);
   }
 });
+
+test('server: malformed percent-encoding gets 400 and oversized request line gets 431, server stays up', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const bad = await get(`${r.url}/ontology/types/%zz`, 'tok-admin');
+    assert.strictEqual(bad.status, 400);
+    assert.strictEqual((await bad.json()).error.code, 'invalid_query');
+    const huge = await get(`${r.url}/${'a'.repeat(20000)}`, 'tok-admin');
+    assert.strictEqual(huge.status, 431);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
