@@ -81,6 +81,7 @@ const STATUS_BY_CODE: Record<string, number> = {
   forbidden_column: 403,
   denied: 403,
   unauthenticated: 401,
+  rate_limited: 429,
   conflict: 409,
   method_not_allowed: 405,
   payload_too_large: 413,
@@ -725,6 +726,8 @@ function sendJson(res: ServerResponse, response: ApiResponse): void {
   if (res.headersSent || res.writableEnded) return;
   const text = JSON.stringify(response.body);
   res.writeHead(response.status, {
+    // RFC 9110 §15.5.6: a 405 must advertise the methods this server routes.
+    ...(response.status === 405 ? { allow: "GET, HEAD, POST" } : {}),
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(text),
     "cache-control": "no-store",

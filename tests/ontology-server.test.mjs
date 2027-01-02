@@ -51,6 +51,7 @@ test('server: wrong HTTP method on a route yields 405 and unknown route 404', as
     const h = { authorization: 'Bearer tok-admin' };
     const del = await fetch(`${r.url}/ontology/types`, { method: 'DELETE', headers: h });
     assert.strictEqual(del.status, 405);
+    assert.strictEqual(del.headers.get('allow'), 'GET, HEAD, POST');
     const post = await fetch(`${r.url}/ontology/types`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
     assert.strictEqual(post.status, 405);
     assert.strictEqual((await post.json()).ok, false);
@@ -277,6 +278,46 @@ test('server: malformed percent-encoding gets 400 and oversized request line get
     assert.strictEqual((await bad.json()).error.code, 'invalid_query');
     const huge = await get(`${r.url}/${'a'.repeat(20000)}`, 'tok-admin');
     assert.strictEqual(huge.status, 431);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
+
+test('server: non-loopback bind refuses short bearer tokens', async () => {
+  await assert.rejects(startAppOntologyServer({ tokens, appsDir, host: '0.0.0.0' }), /at least 24 characters/);
+  const long = { ['x'.repeat(24)]: { id: 'a', roles: ['agent'] } };
+  const r = await startAppOntologyServer({ tokens: long, appsDir, host: '127.0.0.1' });
+  await r.close();
+});
+
+test('server: repeated failed auth from one client is throttled with 429, then even valid tokens wait', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir, authThrottle: { maxFailures: 3, windowMs: 60000 } });
+  try {
+    for (let i = 0; i < 3; i++) assert.strictEqual((await get(`${r.url}/ontology/types`, 'bad')).status, 401);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'bad')).status, 429);
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 429);
+  } finally { await r.close(); }
+});
+
+test('throttleFailedAuth: window expiry releases the client; successes are not counted', async () => {
+  const { throttleFailedAuth } = await import('../Packages/InfinitumKit/ontology-server.ts');
+  let t = 0; let ok = false;
+  const res = throttleFailedAuth(() => { if (!ok) throw new Error('x'); return { id: 'p', roles: [] }; }, { maxFailures: 2, windowMs: 1000, now: () => t });
+  const req = { socket: { remoteAddress: '1.2.3.4' } };
+  assert.throws(() => res(req), /x/); assert.throws(() => res(req), /x/);
+  assert.throws(() => res(req), /too many/);
+  t = 1500; ok = true;
+  assert.strictEqual(res(req).id, 'p');
+  assert.strictEqual(res({ socket: { remoteAddress: '5.6.7.8' } }).id, 'p');
+});
+
+test('server: unsupported methods (PUT/DELETE/PATCH) get 405 and never mutate state', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const method of ['PUT', 'DELETE', 'PATCH']) {
+      const res = await fetch(`${r.url}/ontology/types`, { method, headers: { authorization: 'Bearer tok-admin' } });
+      assert.strictEqual(res.status, 405, method);
+      assert.strictEqual((await res.json()).ok, false);
+    }
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
