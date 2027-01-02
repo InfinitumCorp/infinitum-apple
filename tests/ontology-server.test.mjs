@@ -219,3 +219,23 @@ test('server: binds to loopback by default so it is not exposed on other interfa
     assert.match(r.url, /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+/);
   } finally { await r.close(); }
 });
+
+test('server: tokensFromEnv validates the ONTOLOGY_TOKENS config', async () => {
+  const { tokensFromEnv } = await import('../Packages/InfinitumKit/ontology-server.ts');
+  assert.throws(() => tokensFromEnv(undefined), /required/);
+  assert.throws(() => tokensFromEnv('{nope'), /valid JSON/);
+  assert.throws(() => tokensFromEnv('[]'), /JSON object/);
+  assert.throws(() => tokensFromEnv('{"t":{"id":"","roles":[]}}'), /principal/);
+  assert.throws(() => tokensFromEnv('{"t":{"id":"a","roles":"admin"}}'), /principal/);
+  assert.throws(() => tokensFromEnv('{" ":{"id":"a","roles":[]}}'), /principal/);
+  assert.deepStrictEqual(tokensFromEnv('{"t":{"id":"a","roles":["agent"]}}'), { t: { id: 'a', roles: ['agent'] } });
+});
+
+test('server: close resolves promptly with an idle keep-alive connection', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  const ok = await get(`${r.url}/ontology/types`, 'tok-admin');
+  await ok.json();
+  const t = Date.now();
+  await r.close();
+  assert.ok(Date.now() - t < 3000);
+});
