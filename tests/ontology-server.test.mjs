@@ -308,3 +308,15 @@ test('throttleFailedAuth: window expiry releases the client; successes are not c
   assert.strictEqual(res(req).id, 'p');
   assert.strictEqual(res({ socket: { remoteAddress: '5.6.7.8' } }).id, 'p');
 });
+
+test('server: unsupported methods (PUT/DELETE/PATCH) get 405 and never mutate state', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    for (const method of ['PUT', 'DELETE', 'PATCH']) {
+      const res = await fetch(`${r.url}/ontology/types`, { method, headers: { authorization: 'Bearer tok-admin' } });
+      assert.strictEqual(res.status, 405, method);
+      assert.strictEqual((await res.json()).ok, false);
+    }
+    assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
+  } finally { await r.close(); }
+});
