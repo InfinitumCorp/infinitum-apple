@@ -90,11 +90,20 @@ export function tokensFromEnv(raw: string | undefined): Record<string, Principal
   return parsed as Record<string, Principal>;
 }
 
+/** Validate ONTOLOGY_PORT: unset -> 8787; otherwise an integer 0-65535 (0 = ephemeral). */
+export function portFromEnv(raw: string | undefined): number {
+  if (raw === undefined || raw === "") return 8787;
+  if (!/^\d{1,5}$/.test(raw.trim()) || Number(raw) > 65535) {
+    throw new OntologyError("invalid_config", "ONTOLOGY_PORT must be an integer between 0 and 65535");
+  }
+  return Number(raw);
+}
+
 if (import.meta.main) {
   const running = await startAppOntologyServer({
     tokens: tokensFromEnv(process.env.ONTOLOGY_TOKENS),
     dataDir: process.env.ONTOLOGY_DATA_DIR,
-    port: Number(process.env.ONTOLOGY_PORT ?? 8787),
+    port: portFromEnv(process.env.ONTOLOGY_PORT),
     host: process.env.ONTOLOGY_HOST,
     appsDir: new URL("../../Apps", import.meta.url).pathname,
   });

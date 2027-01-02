@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startAppOntologyServer } from '../Packages/InfinitumKit/ontology-server.ts';
+import { startAppOntologyServer, portFromEnv } from '../Packages/InfinitumKit/ontology-server.ts';
 
 const appsDir = join(import.meta.dirname, '..', 'Apps');
 const tokens = { 'tok-agent': { id: 'agent:a', roles: ['agent'] }, 'tok-admin': { id: 'root', roles: ['admin'] } };
@@ -257,4 +257,14 @@ test('server: POST with a non-JSON content-type is rejected with 415', async () 
     });
     assert.notStrictEqual(good.status, 415);
   } finally { await r.close(); }
+});
+
+test('server: portFromEnv defaults to 8787 and rejects non-numeric or out-of-range ports', () => {
+  assert.strictEqual(portFromEnv(undefined), 8787);
+  assert.strictEqual(portFromEnv(''), 8787);
+  assert.strictEqual(portFromEnv('0'), 0);
+  assert.strictEqual(portFromEnv('65535'), 65535);
+  for (const bad of ['abc', '-1', '65536', '80.5', '1e3', '99999999']) {
+    assert.throws(() => portFromEnv(bad), /ONTOLOGY_PORT/, bad);
+  }
 });
