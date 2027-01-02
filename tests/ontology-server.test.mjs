@@ -239,3 +239,22 @@ test('server: close resolves promptly with an idle keep-alive connection', async
   await r.close();
   assert.ok(Date.now() - t < 3000);
 });
+
+test('server: POST with a non-JSON content-type is rejected with 415', async () => {
+  const r = await startAppOntologyServer({ tokens, appsDir });
+  try {
+    const bad = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'text/plain' },
+      body: '{}',
+    });
+    assert.strictEqual(bad.status, 415);
+    assert.strictEqual((await bad.json()).ok, false);
+    const good = await fetch(`${r.url}/ontology/query`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer tok-admin', 'content-type': 'application/json; charset=utf-8' },
+      body: '{}',
+    });
+    assert.notStrictEqual(good.status, 415);
+  } finally { await r.close(); }
+});
