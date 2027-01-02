@@ -726,6 +726,8 @@ function sendJson(res: ServerResponse, response: ApiResponse): void {
   if (res.headersSent || res.writableEnded) return;
   const text = JSON.stringify(response.body);
   res.writeHead(response.status, {
+    // RFC 9110 §15.5.6: a 405 must advertise the methods this server routes.
+    ...(response.status === 405 ? { allow: "GET, HEAD, POST" } : {}),
     "content-type": "application/json; charset=utf-8",
     "content-length": Buffer.byteLength(text),
     "cache-control": "no-store",

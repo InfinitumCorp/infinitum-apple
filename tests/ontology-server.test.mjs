@@ -51,6 +51,7 @@ test('server: wrong HTTP method on a route yields 405 and unknown route 404', as
     const h = { authorization: 'Bearer tok-admin' };
     const del = await fetch(`${r.url}/ontology/types`, { method: 'DELETE', headers: h });
     assert.strictEqual(del.status, 405);
+    assert.strictEqual(del.headers.get('allow'), 'GET, HEAD, POST');
     const post = await fetch(`${r.url}/ontology/types`, { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: '{}' });
     assert.strictEqual(post.status, 405);
     assert.strictEqual((await post.json()).ok, false);
