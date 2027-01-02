@@ -280,3 +280,10 @@ test('server: malformed percent-encoding gets 400 and oversized request line get
     assert.strictEqual((await get(`${r.url}/ontology/types`, 'tok-admin')).status, 200);
   } finally { await r.close(); }
 });
+
+test('server: non-loopback bind refuses short bearer tokens', async () => {
+  await assert.rejects(startAppOntologyServer({ tokens, appsDir, host: '0.0.0.0' }), /at least 24 characters/);
+  const long = { ['x'.repeat(24)]: { id: 'a', roles: ['agent'] } };
+  const r = await startAppOntologyServer({ tokens: long, appsDir, host: '127.0.0.1' });
+  await r.close();
+});

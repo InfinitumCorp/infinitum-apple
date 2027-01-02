@@ -50,6 +50,11 @@ export async function startAppOntologyServer(options: ServerOptions): Promise<Ru
     throw new OntologyError("invalid_config", "at least one bearer token is required");
   }
   const { tokens, port, host, ...seed } = options;
+  // Exposing the surface beyond loopback demands high-entropy-looking tokens (>= 24 chars).
+  const loopback = host === undefined || host === "127.0.0.1" || host === "::1" || host === "localhost";
+  if (!loopback && Object.keys(tokens).some((t) => t.length < 24)) {
+    throw new OntologyError("invalid_config", "bearer tokens must be at least 24 characters when binding a non-loopback host");
+  }
   const ontology = seedAppOntology(seed);
   const server = createOntologyHttpServer(ontology.api, { resolvePrincipal: bearerResolver(tokens) });
   // Slow-client (slowloris) hardening: bound header/body time and idle keep-alive.
